@@ -506,7 +506,14 @@ const FORM_VACIO = {
   // ── Modo regalo (dedicatoria) ──
   giftMode: false,
   giftTo: '',
-  giftFrom: ''
+  giftFrom: '',
+  // ── Mañas / superpoderes rápidos ──
+  quirks: [],
+  // ── Modo pareja / familia ──
+  familyMode: false,
+  familyPartnerName: '',
+  familyPartnerSpecies: 'gato',
+  familyNote: ''
 }
 
 // Número de registro del DNI de mascota (editable por el usuario)
@@ -755,7 +762,14 @@ function App() {
     // ── Modo regalo (dedicatoria) ──
     giftMode: false,
     giftTo: '',
-    giftFrom: ''
+    giftFrom: '',
+    // ── Mañas / superpoderes rápidos ──
+    quirks: [],
+    // ── Modo pareja / familia ──
+    familyMode: false,
+    familyPartnerName: '',
+    familyPartnerSpecies: 'gato',
+    familyNote: ''
   })
 
   // Errores de validación (claves de campos faltantes) para marcar en rojo
@@ -935,6 +949,12 @@ function App() {
 
   // Valida los campos obligatorios y avisa por toast.
   // Devuelve true si el CV está listo para guardar/descargar/compartir.
+  // Limpia la marca roja de varios campos a la vez (asistente exprés)
+  const limpiarErrores = (campos = []) => {
+    if (!Array.isArray(campos) || campos.length === 0) return
+    setCamposConError(prev => prev.filter(k => !campos.includes(k)))
+  }
+
   const validarCV = () => {
     const faltantes = obtenerCamposFaltantes(formData)
 
@@ -2260,6 +2280,7 @@ function App() {
                   onLockedAction={pedirCuenta}
                   errors={camposConError}
                   validationTick={validationTick}
+                  onClearErrors={limpiarErrores}
                 />
               </div>
 

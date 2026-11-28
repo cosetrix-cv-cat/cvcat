@@ -743,6 +743,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const realidadCardRef = useRef(null)
   const batallaCardRef = useRef(null)
   const empleadoCardRef = useRef(null)
+  const familiaCardRef = useRef(null)
   const [semillaRealidad, setSemillaRealidad] = useState(0)
   const [catBatalla, setCatBatalla] = useState('siesta')
   const [rivalId, setRivalId] = useState('rival-michifuz')
@@ -1012,6 +1013,22 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       notifySafe('🏆 Diploma del Empleado del Mes descargado.', 'success')
     } catch (error) {
       console.error('Error al descargar el diploma:', error)
+      notifySafe(`❌ No se pudo descargar: ${error.message || 'error desconocido'}`, 'error')
+    }
+  }
+
+  // Descarga la tarjeta de la dupla (pareja / familia)
+  const descargarFamilia = async () => {
+    if (readOnly) { candado('compartir'); return }
+    try {
+      const imagen = await capturarNodo(familiaCardRef.current, '#ffffff', 'La tarjeta de la dupla')
+      const link = document.createElement('a')
+      link.download = `PatitasCV_Dupla_${formData.name || 'mascota'}.png`
+      link.href = imagen
+      link.click()
+      notifySafe('💞 Tarjeta de la dupla descargada.', 'success')
+    } catch (error) {
+      console.error('Error al descargar la tarjeta de la dupla:', error)
       notifySafe(`❌ No se pudo descargar: ${error.message || 'error desconocido'}`, 'error')
     }
   }
@@ -1630,6 +1647,14 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
           >
             🏆 Empleado
           </button>
+          <button
+            type="button"
+            className={`preview-switch__btn${vistaPanel === 'familia' ? ' is-active' : ''}`}
+            aria-pressed={vistaPanel === 'familia'}
+            onClick={() => setVistaPanel('familia')}
+          >
+            💞 Familia
+          </button>
         </div>
 
         {/* Vista del DNI: frente / dorso */}
@@ -1838,6 +1863,51 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
           </div>
         )}
 
+        {/* ── Modo Pareja / Familia ── */}
+        {vistaPanel === 'familia' && (
+          <div className="familia-panel">
+            <article className="familia-card">
+              <p className="familia-card__kicker">EN DUPLA</p>
+
+              <div className="familia-card__duo">
+                <span className="familia-card__pet">
+                  <span className="familia-card__emoji" aria-hidden="true">{speciesData.emoji}</span>
+                  <span className="familia-card__name">{formData.name || 'Tu mascota'}</span>
+                </span>
+
+                <span className="familia-card__heart" aria-hidden="true">💞</span>
+
+                <span className="familia-card__pet">
+                  <span className="familia-card__emoji" aria-hidden="true">
+                    {getSpeciesData(formData.familyPartnerSpecies || 'gato').emoji}
+                  </span>
+                  <span className="familia-card__name">{formData.familyPartnerName || 'Su compañero'}</span>
+                </span>
+              </div>
+
+              <p className="familia-card__note">
+                {formData.familyNote || 'Socios en siestas y travesuras.'}
+              </p>
+
+              {Array.isArray(formData.quirks) && formData.quirks.length > 0 && (
+                <p className="familia-card__quirks">🦸 {formData.quirks.join(' · ')}</p>
+              )}
+
+              <p className="familia-card__sign">creado por <strong>@Jacinto.Cards</strong></p>
+            </article>
+
+            {!formData.familyMode ? (
+              <p className="familia-panel__hint">
+                Activá <strong>💞 Modo Pareja / Familia</strong> en el formulario para completar la dupla.
+              </p>
+            ) : null}
+
+            <button type="button" className="btn btn-primary" onClick={descargarFamilia}>
+              {readOnly ? '🔒' : '📥'} Descargar tarjeta de la dupla
+            </button>
+          </div>
+        )}
+
         <div
           ref={cardRef}
           className={`cv-card bg-${formData.background} relative${vistaPanel !== 'card' ? ' cv-card--offscreen' : ''}`}
@@ -1905,6 +1975,22 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                   {formData.giftFrom || 'Un regalo con bigotes'}
                 </span>
               </div>
+            )}
+
+            {/* ── Mañas y superpoderes ── */}
+            {Array.isArray(formData.quirks) && formData.quirks.length > 0 && (
+              <p className="card-quirks">
+                <span aria-hidden="true">🦸</span> {formData.quirks.join(' · ')}
+              </p>
+            )}
+
+            {/* ── Dupla: pareja o familia ── */}
+            {formData.familyMode && (
+              <p className="card-family">
+                <span aria-hidden="true">💞</span> En dupla con{' '}
+                <strong>{formData.familyPartnerName || 'su compañero'}</strong>
+                {formData.familyNote ? <> · {formData.familyNote}</> : null}
+              </p>
             )}
           </div>
 
@@ -3028,6 +3114,19 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </p>
             )}
 
+            {Array.isArray(formData.quirks) && formData.quirks.length > 0 && (
+              <p className="sc-quirks">
+                <span aria-hidden="true">🦸</span> {formData.quirks.join(' · ')}
+              </p>
+            )}
+
+            {formData.familyMode && (
+              <p className="sc-family">
+                <span aria-hidden="true">💞</span> En dupla con <strong>{formData.familyPartnerName || 'su compañero'}</strong>
+                {formData.familyNote ? <> · {formData.familyNote}</> : null}
+              </p>
+            )}
+
             {/* ── Grilla de datos ── */}
             <section className="share-card__grid">
               {[
@@ -3289,7 +3388,78 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </p>
             )}
 
+            {Array.isArray(formData.quirks) && formData.quirks.length > 0 && (
+              <p className="sc-quirks">
+                <span aria-hidden="true">🦸</span> {formData.quirks.join(' · ')}
+              </p>
+            )}
+
+            {formData.familyMode && (
+              <p className="sc-family">
+                <span aria-hidden="true">💞</span> En dupla con <strong>{formData.familyPartnerName || 'su compañero'}</strong>
+                {formData.familyNote ? <> · {formData.familyNote}</> : null}
+              </p>
+            )}
+
             <footer className="share-card__foot sc-emp__foot">
+              <span className="share-card__stamp">
+                <span aria-hidden="true">🐾</span> PATITASCV
+              </span>
+              <span className="share-card__sign">
+                creado por <strong>@Jacinto.Cards</strong>
+              </span>
+            </footer>
+          </div>
+        </div>
+      </Portal>
+
+      {/* ═══════════════════════════════════════════════════════
+          MODO PAREJA / FAMILIA · tarjeta de la dupla
+          ═══════════════════════════════════════════════════════ */}
+      <Portal>
+        <div
+          ref={familiaCardRef}
+          aria-hidden="true"
+          className="share-card share-card--4x5 share-card--familia"
+          style={{
+            '--sc-bg': shareTone.bg,
+            '--sc-bg2': shareTone.bg2,
+            '--sc-accent': shareTone.accent,
+            '--sc-ink': shareTone.ink,
+            '--sc-soft': shareTone.soft
+          }}
+        >
+          <div className="share-card__inner sc-fam__inner">
+            <header className="sc-fam__head">
+              <p className="sc-fam__kicker">EN DUPLA</p>
+              <h2 className="sc-fam__title">PAREJA DE PATITAS</h2>
+            </header>
+
+            <div className="sc-fam__duo">
+              <div className="sc-fam__pet">
+                <span className="sc-fam__emoji" aria-hidden="true">{speciesData.emoji}</span>
+                <span className="sc-fam__name">{formData.name || 'Tu mascota'}</span>
+              </div>
+
+              <span className="sc-fam__heart" aria-hidden="true">💞</span>
+
+              <div className="sc-fam__pet">
+                <span className="sc-fam__emoji" aria-hidden="true">
+                  {getSpeciesData(formData.familyPartnerSpecies || 'gato').emoji}
+                </span>
+                <span className="sc-fam__name">{formData.familyPartnerName || 'Su compañero'}</span>
+              </div>
+            </div>
+
+            <p className="sc-fam__note">
+              {formData.familyNote || 'Socios en siestas y travesuras.'}
+            </p>
+
+            {Array.isArray(formData.quirks) && formData.quirks.length > 0 && (
+              <p className="sc-fam__quirks">🦸 {formData.quirks.join(' · ')}</p>
+            )}
+
+            <footer className="share-card__foot sc-fam__foot">
               <span className="share-card__stamp">
                 <span aria-hidden="true">🐾</span> PATITASCV
               </span>

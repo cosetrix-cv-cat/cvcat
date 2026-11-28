@@ -152,7 +152,295 @@ function SuggestionField({
   )
 }
 
-function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onSave, onNotify, photoUploadError, setPhotoUploadError, readOnly = false, onLockedAction, errors = [], validationTick = 0 }) {
+// ============================================================
+// MAÑAS Y SUPERPODERES · atajos rápidos por especie
+// ============================================================
+const QUIRKS_POR_ESPECIE = {
+  gato: [
+    'Duerme en cajas 📦',
+    'Ronronea afinado 🎶',
+    'Abre puertas 🚪',
+    'Caza láser 🔴',
+    'Hace pan (biscuits) 🍞',
+    'Domina el teclado ⌨️'
+  ],
+  perro: [
+    'Cola a 200 rpm 🌀',
+    'Detecta el queso a 3 cuadras 🧀',
+    'Trae la pelota (a veces) 🎾',
+    'Habla con las orejas 👂',
+    'Excava túneles secretos 🕳️',
+    'Saluda a todos en la calle 👋'
+  ],
+  ave: [
+    'Silba la intro de la novela 🎵',
+    'Repite “¡hola!” con estilo 🗣️',
+    'Ordena el hombro 🧭',
+    'Baila frente al espejo 🪩',
+    'Aprende ringtones 📱',
+    'Despierta a todos a las 6 ☀️'
+  ],
+  otro: [
+    'Cava túneles que nadie pidió 🕳️',
+    'Salta como resorte 🦘',
+    'Roe agendas 📓',
+    'Duerme en modo pan 🥐',
+    'Se esconde en el heno 🌾',
+    'Hace zoomies de medianoche 🌙'
+  ]
+}
+
+// ============================================================
+// ASISTENTE EXPRÉS · 3 pasos para la primera credencial
+// ============================================================
+function ExpresWizard({
+  formData,
+  updateField,
+  onPhotoUpload,
+  photoUploadError,
+  speciesList,
+  speciesData,
+  profesiones,
+  medallas,
+  colorOptions,
+  patrones,
+  paso,
+  onPaso,
+  onCompleto,
+  onClearErrors,
+  readOnly
+}) {
+  const PASOS = ['Especie y nombre', 'Foto o pelaje', 'Profesión y medalla']
+  const colores = (colorOptions || []).slice(0, 8)
+  const profesTop = (profesiones || []).slice(0, 8)
+  const medallasTop = (medallas || []).slice(0, 8)
+
+  const profesionActiva = Array.isArray(formData.professional) ? formData.professional[0] : null
+  const medallaActiva = Array.isArray(formData.medals) ? formData.medals[0] : null
+
+  const agregarProfesion = (prof) => {
+    const existentes = Array.isArray(formData.professional) ? formData.professional : []
+    const yaEsta = existentes.some(p => p.id === prof.id)
+    const nueva = yaEsta
+      ? existentes.filter(p => p.id !== prof.id)
+      : [...existentes, { id: prof.id, name: prof.name, level: prof.level || 1, description: prof.description, icon: prof.icon }]
+    updateField('professional', nueva)
+    if (nueva.length > 0 && typeof onClearErrors === 'function') onClearErrors(['professional'])
+  }
+
+  const agregarMedalla = (medalla) => {
+    const existentes = Array.isArray(formData.medals) ? formData.medals : []
+    const yaEsta = existentes.some(m => m.id === medalla.id)
+    const nueva = yaEsta
+      ? existentes.filter(m => m.id !== medalla.id)
+      : [...existentes, { id: medalla.id, name: medalla.name, emoji: medalla.emoji, color: medalla.color }]
+    updateField('medals', nueva)
+    if (nueva.length > 0 && typeof onClearErrors === 'function') onClearErrors(['medals'])
+  }
+
+  const avanzar = () => {
+    // Al pasar de paso, limpia el rojo de lo que ya quedó completo
+    if (typeof onClearErrors === 'function') {
+      if (paso === 1) onClearErrors(['name', 'alias'])
+      if (paso === 2) onClearErrors(['furColor', 'breed'])
+      if (paso === 3) onClearErrors(['professional', 'medals'])
+    }
+    if (paso < 3) onPaso(paso + 1)
+    else onCompleto()
+  }
+
+  return (
+    <section className="wizard" aria-label="Asistente exprés en 3 pasos">
+      <header className="wizard__head">
+        <p className="wizard__kicker">✨ Modo exprés</p>
+        <ol className="wizard__steps">
+          {PASOS.map((titulo, i) => {
+            const n = i + 1
+            const estado = n === paso ? 'is-active' : n < paso ? 'is-done' : ''
+            return (
+              <li key={titulo} className={`wizard__step ${estado}`.trim()}>
+                <button
+                  type="button"
+                  className="wizard__step-btn"
+                  onClick={() => onPaso(n)}
+                  aria-current={n === paso ? 'step' : undefined}
+                >
+                  <span className="wizard__step-num" aria-hidden="true">{n < paso ? '✓' : n}</span>
+                  <span className="wizard__step-label">{titulo}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </header>
+
+      <div className="wizard__body">
+        {paso === 1 && (
+          <div className="wizard__block" data-field="name">
+            <p className="wizard__hint">¿Qué mascota es y cómo se llama?</p>
+
+            <div className="species-picker__row" role="group" aria-label="Especie de la mascota">
+              {(speciesList || []).map(sp => {
+                const active = formData.species === sp.value
+                return (
+                  <button
+                    key={sp.value}
+                    type="button"
+                    className={`species-chip${active ? ' is-active' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => updateField('species', sp.value)}
+                  >
+                    <span className="species-chip__emoji" aria-hidden="true">{sp.emoji}</span>
+                    <span className="species-chip__text">{sp.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <label className="wizard__field" htmlFor="expres-name">
+              <span>Nombre *</span>
+              <input
+                id="expres-name"
+                type="text"
+                className="input"
+                value={formData.name || ''}
+                onChange={(e) => updateField('name', e.target.value)}
+                placeholder={speciesData?.placeholders?.name || 'Nombre de la mascota'}
+                maxLength={40}
+              />
+            </label>
+
+            <label className="wizard__field" htmlFor="expres-alias">
+              <span>Alias (opcional)</span>
+              <input
+                id="expres-alias"
+                type="text"
+                className="input"
+                value={formData.alias || ''}
+                onChange={(e) => updateField('alias', e.target.value)}
+                placeholder="Ej: Pelusa"
+                maxLength={40}
+              />
+            </label>
+          </div>
+        )}
+
+        {paso === 2 && (
+          <div className="wizard__block">
+            <p className="wizard__hint">Una foto o un color de pelaje: lo que tengas a mano.</p>
+
+            <label className="wizard__field" htmlFor="expres-photo">
+              <span>Foto (opcional)</span>
+              <input id="expres-photo" type="file" accept="image/*" className="input" onChange={onPhotoUpload} />
+            </label>
+
+            {photoUploadError && <p className="wizard__error">⚠️ {photoUploadError}</p>}
+
+            {formData.photoPreview && (
+              <img className="wizard__photo" src={formData.photoPreview} alt="Vista previa de la foto" />
+            )}
+
+            <div className="wizard__field">
+              <span>Color de pelaje *</span>
+              <div className="wizard__colors" role="group" aria-label="Color de pelaje">
+                {colores.map(color => (
+                  <button
+                    key={color.value}
+                    type="button"
+                    className={`wizard__color${formData.furColor === color.value ? ' is-active' : ''}`}
+                    style={{ background: color.value }}
+                    aria-label={color.name}
+                    aria-pressed={formData.furColor === color.value}
+                    onClick={() => {
+                      updateField('furColor', color.value)
+                      if (typeof onClearErrors === 'function') onClearErrors(['furColor'])
+                    }}
+                    title={color.name}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <label className="wizard__field" htmlFor="expres-breed">
+              <span>Raza *</span>
+              <select
+                id="expres-breed"
+                className="select"
+                value={formData.breed || ''}
+                onChange={(e) => updateField('breed', e.target.value)}
+              >
+                <option value="">Elegí una raza…</option>
+                {(speciesData?.breedOptions || []).map(raza => (
+                  <option key={raza} value={raza}>{raza}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
+
+        {paso === 3 && (
+          <div className="wizard__block">
+            <p className="wizard__hint">Elegí una profesión y una medalla para cerrar la credencial.</p>
+
+            <div className="wizard__field">
+              <span>Profesión clave</span>
+              <div className="wizard__chips">
+                {profesTop.map(prof => (
+                  <button
+                    key={prof.id}
+                    type="button"
+                    className={`wizard__chip${profesionActiva?.id === prof.id ? ' is-active' : ''}`}
+                    aria-pressed={profesionActiva?.id === prof.id}
+                    onClick={() => agregarProfesion(prof)}
+                  >
+                    {prof.icon || '💼'} {prof.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="wizard__field">
+              <span>Medalla clave</span>
+              <div className="wizard__chips">
+                {medallasTop.map(medalla => (
+                  <button
+                    key={medalla.id}
+                    type="button"
+                    className={`wizard__chip${medallaActiva?.id === medalla.id ? ' is-active' : ''}`}
+                    aria-pressed={medallaActiva?.id === medalla.id}
+                    onClick={() => agregarMedalla(medalla)}
+                  >
+                    {medalla.emoji} {medalla.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {Array.isArray(formData.quirks) && formData.quirks.length > 0 && (
+              <p className="wizard__summary">🦸 Mañas: {formData.quirks.join(' · ')}</p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <footer className="wizard__foot">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => (paso > 1 ? onPaso(paso - 1) : onCompleto())}
+        >
+          ← {paso > 1 ? 'Atrás' : 'Formulario completo'}
+        </button>
+
+        <button type="button" className="btn btn-primary" onClick={avanzar}>
+          {paso < 3 ? 'Siguiente →' : 'Ver mi credencial ✨'}
+        </button>
+      </footer>
+    </section>
+  )
+}
+
+function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onSave, onNotify, photoUploadError, setPhotoUploadError, readOnly = false, onLockedAction, errors = [], validationTick = 0, onClearErrors }) {
   const err = (key) => (Array.isArray(errors) ? errors.includes(key) : false)
 
   // Al fallar una validación: llevar la vista al primer campo pendiente y enfocarlo
@@ -182,6 +470,90 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   const bloquear = () => {
     if (typeof onLockedAction === 'function') onLockedAction('editar')
   }
+  // Asistente exprés
+  const [modoExpres, setModoExpres] = useState(false)
+  const [pasoExpres, setPasoExpres] = useState(1)
+
+  // ── Mañas rápidas: suma o quita una ──
+  const toggleQuirk = (texto) => {
+    if (readOnly) { bloquear(); return }
+    const actuales = Array.isArray(formData.quirks) ? formData.quirks : []
+    const nuevas = actuales.includes(texto)
+      ? actuales.filter(q => q !== texto)
+      : [...actuales, texto]
+    updateField('quirks', nuevas)
+  }
+
+  // ── Sorprendeme: combinación graciosa respetando la especie ──
+  const sorprendeme = () => {
+    if (readOnly) { bloquear(); return }
+
+    const sp = getSpeciesData(formData.species)
+    const elegir = (lista) => (Array.isArray(lista) && lista.length ? lista[Math.floor(Math.random() * lista.length)] : null)
+
+    const nombres = ['Tofu', 'Miga', 'Chispa', 'Bombón', 'Pixel', 'Canela', 'Mafalda', 'Rulo', 'Tostada', 'Coco']
+    const alias = ['El Jefe', 'La Reina de la Casa', 'Don Siesta', 'Capitán Croqueta', 'Sr. Bigotes', 'La Sombra', 'Doctora Mimitos']
+    const lugares = ['CABA, Argentina', 'Rosario, Argentina', 'Córdoba, Argentina', 'Montevideo, Uruguay', 'Santiago, Chile', 'Lima, Perú']
+    const banderas = ['🇦🇷', '🇺🇾', '🇨🇱', '🇵🇪']
+    const patrones = ['Regular', 'Rayas', 'Manchado', 'Tortoiseshell']
+
+    const profes = (sp.professions || []).slice(0, 30)
+    const medallas = (sp.medals || []).slice(0, 30)
+    const sabores = (sp.breadOptions || sp.breedOptions || []).filter(Boolean)
+
+    // Datos base: solo se completan si están vacíos (no pisa lo que ya cargó)
+    if (!formData.name) updateField('name', elegir(nombres))
+    if (!formData.age) updateField('age', String(1 + Math.floor(Math.random() * 8)))
+    if (!formData.location) {
+      updateField('location', elegir(lugares))
+      updateField('flag', elegir(banderas))
+    }
+
+    // Datos divertidos: siempre cambian para que se note la sorpresa
+    updateField('alias', elegir(alias))
+    updateField('furColor', elegir(furColorOptions)?.value || formData.furColor)
+    updateField('furPattern', elegir(patrones))
+    if (sabores.length) updateField('breed', elegir(sabores))
+    if (sp.foodOptions?.length) updateField('favoriteFood', elegir(sp.foodOptions))
+    if (sp.talentOptions?.length) updateField('hunterLevel', elegir(sp.talentOptions).label)
+    if (schedules?.length) updateField('schedule', elegir(schedules).label)
+    updateField('sleepHours', 12 + Math.floor(Math.random() * 9))
+    if (salaryPresets?.length) {
+      const preset = elegir(salaryPresets)
+      updateField('desiredSalary', String(preset.value || preset).replace('🐾', sp.emoji))
+    }
+    if (compatibilityOptions?.length) updateField('compatibility', elegir(compatibilityOptions).label)
+
+    // Profesión y medalla de la especie
+    const prof = elegir(profes)
+    if (prof) {
+      updateField('professional', [{
+        id: prof.id,
+        name: prof.name,
+        level: 1 + Math.floor(Math.random() * 4),
+        description: prof.description,
+        icon: prof.icon
+      }])
+    }
+
+    const medalla = elegir(medallas)
+    if (medalla) {
+      updateField('medals', [{ id: medalla.id, name: medalla.name, emoji: medalla.emoji, color: medalla.color }])
+    }
+
+    const mañas = elegir(QUIRKS_POR_ESPECIE[sp.id] || QUIRKS_POR_ESPECIE.otro)
+    if (mañas) updateField('quirks', [mañas])
+
+    // Limpiar las marcas rojas de lo que acaba de completarse
+    if (typeof onClearErrors === 'function') {
+      onClearErrors(['name', 'alias', 'furColor', 'breed', 'favoriteFood', 'hunterLevel', 'schedule', 'desiredSalary', 'professional', 'medals'])
+    }
+
+    if (typeof onNotify === 'function') {
+      onNotify('🎲 ¡Combinación sorpresa aplicada! Cambiá lo que no te guste.', 'success', 4000)
+    }
+  }
+
   // Estados locales para selectores con búsqueda
   const [flagSearch, setFlagSearch] = useState('')
   const [colorSearch, setColorSearch] = useState('')
@@ -514,6 +886,59 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
           />
         )}
 
+        {/* ── Barra de modos: completo · exprés · sorpresa ── */}
+        <div className="modo-bar">
+          <div className="modo-bar__switch" role="group" aria-label="Modo del formulario">
+            <button
+              type="button"
+              className={`modo-bar__btn${!modoExpres ? ' is-active' : ''}`}
+              aria-pressed={!modoExpres}
+              onClick={() => setModoExpres(false)}
+            >
+              📝 Formulario completo
+            </button>
+            <button
+              type="button"
+              className={`modo-bar__btn${modoExpres ? ' is-active' : ''}`}
+              aria-pressed={modoExpres}
+              onClick={() => { setModoExpres(true); setPasoExpres(1) }}
+            >
+              ✨ Exprés (3 pasos)
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="modo-bar__sorpresa"
+            onClick={sorprendeme}
+            title="Completa una combinación divertida y aleatoria"
+          >
+            🎲 Sorprendeme
+          </button>
+        </div>
+
+        {modoExpres && (
+          <ExpresWizard
+            formData={formData}
+            updateField={updateField}
+            onPhotoUpload={onPhotoUpload}
+            photoUploadError={photoUploadError}
+            speciesList={species}
+            speciesData={speciesData}
+            profesiones={speciesProfessions}
+            medallas={speciesMedals}
+            colorOptions={furColorOptions}
+            patrones={furPatternOptions}
+            paso={pasoExpres}
+            onPaso={setPasoExpres}
+            onCompleto={() => setModoExpres(false)}
+            onClearErrors={onClearErrors}
+            readOnly={readOnly}
+          />
+        )}
+
+        {/* ── Formulario completo (se oculta en modo exprés) ── */}
+        <div className={modoExpres ? 'form-full is-hidden' : 'form-full'}>
         {/* ── Selector de especie (multi-mascota) ── */}
         <div className="species-picker">
         <span className="species-picker__label">¿Qué mascota es?</span>
@@ -1391,6 +1816,95 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
             </label>
           </div>
         )}
+      </div>
+
+      {/* ── Mañas y superpoderes ── */}
+      <section className="quirks" aria-label="Mañas y superpoderes">
+        <header className="quirks__head">
+          <strong className="quirks__title">🦸 Mañas y superpoderes</strong>
+          <span className="quirks__hint">Tocá los que más la representen</span>
+        </header>
+        <div className="quirks__chips">
+          {(QUIRKS_POR_ESPECIE[speciesData.id] || QUIRKS_POR_ESPECIE.otro).map(maña => {
+            const activa = Array.isArray(formData.quirks) && formData.quirks.includes(maña)
+            return (
+              <button
+                key={maña}
+                type="button"
+                className={`quirk-chip${activa ? ' is-active' : ''}`}
+                aria-pressed={activa}
+                onClick={() => toggleQuirk(maña)}
+              >
+                {maña}
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* ── Modo pareja / familia ── */}
+      <section className="family-mode" aria-label="Modo pareja o familia">
+        <div className="family-mode__head">
+          <label className="gift-mode__toggle" htmlFor="family-mode-input">
+            <input
+              id="family-mode-input"
+              type="checkbox"
+              checked={Boolean(formData.familyMode)}
+              onChange={(e) => updateField('familyMode', e.target.checked)}
+              disabled={readOnly}
+            />
+            <span className="gift-mode__switch" aria-hidden="true" />
+            <span className="gift-mode__label">💞 Modo Pareja / Familia</span>
+          </label>
+          <span className="gift-mode__hint">
+            Muestra la dupla en la credencial y en una tarjeta para compartir.
+          </span>
+        </div>
+
+        {formData.familyMode && (
+          <div className="family-mode__fields">
+            <label className="dni-field" htmlFor="family-partner-name">
+              <span>Nombre de la pareja / familia</span>
+              <input
+                id="family-partner-name"
+                type="text"
+                className="input"
+                value={formData.familyPartnerName || ''}
+                onChange={(e) => updateField('familyPartnerName', e.target.value)}
+                placeholder="Ej: Bigotes, o “Familia Pérez”"
+                maxLength={60}
+              />
+            </label>
+
+            <label className="dni-field" htmlFor="family-partner-species">
+              <span>Especie del compañero</span>
+              <select
+                id="family-partner-species"
+                className="select"
+                value={formData.familyPartnerSpecies || 'gato'}
+                onChange={(e) => updateField('familyPartnerSpecies', e.target.value)}
+              >
+                {species.map(sp => (
+                  <option key={sp.value} value={sp.value}>{sp.emoji} {sp.label}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="dni-field family-mode__note" htmlFor="family-note">
+              <span>Dedicatoria de la dupla (opcional)</span>
+              <input
+                id="family-note"
+                type="text"
+                className="input"
+                value={formData.familyNote || ''}
+                onChange={(e) => updateField('familyNote', e.target.value)}
+                placeholder="Ej: socios en siestas y travesuras"
+                maxLength={90}
+              />
+            </label>
+          </div>
+        )}
+      </section>
       </div>
       </div>
       {/* ── fin del bloque bloqueable en la vitrina ── */}
