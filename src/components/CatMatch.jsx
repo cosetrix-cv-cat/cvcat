@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import {
   obtenerGatosParaMatch,
   obtenerMatches,
@@ -121,6 +122,27 @@ function CatMatch({ user, CVData, onNotify }) {
   const [matchesCargando, setMatchesCargando] = useState(false)
   // Evita re-hidratar los matches en cada render / bucle de dependencias
   const matchesHidratadosRef = useRef(null)
+
+  // Cierre del modal de compatibilidad con Escape (y bloqueo del scroll de fondo)
+  useEffect(() => {
+    if (!matchModal) return
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' || event.key === 'Esc') {
+        event.stopPropagation()
+        setMatchModal(null)
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    const scrollPrevio = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = scrollPrevio
+    }
+  }, [matchModal])
 
   const westernZodiac = [
     { value: 'capricorn', label: 'Capricornio 🐐' },
@@ -549,10 +571,14 @@ function CatMatch({ user, CVData, onNotify }) {
         </div>
       )}
 
-      {/* Modal de compatibilidad */}
-      {matchModal && (
+      {/* Modal de compatibilidad · vive en <body> para que ningún contenedor
+          con backdrop-filter o transform lo confine, y cierra con Escape */}
+      {matchModal && createPortal(
         <div
           className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Compatibilidad felina"
           style={{
             position: 'fixed',
             top: 0,
@@ -640,9 +666,15 @@ function CatMatch({ user, CVData, onNotify }) {
                 ✕ Cerrar
               </button>
               <button
-                onClick={() => {
-                  navigator.clipboard.writeText(`Compatible: ${matchModal.compat.percentage}%\n${matchModal.compat.explanation}`)
-                  notifySafe('✅ Texto copiado!', 'success')
+                onClick={async () => {
+                  const texto = `Compatible: ${matchModal.compat.percentage}%\n${matchModal.compat.explanation}`
+                  try {
+                    if (!navigator?.clipboard?.writeText) throw new Error('sin portapapeles')
+                    await navigator.clipboard.writeText(texto)
+                    notifySafe('✅ Texto copiado.', 'success')
+                  } catch {
+                    notifySafe('⚠️ No se pudo copiar. Copiá el porcentaje a mano.', 'warning')
+                  }
                 }}
                 style={{
                   padding: 'var(--spacing-sm) var(--spacing-lg)',
@@ -668,7 +700,8 @@ function CatMatch({ user, CVData, onNotify }) {
               <p style={{ margin: '0.25rem 0' }}>creado por <strong style={{ color: 'var(--accent)' }}>@Jacinto.Cards</strong></p>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

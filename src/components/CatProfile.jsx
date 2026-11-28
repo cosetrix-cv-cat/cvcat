@@ -1,5 +1,5 @@
-﻿import React, { useState, useEffect } from 'react'
-import { supabase, uploadCatPhoto } from '../lib/supabaseClient.js'
+import React, { useState, useEffect } from 'react'
+import { supabase, uploadCatPhoto, isTestUserId } from '../lib/supabaseClient.js'
 import { locationOptions, furPatternOptions, furColorOptions } from '../data/catOptions.js'
 
 function CatProfile({ user, onClose }) {
@@ -83,6 +83,14 @@ function CatProfile({ user, onClose }) {
   const handleSave = async (e) => {
     e.preventDefault()
     if (!user) return
+
+    // Vitrina de muestra: el usuario de prueba no existe en auth.users,
+    // así que no se intenta escribir en Supabase (queda en solo lectura).
+    if (isTestUserId(user.id)) {
+      setSuccess(false)
+      setError('🧪 Estás en la vitrina de muestra: el perfil de ejemplo no se modifica. Creá tu cuenta para guardar el tuyo.')
+      return
+    }
 
     setLoading(true)
     setError('')

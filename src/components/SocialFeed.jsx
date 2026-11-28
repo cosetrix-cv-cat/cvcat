@@ -162,6 +162,12 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
       return
     }
 
+    // Vitrina de muestra: el usuario de prueba no existe en auth.users
+    if (isTestUserId(user.id)) {
+      notifySafe('🧪 Modo PRUEBA: publicar requiere iniciar sesión con una cuenta real.', 'info')
+      return
+    }
+
     let fotoUrl = photoPreview
 
     if (photoFile) {
@@ -284,6 +290,11 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
   const handleComentario = async (publicacionId) => {
     if (!user || !nuevoComentario[publicacionId]?.trim()) return
 
+    if (isTestUserId(user.id)) {
+      notifySafe('🧪 Modo PRUEBA: comentar requiere iniciar sesión con una cuenta real.', 'info')
+      return
+    }
+
     const { error } = await agregarComentario(
       user.id,
       publicacionId,
@@ -316,6 +327,11 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
   const handleEliminarComentario = async (publicacionId, comentarioId, esMio) => {
     if (!esMio) return
 
+    if (user && isTestUserId(user.id)) {
+      notifySafe('🧪 Modo PRUEBA: borrar comentarios requiere una cuenta real.', 'info')
+      return
+    }
+
     const { error } = await eliminarComentario(user.id, comentarioId)
     if (error) {
       setError(error)
@@ -334,6 +350,11 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
 
   const handleDuelo = async (publicacionId) => {
     if (!user) return
+
+    if (isTestUserId(user.id)) {
+      notifySafe('🧪 Modo PRUEBA: sumarse a un duelo requiere una cuenta real.', 'info')
+      return
+    }
 
     const { error } = await unirseADuelo(user.id, publicacionId)
     if (error) {
