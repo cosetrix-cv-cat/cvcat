@@ -3081,26 +3081,6 @@ label span {
 /* ============================================================
    DESPLEGABLE DE COLORES (scroll completo)
    ============================================================ */
-.color-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  margin-top: 4px;
-  max-height: 260px;
-  overflow-y: auto;
-  z-index: 20;
-  padding: 6px;
-  border-radius: var(--radius-md);
-  background: var(--surface-0);
-  border: 2px solid var(--border-strong);
-  box-shadow: var(--shadow-lg);
-}
-
-.color-dropdown button {
-  border-radius: var(--radius-sm) !important;
-}
-
 /* Botón de texto tipo enlace */
 .link-btn {
   align-self: flex-start;
@@ -4446,5 +4426,447 @@ label span {
 @media (prefers-reduced-motion: reduce) {
   .clay-google {
     transition: none;
+  }
+}
+
+/* ============================================================
+   FORMULARIO · sugerencias, color de pelaje y profesiones
+   ============================================================ */
+
+/* ── Campos con sugerencias (Raza, Alimento, Talento, Horario, Compatibilidad) ── */
+.suggest {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.suggest__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.suggest__control .input {
+  padding-right: 44px;
+  min-width: 0;
+  width: 100%;
+}
+
+.suggest__toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--clay-line, var(--border-strong));
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.suggest__toggle:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* El panel empuja el contenido: nunca tapa otros campos */
+.suggest__list {
+  position: relative;
+  width: 100%;
+  max-height: 210px;
+  overflow-y: auto;
+  margin: 6px 0 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-0);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  z-index: 1;
+}
+
+.suggest__list li {
+  margin: 0;
+  padding: 0;
+}
+
+.suggest__option {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-1);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.suggest__option:hover,
+.suggest__option:focus-visible {
+  background: var(--surface-3);
+}
+
+.suggest__option.is-selected {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.suggest__empty {
+  padding: 10px;
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+  font-style: italic;
+}
+
+/* ── Color de pelaje ── */
+.color-field {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.color-field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.color-field__control .input {
+  width: 100%;
+  min-width: 0;
+}
+
+.color-field__toggle {
+  position: absolute;
+  right: 42px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.color-field__toggle:hover {
+  color: var(--accent);
+}
+
+/* Contenido dentro de su contenedor: en flujo, con ancho y alto acotados */
+.color-dropdown {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 2px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface-0);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  z-index: 1;
+}
+
+.color-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-1);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.color-dropdown__item:hover {
+  background: var(--surface-3);
+}
+
+.color-dropdown__item.is-selected {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.color-dropdown__chip {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.color-dropdown__empty {
+  margin: 0;
+  padding: 10px;
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+  text-align: center;
+}
+
+.color-add-btn {
+  margin-top: var(--spacing-xs);
+}
+
+.color-custom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  width: 100%;
+  margin-top: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  border: 1px dashed var(--border-strong);
+}
+
+.color-custom__picker {
+  width: 46px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.color-custom__name {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.color-custom__save {
+  flex: 0 0 auto;
+  padding: var(--spacing-xs) var(--spacing-md);
+  font-size: var(--font-size-xs);
+}
+
+/* ── Profesiones ── */
+.prof-picker {
+  max-height: 190px;
+  overflow-y: auto;
+  padding: var(--spacing-xs);
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  border: 1px solid var(--color-border-light);
+}
+
+.prof-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-md);
+  background: var(--surface-0);
+  border: 1px solid var(--border-strong);
+}
+
+.prof-levels__title {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-3);
+}
+
+.prof-levels__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.prof-levels__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-1);
+  overflow-wrap: anywhere;
+}
+
+.prof-levels__select {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 140px;
+  max-width: 50%;
+  padding: 6px 10px;
+  font-size: var(--font-size-xs);
+  min-height: 36px;
+}
+
+/* ============================================================
+   RESPONSIVE · pantallas pequeñas (<= 480px)
+   ============================================================ */
+@media (max-width: 480px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  .app-container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  /* Una sola columna real: nada de span 2 desbordando */
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-md);
+  }
+
+  .form-grid > * {
+    grid-column: auto !important;
+    min-width: 0;
+  }
+
+  .form-grid .input,
+  .form-grid .select,
+  .form-grid .textarea,
+  .suggest,
+  .suggest__control,
+  .color-field,
+  .color-field__control {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .pill-group,
+  .prof-picker {
+    max-width: 100%;
+  }
+
+  .pill-checkbox {
+    max-width: 100%;
+  }
+
+  .pill-checkbox > span:last-child {
+    overflow-wrap: anywhere;
+  }
+
+  .prof-levels__row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .prof-levels__select {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  /* Match: filtros apilados y sin recortes */
+  .match-filters {
+    grid-template-columns: 1fr !important;
+    padding: 14px !important;
+  }
+
+  .match-filters > * {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .match-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .two-column-layout {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-md);
+  }
+}
+
+/* ============================================================
+   MOBILE · correcciones de desborde horizontal (<= 480px)
+   ============================================================ */
+@media (max-width: 480px) {
+  /* El grid de dos columnas nunca debe estirar a sus hijos */
+  .two-column-layout > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .form-scrollable,
+  .cv-form-root {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .cv-form-root {
+    padding: var(--spacing-md) !important;
+  }
+
+  /* Cabecera de sesión: apilada y sin recortes */
+  .cv-header {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px;
+    padding: 14px !important;
+    min-height: 0 !important;
+    text-align: center;
+  }
+
+  .cv-header > div {
+    min-width: 0;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .cv-header p,
+  .cv-header h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .cv-header button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px !important;
+    font-size: var(--font-size-xs) !important;
+  }
+
+  /* Barra de pestañas superior: 3 columnas iguales */
+  .desktop-only > button {
+    min-width: 0;
+    padding: 8px 6px !important;
+    font-size: var(--font-size-xs) !important;
   }
 }

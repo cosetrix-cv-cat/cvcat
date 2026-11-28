@@ -38,6 +38,120 @@ const leerColoresGuardados = () => {
   }
 }
 
+// ── Campo de texto con sugerencias desplegables ──────────────
+// Al enfocar o pulsar la flecha muestra TODAS las opciones de la
+// especie (aunque ya haya texto escrito) y sigue permitiendo
+// escribir libremente. Sin datalist: así no hay que borrar nada.
+function SuggestionField({
+  id,
+  value,
+  options = [],
+  onChange,
+  placeholder,
+  required = false,
+  emptyLabel = 'Sin sugerencias para esta especie'
+}) {
+  const [open, setOpen] = useState(false)
+  const [filtro, setFiltro] = useState('')
+  const wrapRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+
+    const onDocDown = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false)
+        setFiltro('')
+      }
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        setFiltro('')
+      }
+    }
+
+    document.addEventListener('mousedown', onDocDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDocDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const visibles = filtro
+    ? options.filter(o => String(o).toLowerCase().includes(filtro.toLowerCase()))
+    : options
+
+  const abrir = () => {
+    setFiltro('')
+    setOpen(true)
+  }
+
+  return (
+    <div className="suggest" ref={wrapRef}>
+      <div className="suggest__control">
+        <input
+          id={id}
+          type="text"
+          className="input"
+          value={value}
+          onChange={(e) => {
+            onChange(e.target.value)
+            setFiltro(e.target.value)
+            setOpen(true)
+          }}
+          onFocus={abrir}
+          onClick={() => { if (!open) abrir() }}
+          placeholder={placeholder}
+          aria-required={required}
+          aria-expanded={open}
+          aria-controls={`${id}-lista`}
+          role="combobox"
+          autoComplete="off"
+        />
+        <button
+          type="button"
+          className="suggest__toggle"
+          aria-label="Mostrar todas las sugerencias"
+          aria-expanded={open}
+          tabIndex={-1}
+          onClick={() => (open ? setOpen(false) : abrir())}
+        >
+          ▾
+        </button>
+      </div>
+
+      {open && (
+        <ul className="suggest__list" id={`${id}-lista`} role="listbox">
+          {visibles.length === 0 ? (
+            <li className="suggest__empty">{emptyLabel}</li>
+          ) : (
+            visibles.map((opt) => (
+              <li key={opt}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={opt === value}
+                  className={`suggest__option${opt === value ? ' is-selected' : ''}`}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onChange(opt)
+                    setOpen(false)
+                    setFiltro('')
+                  }}
+                >
+                  {opt}
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onSave, onNotify, photoUploadError, setPhotoUploadError, readOnly = false, onLockedAction }) {
   // Candado de la vitrina: cualquier intento de edición avisa al usuario
   const bloquear = () => {
@@ -47,6 +161,8 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   const [flagSearch, setFlagSearch] = useState('')
   const [colorSearch, setColorSearch] = useState('')
   const [showCustomColor, setShowCustomColor] = useState(false)
+  const [showColorList, setShowColorList] = useState(false)
+  const colorFieldRef = useRef(null)
   const [customColorValue, setCustomColorValue] = useState('')
   const [customColorLabel, setCustomColorLabel] = useState('')
 
@@ -61,6 +177,27 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
 
   // Regalo personalizado
   const [customGift, setCustomGift] = useState('')
+
+  // Cerrar el desplegable de colores al hacer clic fuera o con Escape
+  useEffect(() => {
+    if (!showColorList) return
+
+    const onDocDown = (e) => {
+      if (colorFieldRef.current && !colorFieldRef.current.contains(e.target)) {
+        setShowColorList(false)
+      }
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowColorList(false)
+    }
+
+    document.addEventListener('mousedown', onDocDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDocDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [showColorList])
 
   // ¿El valor actual es un hex utilizable por <input type="color">?
   const esHexValido = (value) =>
@@ -620,129 +757,136 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
           </label>
         </div>
 
-        {/* Color de pelaje - Selector con búsqueda y opción personalizada */}
+        {/* Color de pelaje - lista desplegable contenida + tono exacto */}
         <div>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Color de Pelaje 🎨 <span className="req-mark" aria-hidden="true">*</span></span>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
-              <div style={{ position: 'relative' }}>
-                <input
-                  type="text"
-                  className="input"
-                  value={colorSearch}
-                  onChange={(e) => {
-                    setColorSearch(e.target.value)
-                    // Buscar coincidencia exacta
-                    const match = furColorOptions.find(c => c.label.toLowerCase() === e.target.value.toLowerCase())
-                    if (match) updateField('furColor', match.value)
-                  }}
-                  placeholder="🔍 Buscar color... (ej: Marrón, Negro)"
-                  style={{ paddingRight: '46px' }}
-                  aria-required="true"
-                />
+          <label htmlFor="fur-color-input" style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>
+            Color de Pelaje 🎨 <span className="req-mark" aria-hidden="true">*</span>
+          </label>
 
-                {/* Selector de tono exacto: el círculo ES el <input type="color"> */}
-                <label
-                  className="color-swatch"
-                  title="Elegir el tono exacto del pelaje"
+          <div className="color-field" ref={colorFieldRef} style={{ marginTop: '0.5rem' }}>
+            <div className="color-field__control">
+              <input
+                id="fur-color-input"
+                type="text"
+                className="input"
+                value={colorSearch}
+                onChange={(e) => {
+                  setColorSearch(e.target.value)
+                  setShowColorList(true)
+                  const match = furColorOptions.find(c => c.label.toLowerCase() === e.target.value.toLowerCase())
+                  if (match) updateField('furColor', match.value)
+                }}
+                onFocus={() => setShowColorList(true)}
+                onClick={() => setShowColorList(true)}
+                placeholder="🔍 Buscar color… (ej: Marrón, Negro)"
+                style={{ paddingRight: '72px' }}
+                aria-required="true"
+                aria-expanded={showColorList}
+                aria-controls="fur-color-list"
+                role="combobox"
+                autoComplete="off"
+              />
+
+              {/* Selector de tono exacto: el círculo ES el <input type="color"> */}
+              <label
+                className="color-swatch"
+                title="Elegir el tono exacto del pelaje"
+                aria-label="Elegir el tono exacto del color de pelaje"
+              >
+                <input
+                  type="color"
+                  className="color-swatch__input"
+                  value={esHexValido(formData.furColor) ? formData.furColor : '#8B4513'}
+                  onChange={(e) => {
+                    const hex = e.target.value.toUpperCase()
+                    updateField('furColor', hex)
+                    const match = furColorOptions.find(c => c.value.toUpperCase() === hex)
+                    setColorSearch(match ? match.label : `Personalizado ${hex}`)
+                  }}
                   aria-label="Elegir el tono exacto del color de pelaje"
-                >
-                  <input
-                    type="color"
-                    className="color-swatch__input"
-                    value={esHexValido(formData.furColor) ? formData.furColor : '#8B4513'}
-                    onChange={(e) => {
-                      const hex = e.target.value.toUpperCase()
-                      updateField('furColor', hex)
-                      const match = furColorOptions.find(c => c.value.toUpperCase() === hex)
-                      setColorSearch(match ? match.label : `Personalizado ${hex}`)
-                    }}
-                    aria-label="Elegir el tono exacto del color de pelaje"
-                  />
-                </label>
-              </div>
-              {(colorSearch || showCustomColor) && (
-                <div className="color-dropdown" role="listbox" aria-label="Colores de pelaje disponibles">
-                  {filteredColors.map((color) => (
+                />
+              </label>
+
+              <button
+                type="button"
+                className="color-field__toggle"
+                aria-label="Mostrar todos los colores"
+                aria-expanded={showColorList}
+                tabIndex={-1}
+                onClick={() => setShowColorList(v => !v)}
+              >
+                ▾
+              </button>
+            </div>
+
+            {showColorList && (
+              <div className="color-dropdown" id="fur-color-list" role="listbox" aria-label="Colores de pelaje disponibles">
+                {filteredColors.length === 0 ? (
+                  <p className="color-dropdown__empty">Sin coincidencias. Podés agregar el tuyo abajo.</p>
+                ) : (
+                  filteredColors.map((color) => (
                     <button
                       key={color.value}
                       type="button"
+                      role="option"
+                      aria-selected={formData.furColor === color.value}
+                      className={`color-dropdown__item${formData.furColor === color.value ? ' is-selected' : ''}`}
                       onClick={() => {
                         updateField('furColor', color.value)
                         setColorSearch(color.label)
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: 'var(--spacing-sm) var(--spacing-md)',
-                        textAlign: 'left',
-                        border: 'none',
-                        background: formData.furColor === color.value ? 'var(--color-bg-accent)' : 'transparent',
-                        cursor: 'pointer',
-                        fontSize: 'var(--font-size-sm)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 'var(--spacing-sm)'
+                        setShowColorList(false)
                       }}
                     >
-                      <span style={{
-                        width: '16px',
-                        height: '16px',
-                        borderRadius: '4px',
-                        background: color.value,
-                        border: '1px solid rgba(0,0,0,0.1)'
-                      }} />
+                      <span
+                        className="color-dropdown__chip"
+                        style={{ background: color.value }}
+                        aria-hidden="true"
+                      />
                       <span>{color.label}</span>
                     </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setShowCustomColor(!showCustomColor)}
-                    style={{
-                      width: '100%',
-                      padding: 'var(--spacing-sm) var(--spacing-md)',
-                      textAlign: 'left',
-                      border: 'none',
-                      background: showCustomColor ? 'var(--color-bg-accent)' : 'transparent',
-                      cursor: 'pointer',
-                      fontSize: 'var(--font-size-sm)',
-                      color: 'var(--color-accent-primary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 'var(--spacing-sm)'
-                    }}
-                  >
-                    <span>➕</span> {showCustomColor ? 'Cancelar color personalizado' : 'Agregar color personalizado...'}
-                  </button>
-                  {showCustomColor && (
-                    <div style={{ padding: 'var(--spacing-sm)', borderTop: '1px solid var(--color-border-light)' }}>
-                      <input
-                        type="color"
-                        value={customColorValue || '#8B4513'}
-                        onChange={(e) => setCustomColorValue(e.target.value)}
-                        style={{ width: '50px', height: '32px', border: 'none', cursor: 'pointer', marginRight: 'var(--spacing-sm)' }}
-                      />
-                      <input
-                        type="text"
-                        className="input"
-                        value={customColorLabel}
-                        onChange={(e) => setCustomColorLabel(e.target.value)}
-                        placeholder="Nombre del color (ej: Marrón Claro)"
-                        style={{ flex: 1, minWidth: '120px' }}
-                      />
-                      <button
-                        type="button"
-                        onClick={addCustomColor}
-                        className="btn btn-primary"
-                        style={{ padding: 'var(--spacing-xs) var(--spacing-sm)', fontSize: 'var(--font-size-xs)' }}
-                      >
-                        Agregar
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Botón fuera del desplegable: siempre visible y clicable */}
+          <button
+            type="button"
+            className="link-btn color-add-btn"
+            onClick={() => {
+              setShowCustomColor(v => !v)
+              setShowColorList(false)
+            }}
+          >
+            ➕ {showCustomColor ? 'Cancelar color personalizado' : 'Agregar color personalizado…'}
+          </button>
+
+          {showCustomColor && (
+            <div className="color-custom">
+              <input
+                type="color"
+                value={customColorValue || '#8B4513'}
+                onChange={(e) => setCustomColorValue(e.target.value)}
+                aria-label="Tono personalizado"
+                className="color-custom__picker"
+              />
+              <input
+                type="text"
+                className="input color-custom__name"
+                value={customColorLabel}
+                onChange={(e) => setCustomColorLabel(e.target.value)}
+                placeholder="Nombre del color (ej: Marrón Claro)"
+              />
+              <button
+                type="button"
+                onClick={addCustomColor}
+                className="btn btn-primary color-custom__save"
+              >
+                Agregar
+              </button>
             </div>
-          </label>
+          )}
         </div>
 
         {/* Patrón de pelaje */}
@@ -799,21 +943,14 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Horario de Trabajo ⏰ <span className="req-mark" aria-hidden="true">*</span></span>
-            <input
-              type="text"
-              className="input"
-              list="horarios-sugeridos"
+            <SuggestionField
+              id="horario"
               value={valorVisible(formData.schedule, schedules)}
-              onChange={e => updateField('schedule', e.target.value)}
+              options={schedules.map((s) => s.label)}
+              onChange={(v) => updateField('schedule', v)}
               placeholder="Elige una sugerencia o escribe tu horario"
-              aria-required="true"
-              autoComplete="off"
+              required
             />
-            <datalist id="horarios-sugeridos">
-              {schedules.map((schedule) => (
-                <option key={schedule.value} value={schedule.label} />
-              ))}
-            </datalist>
             <small className="field-hint">
               Puedes elegir de la lista o escribir lo que quieras
             </small>
@@ -845,20 +982,13 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Compatibilidad con otros animales 🐾</span>
-            <input
-              type="text"
-              className="input"
-              list="compatibilidades-sugeridas"
+            <SuggestionField
+              id="compatibilidad"
               value={valorVisible(formData.compatibility, compatibilityOptions)}
-              onChange={e => updateField('compatibility', e.target.value)}
+              options={compatibilityOptions.map((c) => `${c.emoji} ${c.label}`)}
+              onChange={(v) => updateField('compatibility', v)}
               placeholder="Elige una sugerencia o escribe la tuya"
-              autoComplete="off"
             />
-            <datalist id="compatibilidades-sugeridas">
-              {compatibilityOptions.map((comp) => (
-                <option key={comp.value} value={`${comp.emoji} ${comp.label}`} />
-              ))}
-            </datalist>
             <small className="field-hint">
               Puedes elegir de la lista o escribir lo que quieras
             </small>
@@ -893,20 +1023,14 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Raza 🧬 <span className="req-mark" aria-hidden="true">*</span></span>
-            <input
-              type="text"
-              className="input"
-              list="razas-disponibles"
+            <SuggestionField
+              id="raza"
               value={formData.breed || ''}
-              onChange={e => updateField('breed', e.target.value)}
+              options={speciesData.breedOptions || []}
+              onChange={(v) => updateField('breed', v)}
               placeholder={`Ej: ${speciesData.breedOptions[0] || speciesData.placeholders.breed}`}
-              aria-required="true"
+              required
             />
-            <datalist id="razas-disponibles">
-              {speciesData.breedOptions.map((raza) => (
-                <option key={raza} value={raza} />
-              ))}
-            </datalist>
             <small style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--font-size-xs)' }}>
               Elige una sugerencia o escribe la raza
             </small>
@@ -917,20 +1041,14 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Alimento preferido 🍽️ <span className="req-mark" aria-hidden="true">*</span></span>
-            <input
-              type="text"
-              className="input"
-              list="alimentos-disponibles"
+            <SuggestionField
+              id="alimento"
               value={formData.favoriteFood || ''}
-              onChange={e => updateField('favoriteFood', e.target.value)}
+              options={speciesData.foodOptions || []}
+              onChange={(v) => updateField('favoriteFood', v)}
               placeholder={speciesData.placeholders.food}
-              aria-required="true"
+              required
             />
-            <datalist id="alimentos-disponibles">
-              {speciesData.foodOptions.map((comida) => (
-                <option key={comida} value={comida} />
-              ))}
-            </datalist>
           </label>
         </div>
 
@@ -938,21 +1056,14 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>{speciesData.talentLabel} {speciesData.talentIcon} <span className="req-mark" aria-hidden="true">*</span></span>
-            <input
-              type="text"
-              className="input"
-              list="niveles-talento"
+            <SuggestionField
+              id="nivel-talento"
               value={valorVisible(formData.hunterLevel, speciesData.talentOptions)}
-              onChange={e => updateField('hunterLevel', e.target.value)}
+              options={(speciesData.talentOptions || []).map((n) => n.label)}
+              onChange={(v) => updateField('hunterLevel', v)}
               placeholder="Elige una sugerencia o escribe tu nivel"
-              aria-required="true"
-              autoComplete="off"
+              required
             />
-            <datalist id="niveles-talento">
-              {speciesData.talentOptions.map((nivel) => (
-                <option key={nivel.value} value={nivel.label} />
-              ))}
-            </datalist>
             <small className="field-hint">
               Puedes elegir de la lista o escribir lo que quieras
             </small>
@@ -1015,6 +1126,77 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
                 ➕ Agregar
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* ── Profesiones · selector visible ── */}
+        <div style={{ gridColumn: 'span 2' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--spacing-sm)', flexWrap: 'wrap', marginBottom: 'var(--spacing-xs)' }}>
+              <span style={{ fontWeight: 600, color: 'var(--color-accent-primary)', fontFamily: 'var(--font-family-heading)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: 'var(--font-size-xs)' }}>
+                💼 Profesiones <span className="req-mark" aria-hidden="true">*</span> ({formData.professional?.length || 0})
+              </span>
+              <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-tertiary)' }}>
+                Haz clic para agregar o quitar
+              </span>
+            </div>
+
+            <div className="pill-group prof-picker" role="group" aria-label="Profesiones disponibles">
+              {speciesProfessions.map((prof) => {
+                const seleccionada = (formData.professional || []).find(p => p.id === prof.id)
+                return (
+                  <label key={prof.id} className={`pill-checkbox ${seleccionada ? 'active' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(seleccionada)}
+                      onChange={(e) => {
+                        const actuales = formData.professional || []
+                        const nuevas = e.target.checked
+                          ? [...actuales, {
+                              id: prof.id,
+                              name: prof.name,
+                              level: prof.level || 1,
+                              description: prof.description,
+                              icon: prof.icon
+                            }]
+                          : actuales.filter(p => p.id !== prof.id)
+                        updateField('professional', nuevas)
+                      }}
+                    />
+                    <span aria-hidden="true">{prof.icon}</span>
+                    <span>{prof.name}</span>
+                  </label>
+                )
+              })}
+            </div>
+
+            {Array.isArray(formData.professional) && formData.professional.length > 0 && (
+              <div className="prof-levels">
+                <span className="prof-levels__title">Nivel de cada profesión</span>
+                {formData.professional.map((p) => (
+                  <div className="prof-levels__row" key={`nivel-${p.id}`}>
+                    <span className="prof-levels__name">
+                      <span aria-hidden="true">{p.icon}</span> {p.name}
+                    </span>
+                    <select
+                      className="select prof-levels__select"
+                      value={p.level || 1}
+                      aria-label={`Nivel de ${p.name}`}
+                      onChange={(e) => {
+                        const nivel = parseInt(e.target.value, 10)
+                        updateField('professional', (formData.professional || []).map(x =>
+                          x.id === p.id ? { ...x, level: nivel } : x
+                        ))
+                      }}
+                    >
+                      {levels.map((l) => (
+                        <option key={l.value} value={l.value}>{l.emoji} {l.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

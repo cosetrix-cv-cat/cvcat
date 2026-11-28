@@ -342,7 +342,7 @@ function CatMatch({ user, CVData, onNotify }) {
 
       {/* Filtros */}
       {activeTab === 'discover' && (
-        <div className="glass-card-light" style={{
+        <div className="glass-card-light match-filters" style={{
           padding: '20px',
           borderRadius: '20px',
           border: '1px solid var(--color-border-light)',
@@ -352,6 +352,7 @@ function CatMatch({ user, CVData, onNotify }) {
           marginBottom: 'var(--spacing-lg)'
         }}>
           <select
+            className="match-select"
             value={filters.ciudad}
             onChange={e => setFilters(p => ({ ...p, ciudad: e.target.value }))}
             style={{
@@ -370,6 +371,7 @@ function CatMatch({ user, CVData, onNotify }) {
           </select>
 
           <select
+            className="match-select"
             value={filters.zodiac}
             onChange={e => setFilters(p => ({ ...p, zodiac: e.target.value }))}
             style={{
@@ -388,6 +390,7 @@ function CatMatch({ user, CVData, onNotify }) {
           </select>
 
           <select
+            className="match-select"
             value={filters.chineseZodiac}
             onChange={e => setFilters(p => ({ ...p, chineseZodiac: e.target.value }))}
             style={{

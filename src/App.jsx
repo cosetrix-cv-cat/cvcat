@@ -1196,6 +1196,7 @@ function App() {
     }
   }
 
+
   // Activar un usuario de prueba
   const activateTestUser = (testKey) => {
     const testUserData = TEST_USERS[testKey]
@@ -1248,6 +1249,7 @@ function App() {
     // Mostrar aviso de modo prueba
     notify('Modo PRUEBA activado: los datos se guardan solo en este dispositivo.', 'info')
   }
+
 
   // Salir de modo prueba o cerrar sesión real
   const handleSignOut = async () => {
@@ -1532,43 +1534,6 @@ function App() {
       <>
         <LoginScreen />
         <ToastHost toasts={toasts} onDismiss={dismissToast} />
-
-        {/* Acceso a apariencia desde el login (esquina inferior izquierda) */}
-        <button
-          type="button"
-          onClick={() => setShowAppearance(true)}
-          aria-haspopup="dialog"
-          aria-expanded={showAppearance}
-          aria-label="Cambiar apariencia (modo y tema)"
-          style={{
-            position: 'fixed',
-            bottom: '16px',
-            left: '16px',
-            zIndex: 2000,
-            width: '44px',
-            height: '44px',
-            borderRadius: '50%',
-            border: '2px solid var(--border-strong)',
-            background: 'var(--surface-0)',
-            color: 'var(--text-1)',
-            cursor: 'pointer',
-            fontSize: '1.15rem',
-            boxShadow: 'var(--shadow-md)'
-          }}
-        >
-          🎨
-        </button>
-
-        {showAppearance && (
-          <AppearancePanel
-            mode={appearanceMode}
-            theme={appearanceTheme}
-            onChangeMode={handleChangeMode}
-            onChangeTheme={handleChangeTheme}
-            onClose={() => setShowAppearance(false)}
-            panelRef={appearancePanelRef}
-          />
-        )}
       </>
     )
   }
