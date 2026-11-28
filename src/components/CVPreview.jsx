@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef, useEffect, useMemo } from 'react'
+import React, { useState, useRef, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
@@ -18,6 +18,7 @@ function Portal({ children }) {
 
 function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify }) {
   const cardRef = useRef(null)
+  const pdfSheetRef = useRef(null)
   const [shareText, setShareText] = useState('')
   const [showDonationCard, setShowDonationCard] = useState(false)
   const [isSharing, setIsSharing] = useState(false)
@@ -30,6 +31,30 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const ultimoNivelRef = useRef(null)
 
   // Helper compartido: captura la tarjeta del CV de forma segura (sin carreras, sin pantalla negra, sin recortes)
+  // Convierte <img> externas (blob:/http:) a dataURL para evitar CORS y
+  // pantalla negra en html2canvas. Compartido por la tarjeta y la hoja A4.
+  const prepararImagenesParaCaptura = async (node) => {
+    const images = node.querySelectorAll('img')
+    for (const img of images) {
+      if (img.src && !img.src.startsWith('data:')) {
+        try {
+          img.setAttribute('crossOrigin', 'anonymous')
+          const response = await fetch(img.src, { mode: 'cors' })
+          const blob = await response.blob()
+          const dataUrl = await new Promise((resolve) => {
+            const reader = new FileReader()
+            reader.onloadend = () => resolve(reader.result)
+            reader.readAsDataURL(blob)
+          })
+          img.src = dataUrl
+        } catch (e) {
+          console.warn('No se pudo convertir imagen a dataURL:', e)
+          img.setAttribute('crossOrigin', 'anonymous')
+        }
+      }
+    }
+  }
+
   const captureCard = async () => {
     if (!cardRef.current) {
       throw new Error('Contenedor del CV no disponible')
@@ -48,26 +73,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       card.style.maxWidth = 'none'
       card.style.overflow = 'visible'
 
-      // Pre-procesar imágenes (blob:/externas) a dataURL para evitar CORS y pantalla negra
-      const images = card.querySelectorAll('img')
-      for (const img of images) {
-        if (img.src && !img.src.startsWith('data:')) {
-          try {
-            img.setAttribute('crossOrigin', 'anonymous')
-            const response = await fetch(img.src, { mode: 'cors' })
-            const blob = await response.blob()
-            const dataUrl = await new Promise((resolve) => {
-              const reader = new FileReader()
-              reader.onloadend = () => resolve(reader.result)
-              reader.readAsDataURL(blob)
-            })
-            img.src = dataUrl
-          } catch (e) {
-            console.warn('No se pudo convertir imagen a dataURL:', e)
-            img.setAttribute('crossOrigin', 'anonymous')
-          }
-        }
-      }
+      await prepararImagenesParaCaptura(card)
 
       const canvas = await html2canvas(card, {
         useCORS: true,
@@ -89,6 +95,47 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     }
   }
 
+  // ------------------------------------------------------------
+  // CAPA C · Hoja A4 enmarcable (solo para PDF)
+  // Captura la plantilla dedicada con proporción exacta de folio
+  // (no la tarjeta web), a ~300 dpi reales, sin tiras estiradas.
+  // ------------------------------------------------------------
+  const capturePdfSheet = async () => {
+    const sheet = pdfSheetRef.current
+    if (!sheet) {
+      throw new Error('Plantilla A4 no disponible')
+    }
+
+    await prepararImagenesParaCaptura(sheet)
+
+    const ancho = Math.round(sheet.offsetWidth)
+    const alto = Math.round(sheet.offsetHeight)
+
+    const canvas = await html2canvas(sheet, {
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#ffffff',
+      scale: 3, // 794×1123 CSS → 2382×3369 px ≈ 300 dpi
+      logging: false,
+      foreignObjectRendering: false,
+      imageTimeout: 15000,
+      width: ancho,
+      height: alto,
+      windowWidth: ancho,
+      windowHeight: alto,
+      // La hoja vive fuera de pantalla: fijamos el scroll explícitamente
+      // para que html2canvas no herede un desplazamiento que la recorte.
+      scrollX: 0,
+      scrollY: 0
+    })
+
+    if (!canvas || !canvas.width || !canvas.height) {
+      throw new Error('La plantilla A4 no se pudo capturar (lienzo vacío)')
+    }
+
+    return canvas.toDataURL('image/png')
+  }
+
   // Registrar función de descarga para App (ref directa, sin carrera)
   useEffect(() => {
     if (onDownloadReady) {
@@ -104,6 +151,11 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   }
 
   const activeCombo = getActiveCombo()
+
+  // Tono pastel de la lámina A4, tomado del fondo elegido para el CV
+  const pdfTone = ['pastel-blue', 'warm', 'meadow', 'sunset'].includes(formData.background)
+    ? formData.background
+    : 'pastel-blue'
 
   // ============================================================
   // NIVEL GATUNO - Cálculo de nivel profesional
@@ -342,10 +394,10 @@ creado por @Jacinto.Cards`
 
   const handleDownloadExecute = async () => {
     try {
-      const image = await captureCard()
-
       if (selectedFormat === 'PDF') {
-        // Generar PDF A4 con jspdf
+        // ── PDF A4: usa la plantilla enmarcable dedicada (Capa C) ──
+        const image = await capturePdfSheet()
+
         const orientation = selectedAspect === 'Horizontal' ? 'l' : 'p'
         const pdf = new jsPDF({
           orientation,
@@ -353,33 +405,17 @@ creado por @Jacinto.Cards`
           format: 'a4'
         })
 
-        // Dimensiones A4 en mm
+        // La plantilla ya trae sus propios márgenes, marco y pie,
+        // así que ocupa la hoja completa sin añadir márgenes extra.
         const pageWidth = orientation === 'p' ? 210 : 297
         const pageHeight = orientation === 'p' ? 297 : 210
-        const margin = 10
-        const usableWidth = pageWidth - 2 * margin
-        const usableHeight = pageHeight - 2 * margin
 
-        // Calcular proporción para ajustar (contain) sin recortar
-        const imgProps = pdf.getImageProperties(image)
-        const imgAspect = imgProps.width / imgProps.height
-        const pageAspect = usableWidth / usableHeight
-
-        let pdfWidth, pdfHeight
-        if (imgAspect > pageAspect) {
-          pdfWidth = usableWidth
-          pdfHeight = usableWidth / imgAspect
-        } else {
-          pdfHeight = usableHeight
-          pdfWidth = usableHeight * imgAspect
-        }
-
-        const x = (pageWidth - pdfWidth) / 2
-        const y = (pageHeight - pdfHeight) / 2
-
-        pdf.addImage(image, 'PNG', x, y, pdfWidth, pdfHeight)
+        pdf.addImage(image, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST')
         pdf.save(`MiauCV_${formData.name || 'gatito'}.pdf`)
       } else {
+        // ── PNG / JPG: siguen usando la tarjeta interactiva (Capa B) ──
+        const image = await captureCard()
+
         // PNG o JPG con relación de aspecto
         const link = document.createElement('a')
         const fileName = `MiauCV_${formData.name || 'gatito'}.${selectedFormat.toLowerCase()}`
@@ -1326,6 +1362,234 @@ creado por @Jacinto.Cards`
           </div>
         </div>
       </div>
+
+      {/* ═══════════════════════════════════════════════════════
+          CAPA C · Plantilla A4 enmarcable (solo para exportar PDF)
+          Se monta en <body> vía portal y vive fuera de pantalla:
+          nunca se muestra, nunca afecta al layout. Colores fijos,
+          sin dependencia de [data-theme] ni [data-mode].
+          ═══════════════════════════════════════════════════════ */}
+      <Portal>
+      <div
+        ref={pdfSheetRef}
+        aria-hidden="true"
+        className={`pdf-sheet pdf-sheet--${pdfTone}${selectedAspect === 'Horizontal' ? ' pdf-sheet--landscape' : ''}`}
+      >
+        {/* Esquinas decorativas con huellitas */}
+        <span className="pdf-sheet__corner pdf-sheet__corner--tl" aria-hidden="true">🐾</span>
+        <span className="pdf-sheet__corner pdf-sheet__corner--tr" aria-hidden="true">🐾</span>
+        <span className="pdf-sheet__corner pdf-sheet__corner--bl" aria-hidden="true">🐾</span>
+        <span className="pdf-sheet__corner pdf-sheet__corner--br" aria-hidden="true">🐾</span>
+
+        <div className="pdf-sheet__frame">
+          <span className="pdf-sheet__mark" aria-hidden="true">🐾</span>
+          <div className="pdf-sheet__inner">
+            <div className="pdf-sheet__content">
+
+            {/* ── Cabecera: foto + banderín + nivel ── */}
+            <header className="pdf-sheet__head">
+              <div className="pdf-sheet__photo">
+                {formData.foto_url ? (
+                  <img src={formData.foto_url} alt="" />
+                ) : (
+                  <span className="pdf-sheet__photo-fallback" aria-hidden="true">🐱</span>
+                )}
+              </div>
+
+              <div className="pdf-sheet__head-main">
+                <div className="pdf-sheet__ribbon">
+                  <span className="pdf-sheet__ribbon-tail pdf-sheet__ribbon-tail--l" aria-hidden="true" />
+                  <span className="pdf-sheet__ribbon-tail pdf-sheet__ribbon-tail--r" aria-hidden="true" />
+                  <div className="pdf-sheet__ribbon-body">
+                    <p className="pdf-sheet__kicker">MiauCV · Credencial Gatuna</p>
+                    <h1 className="pdf-sheet__name">{formData.name || 'Gatito Sin Nombre'}</h1>
+                    {formData.alias && <p className="pdf-sheet__alias">{formData.alias}</p>}
+                  </div>
+                </div>
+
+                <div className="pdf-sheet__level">
+                  <span className="pdf-sheet__level-icon" aria-hidden="true">{catLevel.levelIcon}</span>
+                  <span className="pdf-sheet__level-name">{catLevel.level}</span>
+                  <span className="pdf-sheet__level-score">{catLevel.score} pts</span>
+                </div>
+              </div>
+            </header>
+
+            {/* ── Datos en cápsulas pastel ── */}
+            <section className="pdf-sheet__datos">
+              {[
+                {
+                  icon: '📍',
+                  label: 'Ubicación',
+                  value: `${formData.location || '—'}${formData.flag ? ' ' + formData.flag : ''}`
+                },
+                {
+                  icon: '🎂',
+                  label: 'Edad',
+                  value: formData.age ? `${formData.age} años` : '—'
+                },
+                {
+                  icon: '🎨',
+                  label: 'Pelaje',
+                  value: (() => {
+                    const patron = (formData.furPattern || '').trim()
+                    const color = (formData.furColor ? getColorName(formData.furColor) : '').trim()
+                    if (!patron && !color) return '—'
+                    if (patron && color && patron.toLowerCase() === color.toLowerCase()) return patron
+                    return [patron, color].filter(Boolean).join(' ')
+                  })()
+                },
+                {
+                  icon: '⏰',
+                  label: 'Horario',
+                  value: schedules.find(s => s.value === formData.schedule)?.label || formData.schedule || '—'
+                },
+                {
+                  icon: '😴',
+                  label: 'Siesta',
+                  value: formData.sleepHours ? `${formData.sleepHours} h` : '—'
+                },
+                {
+                  icon: '💰',
+                  label: 'Salario',
+                  value: formData.desiredSalary || '—'
+                }
+              ].map(dato => (
+                <div className="pdf-sheet__capsule" key={`pdf-dato-${dato.label}`}>
+                  <span className="pdf-sheet__capsule-icon" aria-hidden="true">{dato.icon}</span>
+                  <span className="pdf-sheet__capsule-text">
+                    <small>{dato.label}</small>
+                    <strong>{dato.value}</strong>
+                  </span>
+                </div>
+              ))}
+            </section>
+
+            {/* Declaración de certificación */}
+            <p className="pdf-sheet__statement">
+              Se certifica que <strong>{formData.name || 'este gatito'}</strong> acredita{' '}
+              {Array.isArray(formData.professional) ? formData.professional.length : 0} especialidades felinas
+              {' '}y {Array.isArray(formData.medals) ? formData.medals.length : 0} medallas,
+              alcanzando el rango de <em>{catLevel.level}</em>.
+            </p>
+
+            {/* ── Cuerpo: profesiones | habilidades + medallas ── */}
+            <section
+              className={`pdf-sheet__body${
+                (Array.isArray(formData.professional) ? formData.professional.length : 0) +
+                (Array.isArray(formData.skills) ? formData.skills.length : 0) +
+                (Array.isArray(formData.medals) ? formData.medals.length : 0) <= 5
+                  ? ' pdf-sheet__body--sparse'
+                  : ''
+              }`}
+            >
+              <div className="pdf-sheet__col">
+                <h2 className="pdf-sheet__h2">
+                  <span aria-hidden="true">💼</span> Profesiones
+                </h2>
+                <div className="pdf-sheet__profs">
+                  {Array.isArray(formData.professional) && formData.professional.length > 0 ? (
+                    formData.professional.map((p, idx) => (
+                      <div key={`pdf-prof-${p.id || idx}`} className="pdf-sheet__prof">
+                        <span className="pdf-sheet__prof-icon" aria-hidden="true">{p.icon || '🐱'}</span>
+                        <span className="pdf-sheet__prof-name">{p.name}</span>
+                        <span className="pdf-sheet__prof-lvl" aria-hidden="true">{getLevelEmoji(p.level || 1)}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="pdf-sheet__empty">Sin profesiones registradas</p>
+                  )}
+                </div>
+
+                {activeCombo && (
+                  <div className="pdf-sheet__combo">
+                    <span aria-hidden="true">🔥</span> Combo: {activeCombo.result?.name}
+                  </div>
+                )}
+              </div>
+
+              <div className="pdf-sheet__col">
+                <h2 className="pdf-sheet__h2">
+                  <span aria-hidden="true">⚡</span> Habilidades
+                </h2>
+                <div className="pdf-sheet__skills">
+                  {Array.isArray(formData.skills) && formData.skills.length > 0 ? (
+                    formData.skills.map((s, idx) => (
+                      <div key={`pdf-skill-${s.name || idx}`} className="pdf-sheet__skill">
+                        <span className="pdf-sheet__skill-icon" aria-hidden="true">{s.icon || '⭐'}</span>
+                        <span className="pdf-sheet__skill-name">{s.name}</span>
+                        <span className="pdf-sheet__dots" aria-hidden="true">
+                          {[1, 2, 3, 4].map(n => (
+                            <i key={n} className={n <= (s.level || 0) ? 'on' : ''} />
+                          ))}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="pdf-sheet__empty">Sin habilidades registradas</p>
+                  )}
+                </div>
+
+                <h2 className="pdf-sheet__h2">
+                  <span aria-hidden="true">🏆</span> Medallas
+                </h2>
+                {Array.isArray(formData.medals) && formData.medals.length > 0 ? (
+                  <div className="pdf-sheet__medals">
+                    {formData.medals.map((m, idx) => (
+                      <div key={`pdf-medal-${m.id || idx}`} className="pdf-sheet__medal">
+                        <span className="pdf-sheet__medal-coin" aria-hidden="true">{m.emoji}</span>
+                        <small>{m.name}</small>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="pdf-sheet__empty">Sin medallas todavía</p>
+                )}
+              </div>
+            </section>
+
+            </div>
+
+            {/* ── Bloque inferior: estadísticas + pie ── */}
+            <div className="pdf-sheet__bottom">
+            <section className="pdf-sheet__stats">
+              <div className="pdf-sheet__stat">
+                <strong>{catLevel.breakdown.profesiones}</strong>
+                <span>Profesiones</span>
+              </div>
+              <div className="pdf-sheet__stat">
+                <strong>{catLevel.breakdown.habilidades}</strong>
+                <span>Habilidades</span>
+              </div>
+              <div className="pdf-sheet__stat">
+                <strong>{catLevel.breakdown.medallas}</strong>
+                <span>Medallas</span>
+              </div>
+              <div className="pdf-sheet__stat">
+                <strong>{catLevel.breakdown.combo}</strong>
+                <span>Combo</span>
+              </div>
+            </section>
+
+            {/* ── Pie: estampilla + firma de huella ── */}
+            <footer className="pdf-sheet__foot">
+              <div className="pdf-sheet__stamp">
+                <span className="pdf-sheet__stamp-icon" aria-hidden="true">🐾</span>
+                <span className="pdf-sheet__stamp-text">MIAUCV<br />APPROVED</span>
+              </div>
+              <div className="pdf-sheet__signature">
+                <span className="pdf-sheet__sign-paw" aria-hidden="true">🐾</span>
+                <span className="pdf-sheet__sign">
+                  creado por <strong>@Jacinto.Cards</strong>
+                </span>
+              </div>
+            </footer>
+            </div>
+
+          </div>
+        </div>
+      </div>
+      </Portal>
 
       {/* Modal de compartir (en portal → centrado real en el viewport) */}
       {showShareModal && (

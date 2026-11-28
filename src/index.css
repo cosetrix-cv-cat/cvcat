@@ -1902,3 +1902,805 @@ label span {
     opacity: 1 !important;
   }
 }
+/* ============================================================
+   CAPA C · LÁMINA A4 ILUSTRADA (solo exportación PDF)
+   ------------------------------------------------------------
+   Lamina pastel calida para imprimir y enmarcar. Vive fuera de
+   pantalla (left: -10000px) para que html2canvas pueda medirla.
+   ⚠️ Sin color-mix(), sin backdrop-filter y sin tokens de tema.
+   La composicion usa flex con space-evenly para repartir el aire
+   entre bloques (nunca un hueco unico en el centro).
+   ============================================================ */
+.pdf-sheet {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 794px;   /* 210 mm @96dpi */
+  height: 1123px; /* 297 mm @96dpi */
+  box-sizing: border-box;
+  overflow: hidden;
+  font-family: var(--font-family-base);
+  line-height: 1.35;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+
+  /* Tono por defecto: azul pastel */
+  --ps-page-1: #eaf4ff;
+  --ps-page-2: #dcebfc;
+  --ps-page-3: #f2f7ff;
+  --ps-frame: #a9c8ef;
+  --ps-frame-2: #dce9fa;
+  --ps-accent: #3f74c8;
+  --ps-accent-2: #6f9de0;
+  --ps-ink: #1e2b45;
+  --ps-muted: #5b6b88;
+  --ps-card: rgba(255, 255, 255, 0.92);
+  --ps-card-2: rgba(255, 255, 255, 0.7);
+  --ps-card-border: #cfe1f8;
+  --ps-ribbon-1: #5c8fdc;
+  --ps-ribbon-2: #83abe9;
+  --ps-on-ribbon: #ffffff;
+
+  color: var(--ps-ink);
+  background:
+    radial-gradient(circle at 10% 6%, #ffffff 0%, rgba(255, 255, 255, 0) 42%),
+    radial-gradient(circle at 90% 94%, #ffffff 0%, rgba(255, 255, 255, 0) 40%),
+    linear-gradient(160deg, var(--ps-page-1) 0%, var(--ps-page-2) 58%, var(--ps-page-3) 100%);
+}
+
+.pdf-sheet--landscape {
+  width: 1123px;
+  height: 794px;
+}
+
+/* ── Tonos pastel (según el fondo elegido en el CV) ────── */
+.pdf-sheet--warm {
+  --ps-page-1: #fff8ee;
+  --ps-page-2: #ffeede;
+  --ps-page-3: #fff4e6;
+  --ps-frame: #eec99a;
+  --ps-frame-2: #f8e3c8;
+  --ps-accent: #c9761f;
+  --ps-accent-2: #e39a45;
+  --ps-ink: #3d2a1a;
+  --ps-muted: #7d6551;
+  --ps-card-border: #f2ddc0;
+  --ps-ribbon-1: #e9963f;
+  --ps-ribbon-2: #f4b46c;
+}
+
+.pdf-sheet--meadow {
+  --ps-page-1: #eef9ec;
+  --ps-page-2: #ddf2dd;
+  --ps-page-3: #ecf8e8;
+  --ps-frame: #a9d6a6;
+  --ps-frame-2: #d6ecca;
+  --ps-accent: #3f8b4d;
+  --ps-accent-2: #6bb073;
+  --ps-ink: #1f3323;
+  --ps-muted: #55705b;
+  --ps-card-border: #d8ebcd;
+  --ps-ribbon-1: #5aa867;
+  --ps-ribbon-2: #82c78c;
+}
+
+.pdf-sheet--sunset {
+  --ps-page-1: #fdf1f8;
+  --ps-page-2: #f8e2f2;
+  --ps-page-3: #fdebf1;
+  --ps-frame: #ecc0da;
+  --ps-frame-2: #f6dcec;
+  --ps-accent: #b8558e;
+  --ps-accent-2: #d97fb4;
+  --ps-ink: #3a2036;
+  --ps-muted: #7d5f74;
+  --ps-card-border: #f2d6e6;
+  --ps-ribbon-1: #d069a0;
+  --ps-ribbon-2: #e58fbb;
+}
+
+/* ── Esquinas con huellitas ────────────────────────────── */
+.pdf-sheet__corner {
+  position: absolute;
+  font-size: 22px;
+  line-height: 1;
+  opacity: 0.42;
+  color: var(--ps-accent);
+}
+
+.pdf-sheet__corner--tl { top: 26px; left: 30px; transform: rotate(-22deg); }
+.pdf-sheet__corner--tr { top: 26px; right: 30px; transform: rotate(22deg); }
+.pdf-sheet__corner--bl { bottom: 26px; left: 30px; transform: rotate(22deg); }
+.pdf-sheet__corner--br { bottom: 26px; right: 30px; transform: rotate(-22deg); }
+
+/* ── Marco redondeado ──────────────────────────────────── */
+.pdf-sheet__frame {
+  position: absolute;
+  inset: 16px;
+  box-sizing: border-box;
+  border-radius: 30px;
+  border: 3px solid var(--ps-frame);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.92),
+    inset 0 0 0 7px var(--ps-frame-2);
+  padding: 15px;
+  background: transparent;
+}
+
+/* Marca de agua decorativa */
+.pdf-sheet__mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  font-size: 420px;
+  line-height: 1;
+  opacity: 0.05;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.pdf-sheet__inner {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 24px 26px;
+  overflow: hidden;
+}
+
+/* Bloque principal: ocupa TODO el alto y reparte el aire entre bloques */
+.pdf-sheet__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 10px;
+  overflow: hidden;
+}
+
+/* Bloque inferior anclado al pie */
+.pdf-sheet__bottom {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+/* ── Cabecera ──────────────────────────────────────────── */
+.pdf-sheet__head {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex: 0 0 auto;
+}
+
+.pdf-sheet__photo {
+  flex: 0 0 auto;
+  width: 152px;
+  height: 152px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 5px solid #ffffff;
+  box-shadow:
+    0 0 0 3px var(--ps-frame),
+    0 8px 20px rgba(0, 0, 0, 0.13);
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdf-sheet__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pdf-sheet__photo-fallback {
+  font-size: 60px;
+  line-height: 1;
+}
+
+.pdf-sheet__head-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+/* Banderín */
+.pdf-sheet__ribbon {
+  position: relative;
+}
+
+.pdf-sheet__ribbon-tail {
+  position: absolute;
+  top: 11px;
+  bottom: 11px;
+  width: 36px;
+  border-radius: 8px;
+  background: var(--ps-ribbon-2);
+  z-index: 0;
+}
+
+.pdf-sheet__ribbon-tail--l { left: -15px; transform: rotate(-4deg); }
+.pdf-sheet__ribbon-tail--r { right: -15px; transform: rotate(4deg); }
+
+.pdf-sheet__ribbon-body {
+  position: relative;
+  z-index: 1;
+  border-radius: 17px;
+  padding: 14px 24px 16px;
+  background: linear-gradient(135deg, var(--ps-ribbon-1) 0%, var(--ps-ribbon-2) 100%);
+  color: var(--ps-on-ribbon);
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.15);
+}
+
+.pdf-sheet__kicker {
+  margin: 0 0 3px;
+  font-size: 9px;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  font-weight: 800;
+  opacity: 0.92;
+}
+
+.pdf-sheet__name {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.03;
+  letter-spacing: -0.8px;
+  color: var(--ps-on-ribbon);
+}
+
+.pdf-sheet__alias {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0.96;
+}
+
+/* Badge de nivel */
+.pdf-sheet__level {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 17px;
+  border-radius: 999px;
+  background: var(--ps-card);
+  border: 1.5px solid var(--ps-card-border);
+  color: var(--ps-accent);
+  font-family: var(--font-family-heading);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  box-shadow: 0 4px 11px rgba(0, 0, 0, 0.07);
+}
+
+.pdf-sheet__level-icon {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.pdf-sheet__level-score {
+  padding-left: 10px;
+  border-left: 1.5px solid var(--ps-card-border);
+  color: var(--ps-muted);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+/* ── Datos en cápsulas ─────────────────────────────────── */
+.pdf-sheet__datos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.pdf-sheet__capsule {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 11px 15px;
+  border-radius: 17px;
+  background: var(--ps-card);
+  border: 1.5px solid var(--ps-card-border);
+  box-shadow: 0 4px 11px rgba(0, 0, 0, 0.06);
+}
+
+.pdf-sheet__capsule-icon {
+  flex: 0 0 auto;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.pdf-sheet__capsule-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pdf-sheet__capsule-text small {
+  font-size: 8px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--ps-muted);
+}
+
+.pdf-sheet__capsule-text strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Declaración ───────────────────────────────────────── */
+.pdf-sheet__statement {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 26px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ps-muted);
+}
+
+.pdf-sheet__statement strong {
+  color: var(--ps-ink);
+  font-weight: 800;
+}
+
+.pdf-sheet__statement em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--ps-accent);
+}
+
+/* ── Cuerpo a dos columnas ─────────────────────────────── */
+.pdf-sheet__body {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 20px;
+}
+
+.pdf-sheet__col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.pdf-sheet__h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  font-family: var(--font-family-heading);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--ps-accent);
+}
+
+.pdf-sheet__col > .pdf-sheet__h2:not(:first-child) {
+  margin-top: 15px;
+}
+
+/* Profesiones como insignias */
+.pdf-sheet__profs {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.pdf-sheet__prof {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 11px 16px;
+  border-radius: 15px;
+  background: var(--ps-card);
+  border: 1.5px solid var(--ps-card-border);
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.05);
+}
+
+.pdf-sheet__prof-icon {
+  flex: 0 0 auto;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.pdf-sheet__prof-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdf-sheet__prof-lvl {
+  flex: 0 0 auto;
+  font-size: 14px;
+}
+
+/* Tarjeta de combo */
+.pdf-sheet__combo {
+  margin-top: 11px;
+  padding: 12px 16px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #ffe9c6 0%, #ffd79b 100%);
+  border: 1.5px solid #f0b55f;
+  color: #8a4a10;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 5px 14px rgba(240, 181, 95, 0.38);
+}
+
+/* Habilidades */
+.pdf-sheet__skills {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pdf-sheet__skill {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.pdf-sheet__skill-icon {
+  flex: 0 0 auto;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.pdf-sheet__skill-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdf-sheet__dots {
+  flex: 0 0 auto;
+  display: inline-flex;
+  gap: 3px;
+}
+
+.pdf-sheet__dots i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ps-frame-2);
+}
+
+.pdf-sheet__dots i.on {
+  background: var(--ps-accent);
+}
+
+/* Medallones */
+.pdf-sheet__medals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pdf-sheet__medal {
+  width: 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pdf-sheet__medal-coin {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+  line-height: 1;
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, var(--ps-frame-2) 100%);
+  border: 2px solid var(--ps-frame);
+  box-shadow: 0 4px 11px rgba(0, 0, 0, 0.1);
+}
+
+.pdf-sheet__medal small {
+  font-size: 7.2px;
+  line-height: 1.15;
+  text-align: center;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--ps-muted);
+  overflow: hidden;
+  max-height: 18px;
+}
+
+.pdf-sheet__empty {
+  margin: 0;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--ps-muted);
+}
+
+/* ── Adaptación con pocos ítems: todo más generoso ─────── */
+.pdf-sheet__body--sparse .pdf-sheet__profs {
+  gap: 13px;
+}
+
+.pdf-sheet__body--sparse .pdf-sheet__prof {
+  padding: 16px 18px;
+  border-radius: 17px;
+}
+
+.pdf-sheet__body--sparse .pdf-sheet__prof-name {
+  font-size: 14.5px;
+}
+
+.pdf-sheet__body--sparse .pdf-sheet__prof-icon {
+  font-size: 19px;
+}
+
+.pdf-sheet__body--sparse .pdf-sheet__skills {
+  gap: 11px;
+}
+
+.pdf-sheet__body--sparse .pdf-sheet__skill {
+  font-size: 13.5px;
+}
+
+.pdf-sheet__body--sparse .pdf-sheet__medal {
+  width: 82px;
+}
+
+.pdf-sheet__body--sparse .pdf-sheet__medal-coin {
+  width: 62px;
+  height: 62px;
+  font-size: 28px;
+}
+
+.pdf-sheet__body--sparse .pdf-sheet__medal small {
+  font-size: 7.8px;
+  max-height: 22px;
+}
+
+/* ── Estadísticas ──────────────────────────────────────── */
+.pdf-sheet__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.pdf-sheet__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 13px 8px;
+  border-radius: 17px;
+  background: var(--ps-card);
+  border: 1.5px solid var(--ps-card-border);
+  box-shadow: 0 4px 11px rgba(0, 0, 0, 0.06);
+}
+
+.pdf-sheet__stat strong {
+  font-family: var(--font-family-heading);
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ps-accent);
+}
+
+.pdf-sheet__stat span {
+  font-size: 7.6px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--ps-muted);
+}
+
+/* ── Pie: estampilla + firma ───────────────────────────── */
+.pdf-sheet__foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.pdf-sheet__stamp {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border-radius: 15px;
+  border: 2px dashed var(--ps-frame);
+  background: var(--ps-card-2);
+  color: var(--ps-accent);
+  transform: rotate(-3deg);
+}
+
+.pdf-sheet__stamp-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.pdf-sheet__stamp-text {
+  font-size: 7.4px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.pdf-sheet__signature {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.pdf-sheet__sign-paw {
+  font-size: 19px;
+  line-height: 1;
+  opacity: 0.75;
+}
+
+.pdf-sheet__sign {
+  font-size: 12px;
+  color: var(--ps-muted);
+}
+
+.pdf-sheet__sign strong {
+  color: var(--ps-ink);
+  font-weight: 800;
+}
+
+/* ============================================================
+   Variante horizontal (A4 landscape) — compacta pero llena
+   ============================================================ */
+.pdf-sheet--landscape .pdf-sheet__inner {
+  padding: 18px 22px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__content {
+  gap: 8px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__photo {
+  width: 108px;
+  height: 108px;
+  border-width: 4px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__photo-fallback {
+  font-size: 44px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__head-main {
+  gap: 8px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__ribbon-body {
+  padding: 10px 20px 12px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__name {
+  font-size: 30px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__alias {
+  font-size: 13px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__level {
+  padding: 6px 14px;
+  font-size: 10.5px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__capsule {
+  padding: 8px 12px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__capsule-text strong {
+  font-size: 12px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__statement {
+  font-size: 11px;
+  padding: 0 40px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__h2 {
+  margin-bottom: 7px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__col > .pdf-sheet__h2:not(:first-child) {
+  margin-top: 10px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__prof {
+  padding: 8px 13px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__profs {
+  gap: 6px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__skills {
+  gap: 5px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__medals {
+  gap: 7px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__medal {
+  width: 54px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__medal-coin {
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__body--sparse .pdf-sheet__prof {
+  padding: 12px 15px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__body--sparse .pdf-sheet__medal-coin {
+  width: 48px;
+  height: 48px;
+  font-size: 22px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__stat {
+  padding: 8px 8px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__stat strong {
+  font-size: 18px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__bottom {
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__stamp {
+  padding: 7px 13px;
+}
+
