@@ -152,7 +152,32 @@ function SuggestionField({
   )
 }
 
-function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onSave, onNotify, photoUploadError, setPhotoUploadError, readOnly = false, onLockedAction }) {
+function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onSave, onNotify, photoUploadError, setPhotoUploadError, readOnly = false, onLockedAction, errors = [], validationTick = 0 }) {
+  const err = (key) => (Array.isArray(errors) ? errors.includes(key) : false)
+
+  // Al fallar una validación: llevar la vista al primer campo pendiente y enfocarlo
+  useEffect(() => {
+    if (!validationTick) return
+    const lista = Array.isArray(errors) ? errors : []
+    if (lista.length === 0) return
+
+    const nodo = document.querySelector(`[data-field="${lista[0]}"]`)
+    if (!nodo) return
+
+    nodo.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const control = nodo.querySelector('input, select, textarea, button')
+    if (control && typeof control.focus === 'function') {
+      const timer = setTimeout(() => {
+        try {
+          control.focus({ preventScroll: true })
+        } catch {
+          control.focus()
+        }
+      }, 350)
+      return () => clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [validationTick])
   // Candado de la vitrina: cualquier intento de edición avisa al usuario
   const bloquear = () => {
     if (typeof onLockedAction === 'function') onLockedAction('editar')
@@ -571,7 +596,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Nombre */}
-        <div>
+        <div data-field="name" className={err('name') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Nombre <span className="req-mark" aria-hidden="true">*</span></span>
             <input
@@ -585,7 +610,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Alias */}
-        <div>
+        <div data-field="alias" className={err('alias') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Alias/Apodo <span className="req-mark" aria-hidden="true">*</span></span>
             <input
@@ -599,7 +624,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Edad */}
-        <div>
+        <div data-field="age" className={err('age') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Edad <span className="req-mark" aria-hidden="true">*</span></span>
             <input
@@ -615,7 +640,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Ubicación con autocompletado (Photon) */}
-        <div>
+        <div data-field="location" className={err('location') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Ubicación <span className="req-mark" aria-hidden="true">*</span></span>
             <div style={{ position: 'relative' }}>
@@ -675,7 +700,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Bandera - Selector con búsqueda */}
-        <div>
+        <div data-field="flag" className={err('flag') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Bandera 🌎 <span className="req-mark" aria-hidden="true">*</span></span>
             <div style={{ position: 'relative' }}>
@@ -758,7 +783,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Color de pelaje - lista desplegable contenida + tono exacto */}
-        <div>
+        <div data-field="furColor" className={err('furColor') ? 'has-error' : undefined}>
           <label htmlFor="fur-color-input" style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>
             Color de Pelaje 🎨 <span className="req-mark" aria-hidden="true">*</span>
           </label>
@@ -906,7 +931,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Salario deseado - Formato USD con ícono 🐱 */}
-        <div>
+        <div data-field="desiredSalary" className={err('desiredSalary') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Salario Deseado (USD) 💰 <span className="req-mark" aria-hidden="true">*</span></span>
             <select
@@ -940,7 +965,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Horario - Opciones divertidas con emojis */}
-        <div>
+        <div data-field="schedule" className={err('schedule') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Horario de Trabajo ⏰ <span className="req-mark" aria-hidden="true">*</span></span>
             <SuggestionField
@@ -1020,7 +1045,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* ── Raza ── */}
-        <div>
+        <div data-field="breed" className={err('breed') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Raza 🧬 <span className="req-mark" aria-hidden="true">*</span></span>
             <SuggestionField
@@ -1038,7 +1063,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* ── Alimento preferido ── */}
-        <div>
+        <div data-field="favoriteFood" className={err('favoriteFood') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Alimento preferido 🍽️ <span className="req-mark" aria-hidden="true">*</span></span>
             <SuggestionField
@@ -1053,7 +1078,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* ── Nivel de cazador ── */}
-        <div>
+        <div data-field="hunterLevel" className={err('hunterLevel') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>{speciesData.talentLabel} {speciesData.talentIcon} <span className="req-mark" aria-hidden="true">*</span></span>
             <SuggestionField
@@ -1071,7 +1096,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* ── Regalos que trae a casa ── */}
-        <div style={{ gridColumn: 'span 2' }}>
+        <div data-field="gifts" className={err('gifts') ? 'has-error' : undefined} style={{ gridColumn: 'span 2' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--spacing-xs)' }}>
               <span style={{ fontWeight: 600, color: 'var(--color-accent-primary)', fontFamily: 'var(--font-family-heading)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: 'var(--font-size-xs)' }}>
@@ -1130,7 +1155,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* ── Profesiones · selector visible ── */}
-        <div style={{ gridColumn: 'span 2' }}>
+        <div data-field="professional" className={err('professional') ? 'has-error' : undefined} style={{ gridColumn: 'span 2' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--spacing-sm)', flexWrap: 'wrap', marginBottom: 'var(--spacing-xs)' }}>
               <span style={{ fontWeight: 600, color: 'var(--color-accent-primary)', fontFamily: 'var(--font-family-heading)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: 'var(--font-size-xs)' }}>
@@ -1201,7 +1226,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Medallas con pills - Mejor visibilidad */}
-        <div style={{ gridColumn: 'span 2' }}>
+        <div data-field="medals" className={err('medals') ? 'has-error' : undefined} style={{ gridColumn: 'span 2' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--spacing-xs)' }}>
               <span style={{ fontWeight: 600, color: 'var(--color-accent-primary)', fontFamily: 'var(--font-family-heading)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: 'var(--font-size-xs)' }}>Medallas ({formData.medals?.length || 0})</span>

@@ -4870,3 +4870,217 @@ label span {
     font-size: var(--font-size-xs) !important;
   }
 }
+
+/* ============================================================
+   VALIDACIÓN VISUAL · campos obligatorios sin completar
+   ============================================================ */
+.has-error {
+  position: relative;
+}
+
+.has-error::before {
+  content: '⚠ Falta completar';
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--font-family-heading);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--danger);
+}
+
+.has-error > label > span:first-child,
+.has-error > label > span:first-of-type {
+  color: var(--danger) !important;
+}
+
+.has-error .input,
+.has-error .select,
+.has-error .textarea,
+.has-error .suggest__control .input {
+  border-color: var(--danger) !important;
+  background: var(--danger-bg);
+  box-shadow:
+    0 0 0 3px rgba(244, 67, 54, 0.22),
+    inset 2px 2px 5px rgba(122, 98, 76, 0.14) !important;
+  animation: fieldErrorPulse 1.2s ease-in-out 2;
+}
+
+.has-error .color-field__control .input,
+.has-error .suggest__toggle {
+  border-color: var(--danger) !important;
+}
+
+/* Secciones con selección múltiple (profesiones, medallas, regalos) */
+.has-error .pill-group,
+.has-error .prof-picker {
+  outline: 2px dashed var(--danger);
+  outline-offset: 3px;
+  border-radius: var(--radius-md);
+}
+
+.has-error .pill-checkbox:not(.active) {
+  border-color: var(--danger);
+}
+
+.has-error > div > div > span:first-child {
+  color: var(--danger) !important;
+}
+
+@keyframes fieldErrorPulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(244, 67, 54, 0.22), inset 2px 2px 5px rgba(122, 98, 76, 0.14); }
+  50% { box-shadow: 0 0 0 6px rgba(244, 67, 54, 0.12), inset 2px 2px 5px rgba(122, 98, 76, 0.14); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .has-error .input,
+  .has-error .select,
+  .has-error .textarea,
+  .has-error .suggest__control .input {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   MASCOTAS MÚLTIPLES · selector de mascotas
+   ============================================================ */
+.pet-switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-lg);
+  padding: 10px 14px;
+  border-radius: var(--clay-radius, 22px);
+  background: var(--surface-0);
+  border: 1px solid var(--clay-line, var(--border-strong));
+  box-shadow: var(--clay-raise-sm, var(--shadow-sm));
+}
+
+.pet-switcher__label {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.pet-switcher__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pet-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pet-chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow:
+    0 6px 14px -8px rgba(58, 78, 148, 0.45),
+    inset 1px 1px 3px rgba(255, 255, 255, 0.35);
+}
+
+.pet-chip__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-1);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.pet-chip.is-active .pet-chip__main {
+  color: var(--on-accent);
+}
+
+.pet-chip__name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pet-chip__del {
+  padding: 4px 8px;
+  border: none;
+  border-left: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pet-chip__del:hover {
+  color: var(--danger);
+}
+
+.pet-chip__del.is-armed {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+.pet-chip.is-active .pet-chip__del {
+  border-left-color: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.pet-switcher__add {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  border: 1px dashed var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pet-switcher__add:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (max-width: 480px) {
+  .pet-switcher {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pet-switcher__chips {
+    justify-content: center;
+  }
+
+  .pet-switcher__add {
+    width: 100%;
+  }
+
+  .pet-chip__name {
+    max-width: 90px;
+  }
+}

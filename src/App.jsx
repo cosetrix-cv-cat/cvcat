@@ -16,6 +16,7 @@ import {
   isValidTheme,
   isValidMode
 } from './data/themes.js'
+import { getSpeciesData } from './data/catOptions.js'
 
 // ============================================================
 // USUARIOS DE PRUEBA - Perfiles gatunos realistas para testing
@@ -444,9 +445,10 @@ const CAMPOS_OBLIGATORIOS_CV = [
   { key: 'desiredSalary', label: 'Salario deseado' }
 ]
 
-// Devuelve la lista legible de lo que falta (vacía = todo listo)
+// Devuelve [{ key, label }] de lo que falta (vacío = todo listo).
+// La `key` sirve para marcar en rojo el campo exacto en el formulario.
 function obtenerCamposFaltantes(formData) {
-  if (!formData) return ['Datos del CV']
+  if (!formData) return [{ key: 'name', label: 'Datos del CV' }]
 
   const faltantes = CAMPOS_OBLIGATORIOS_CV
     .filter(({ key }) => {
@@ -454,21 +456,132 @@ function obtenerCamposFaltantes(formData) {
       if (Array.isArray(valor)) return valor.length === 0
       return valor === null || valor === undefined || String(valor).trim() === ''
     })
-    .map(({ label }) => label)
+    .map(({ key, label }) => ({ key, label }))
 
   if (!Array.isArray(formData.professional) || formData.professional.length === 0) {
-    faltantes.push('al menos 1 profesión')
+    faltantes.push({ key: 'professional', label: 'al menos 1 profesión' })
   }
 
   if (!Array.isArray(formData.medals) || formData.medals.length === 0) {
-    faltantes.push('al menos 1 medalla')
+    faltantes.push({ key: 'medals', label: 'al menos 1 medalla' })
   }
 
   if (!Array.isArray(formData.gifts) || formData.gifts.length === 0) {
-    faltantes.push('al menos 1 regalo que trae a casa')
+    faltantes.push({ key: 'gifts', label: 'al menos 1 regalo que trae a casa' })
   }
 
   return faltantes
+}
+
+// ── Mascotas múltiples · plantilla y almacenamiento local ────
+const FORM_VACIO = {
+  name: '',
+  alias: '',
+  age: '',
+  location: '',
+  flag: '🇺🇸',
+  species: 'gato',
+  furColor: '',
+  furPattern: 'Regular',
+  breed: '',
+  favoriteFood: '',
+  hunterLevel: '',
+  gifts: [],
+  professional: [],
+  skills: {},
+  schedule: 'Mañana (7-14h)',
+  sleepHours: 12,
+  desiredSalary: '',
+  compatibility: 'Muy compatible',
+  background: 'pastel-blue',
+  medals: [],
+  photo: null,
+  photoPreview: '',
+  combo: null
+}
+
+const PETS_STORAGE_PREFIX = 'patitascv_pets_'
+
+function cargarMascotasLocales(userId) {
+  try {
+    const raw = localStorage.getItem(`${PETS_STORAGE_PREFIX}${userId}`)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || !Array.isArray(parsed.pets) || parsed.pets.length === 0) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function guardarMascotasLocales(userId, pets, activeId) {
+  try {
+    localStorage.setItem(
+      `${PETS_STORAGE_PREFIX}${userId}`,
+      JSON.stringify({ pets, activeId, actualizado: new Date().toISOString() })
+    )
+  } catch {
+    // Modo privado o cuota llena: las mascotas viven solo en memoria
+  }
+}
+
+// ── Selector de mascotas (chips) ────────────────────────────
+function PetSwitcher({ pets, activeId, onSelect, onAdd, onDelete, disabled = false }) {
+  const [confirmId, setConfirmId] = useState(null)
+
+  if (!pets || pets.length === 0) return null
+
+  return (
+    <div className="pet-switcher" role="group" aria-label="Mis mascotas">
+      <span className="pet-switcher__label">🐾 Mis mascotas</span>
+
+      <div className="pet-switcher__chips">
+        {pets.map((pet) => {
+          const activa = pet.id === activeId
+          return (
+            <span key={pet.id} className={`pet-chip${activa ? ' is-active' : ''}`}>
+              <button
+                type="button"
+                className="pet-chip__main"
+                onClick={() => onSelect(pet.id)}
+                aria-pressed={activa}
+                disabled={disabled}
+                title={pet.name || 'Mascota sin nombre'}
+              >
+                <span aria-hidden="true">{pet.emoji || '🐾'}</span>
+                <span className="pet-chip__name">{pet.name || 'Sin nombre'}</span>
+              </button>
+
+              {!disabled && pets.length > 1 && (
+                <button
+                  type="button"
+                  className={`pet-chip__del${confirmId === pet.id ? ' is-armed' : ''}`}
+                  aria-label={confirmId === pet.id ? `Confirmar eliminar ${pet.name || 'mascota'}` : `Eliminar ${pet.name || 'mascota'}`}
+                  onClick={() => {
+                    if (confirmId === pet.id) {
+                      setConfirmId(null)
+                      onDelete(pet.id)
+                    } else {
+                      setConfirmId(pet.id)
+                      setTimeout(() => setConfirmId(c => (c === pet.id ? null : c)), 3000)
+                    }
+                  }}
+                >
+                  {confirmId === pet.id ? '¿Eliminar?' : '✕'}
+                </button>
+              )}
+            </span>
+          )
+        })}
+      </div>
+
+      {!disabled && (
+        <button type="button" className="pet-switcher__add" onClick={onAdd}>
+          ➕ Nueva mascota
+        </button>
+      )}
+    </div>
+  )
 }
 
 // ============================================================
@@ -575,6 +688,16 @@ function App() {
     photoPreview: '',
     combo: null
   })
+
+  // Errores de validación (claves de campos faltantes) para marcar en rojo
+  const [camposConError, setCamposConError] = useState([])
+  const [validationTick, setValidationTick] = useState(0)
+
+  // Mascotas múltiples (persistencia local por usuario)
+  const [pets, setPets] = useState([])
+  const [activePetId, setActivePetId] = useState(null)
+  const petsRestoredRef = useRef(false)
+  const petsInitRef = useRef(false)
 
   const [showShareModal, setShowShareModal] = useState(false)
   const [previewImage, setPreviewImage] = useState('')
@@ -743,10 +866,16 @@ function App() {
   const validarCV = () => {
     const faltantes = obtenerCamposFaltantes(formData)
 
-    if (faltantes.length === 0) return true
+    if (faltantes.length === 0) {
+      setCamposConError([])
+      return true
+    }
 
-    const lista = faltantes.join(' · ')
-    notify(`Para continuar completa: ${lista}`, 'warning', 6000)
+    const lista = faltantes.map(f => f.label).join(' · ')
+    notify(`Para continuar completa: ${lista}`, 'warning', 7000)
+    // Marca en rojo los campos faltantes; CVForm hace scroll+foco al primero
+    setCamposConError(faltantes.map(f => f.key))
+    setValidationTick(t => t + 1)
     return false
   }
 
@@ -829,6 +958,99 @@ function App() {
     return () => subscription.unsubscribe()
   }, [])
 
+  // ── Mascotas múltiples · restaurar desde este dispositivo ──
+  useEffect(() => {
+    const currentUser = testUser || user
+
+    if (!currentUser) {
+      petsInitRef.current = false
+      petsRestoredRef.current = false
+      setPets([])
+      setActivePetId(null)
+      return
+    }
+
+    if (enVitrina) return // la vitrina de muestra no gestiona mascotas
+    if (petsInitRef.current) return
+    petsInitRef.current = true
+
+    const guardado = cargarMascotasLocales(currentUser.id)
+
+    if (guardado) {
+      // Hay mascotas guardadas: mandan sobre el CV de Supabase en esta sesión
+      petsRestoredRef.current = true
+      setPets(guardado.pets)
+      const activa = guardado.pets.find(p => p.id === guardado.activeId) || guardado.pets[0]
+      setActivePetId(activa.id)
+      setFormData({ ...FORM_VACIO, ...(activa.data || {}) })
+    } else {
+      const id = `pet-${Date.now()}`
+      setPets([{ id, name: '', emoji: '🐱', data: { ...FORM_VACIO } }])
+      setActivePetId(id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, testUser, enVitrina])
+
+  // Mantener la mascota activa sincronizada con el formulario
+  useEffect(() => {
+    if (!activePetId) return
+    const emoji = getSpeciesData(formData.species).emoji
+    setPets(prev => prev.map(pet => (
+      pet.id === activePetId
+        ? { ...pet, name: formData.name, emoji, data: formData }
+        : pet
+    )))
+  }, [formData, activePetId])
+
+  // Guardar las mascotas en este dispositivo (con retardo para no escribir en cada tecla)
+  useEffect(() => {
+    const currentUser = testUser || user
+    if (!currentUser || pets.length === 0) return
+    const timer = setTimeout(() => {
+      guardarMascotasLocales(currentUser.id, pets, activePetId)
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [pets, activePetId, user, testUser])
+
+  // ── Acciones de mascotas ──
+  const crearMascota = () => {
+    if (enVitrina) { pedirCuenta('guardar'); return }
+    const id = `pet-${Date.now()}`
+    const nueva = { id, name: '', emoji: '🐱', data: { ...FORM_VACIO } }
+    setPets(prev => [...prev, nueva])
+    setActivePetId(id)
+    setFormData({ ...FORM_VACIO })
+    setCamposConError([])
+    notify('🐾 Nueva mascota creada. Completá sus datos.', 'success', 3500)
+  }
+
+  const cambiarMascota = (id) => {
+    if (!id || id === activePetId) return
+    const pet = pets.find(p => p.id === id)
+    if (!pet) return
+    setActivePetId(id)
+    setFormData({ ...FORM_VACIO, ...(pet.data || {}) })
+    setCamposConError([])
+    notify(`🐾 Ahora editás a ${pet.name || 'tu mascota'}`, 'info', 2500)
+  }
+
+  const eliminarMascota = (id) => {
+    if (enVitrina) { pedirCuenta('guardar'); return }
+    if (pets.length <= 1) {
+      notify('Necesitás al menos una mascota en tu cuenta.', 'warning')
+      return
+    }
+    const restantes = pets.filter(p => p.id !== id)
+    setPets(restantes)
+    if (id === activePetId && restantes.length > 0) {
+      const siguiente = restantes[0]
+      setActivePetId(siguiente.id)
+      setFormData({ ...FORM_VACIO, ...(siguiente.data || {}) })
+      setCamposConError([])
+    }
+    notify('🗑️ Mascota eliminada de este dispositivo.', 'info', 3000)
+  }
+
   // Cargar CV del usuario - Efecto separado que depende de user
   // Se ejecuta solo cuando el usuario cambia, con guardas anti-bucle
   useEffect(() => {
@@ -836,6 +1058,7 @@ function App() {
     if (testUserRef.current) return // Modo prueba: los datos ya se cargaron desde localStorage
     if (isLoadingCVRef.current) return
     if (cvLoadedRef.current.has(user.id)) return
+    if (petsRestoredRef.current) return // mascotas locales activas
 
     const loadCVData = async () => {
       isLoadingCVRef.current = true
@@ -920,6 +1143,15 @@ function App() {
       ...prev,
       [field]: value
     }))
+
+    // Si el campo estaba marcado en rojo y ya tiene valor, se limpia solo
+    setCamposConError(prev => {
+      if (!prev.includes(field)) return prev
+      const lleno = Array.isArray(value)
+        ? value.length > 0
+        : String(value ?? '').trim() !== ''
+      return lleno ? prev.filter(k => k !== field) : prev
+    })
   }
 
   const handlePhotoUpload = async (e) => {
@@ -1795,6 +2027,16 @@ function App() {
               </div>
             </header>
 
+            {/* Selector de mascotas (varias mascotas por usuario) */}
+            <PetSwitcher
+              pets={pets}
+              activeId={activePetId}
+              onSelect={cambiarMascota}
+              onAdd={crearMascota}
+              onDelete={eliminarMascota}
+              disabled={enVitrina}
+            />
+
             <div className="two-column-layout">
               {/* Columna izquierda - Formulario scrollable */}
               <div className="form-scrollable" style={{ minWidth: 0 }}>
@@ -1810,12 +2052,15 @@ function App() {
                   setPhotoUploadError={setPhotoUploadError}
                   readOnly={enVitrina}
                   onLockedAction={pedirCuenta}
+                  errors={camposConError}
+                  validationTick={validationTick}
                 />
               </div>
 
               {/* Columna derecha - Vista previa sticky */}
               <div className="preview-sticky glass-card-light" style={{ padding: 'var(--spacing-lg)' }}>
                 <CVPreview
+                  key={activePetId || 'pet-unica'}
                   formData={formData}
                   onDownload={handleDownload}
                   onDownloadReady={(fn) => { downloadFnRef.current = fn }}
@@ -1829,6 +2074,8 @@ function App() {
                   onOpenPartnerRegister={abrirRegistroAliado}
                   readOnly={enVitrina}
                   onLockedAction={pedirCuenta}
+                  errors={camposConError}
+                  validationTick={validationTick}
                 />
               </div>
             </div>
