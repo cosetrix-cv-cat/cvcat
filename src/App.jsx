@@ -497,7 +497,19 @@ const FORM_VACIO = {
   medals: [],
   photo: null,
   photoPreview: '',
-  combo: null
+  combo: null,
+  // ── DNI de mascota ──
+  birthDate: '',
+  registryId: '',
+  guardian: '',
+  emergencyContact: ''
+}
+
+// Número de registro del DNI de mascota (editable por el usuario)
+function generarRegistro() {
+  const año = new Date().getFullYear()
+  const num = Math.floor(1000 + Math.random() * 9000)
+  return `PT-${año}-${num}`
 }
 
 const PETS_STORAGE_PREFIX = 'patitascv_pets_'
@@ -686,7 +698,12 @@ function App() {
     medals: [],
     photo: null,
     photoPreview: '',
-    combo: null
+    combo: null,
+    // ── DNI de mascota ──
+    birthDate: '',
+    registryId: generarRegistro(),
+    guardian: '',
+    emergencyContact: ''
   })
 
   // Errores de validación (claves de campos faltantes) para marcar en rojo
@@ -1016,10 +1033,10 @@ function App() {
   const crearMascota = () => {
     if (enVitrina) { pedirCuenta('guardar'); return }
     const id = `pet-${Date.now()}`
-    const nueva = { id, name: '', emoji: '🐱', data: { ...FORM_VACIO } }
+    const nueva = { id, name: '', emoji: '🐱', data: { ...FORM_VACIO, registryId: generarRegistro() } }
     setPets(prev => [...prev, nueva])
     setActivePetId(id)
-    setFormData({ ...FORM_VACIO })
+    setFormData({ ...FORM_VACIO, registryId: generarRegistro() })
     setCamposConError([])
     notify('🐾 Nueva mascota creada. Completá sus datos.', 'success', 3500)
   }

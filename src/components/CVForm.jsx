@@ -1154,6 +1154,80 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
           </div>
         </div>
 
+        {/* ── DNI de mascota · datos del documento ── */}
+        <div className="dni-fields" style={{ gridColumn: 'span 2' }}>
+          <div className="dni-fields__head">
+            <span className="dni-fields__title">🪪 DNI de Mascota</span>
+            <span className="dni-fields__hint">
+              Se usa en la vista Frente y Dorso. Todo opcional: si falta, el documento lo muestra como “—”.
+            </span>
+          </div>
+
+          <div className="dni-fields__grid">
+            {/* Fecha de nacimiento */}
+            <label className="dni-field" htmlFor="dni-birthdate">
+              <span>🎂 Fecha de nacimiento</span>
+              <input
+                id="dni-birthdate"
+                type="date"
+                className="input"
+                value={formData.birthDate || ''}
+                onChange={(e) => updateField('birthDate', e.target.value)}
+              />
+            </label>
+
+            {/* Número de registro */}
+            <label className="dni-field" htmlFor="dni-registry">
+              <span>🔢 Nº de registro</span>
+              <div className="dni-field__row">
+                <input
+                  id="dni-registry"
+                  type="text"
+                  className="input"
+                  value={formData.registryId || ''}
+                  onChange={(e) => updateField('registryId', e.target.value)}
+                  placeholder="PT-2026-0000"
+                />
+                <button
+                  type="button"
+                  className="dni-field__regen"
+                  title="Generar otro número"
+                  aria-label="Generar otro número de registro"
+                  onClick={() => updateField('registryId', `PT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`)}
+                >
+                  🎲
+                </button>
+              </div>
+            </label>
+
+            {/* Humano a cargo */}
+            <label className="dni-field" htmlFor="dni-guardian">
+              <span>👤 Humano a cargo <em>(opcional)</em></span>
+              <input
+                id="dni-guardian"
+                type="text"
+                className="input"
+                value={formData.guardian || ''}
+                onChange={(e) => updateField('guardian', e.target.value)}
+                placeholder="Ej: Familia Pérez"
+              />
+            </label>
+
+            {/* Contacto de emergencia (dorso) */}
+            <label className="dni-field" htmlFor="dni-emergency">
+              <span>🚨 Si me perdí, llamá a…</span>
+              <input
+                id="dni-emergency"
+                type="text"
+                className="input"
+                value={formData.emergencyContact || ''}
+                onChange={(e) => updateField('emergencyContact', e.target.value)}
+                placeholder="Ej: +54 9 11 5555-5555"
+              />
+            </label>
+          </div>
+        </div>
+
         {/* ── Profesiones · selector visible ── */}
         <div data-field="professional" className={err('professional') ? 'has-error' : undefined} style={{ gridColumn: 'span 2' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>

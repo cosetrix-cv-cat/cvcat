@@ -5084,3 +5084,711 @@ label span {
     max-width: 90px;
   }
 }
+
+/* ============================================================
+   DNI DE MASCOTA · campos del formulario
+   ============================================================ */
+.dni-fields {
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-3);
+  border: 1px dashed var(--border-strong);
+}
+
+.dni-fields__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-sm);
+}
+
+.dni-fields__title {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--accent);
+}
+
+.dni-fields__hint {
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+}
+
+.dni-fields__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-md);
+}
+
+.dni-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dni-field > span {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.dni-field > span em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.dni-field__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dni-field__row .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dni-field__regen {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--clay-line, var(--border-strong));
+  background: var(--surface-0);
+  box-shadow: var(--clay-raise-sm, var(--shadow-sm));
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.dni-field__regen:active {
+  box-shadow: var(--clay-press, none);
+}
+
+/* ============================================================
+   DNI · selector de vista y panel de previsualización
+   ============================================================ */
+.preview-switch {
+  display: inline-flex;
+  gap: 6px;
+  margin-bottom: var(--spacing-md);
+  padding: 5px;
+  border-radius: var(--radius-full);
+  background: var(--surface-0);
+  border: 1px solid var(--clay-line, var(--border-strong));
+  box-shadow: var(--clay-raise-sm, var(--shadow-sm));
+}
+
+.preview-switch__btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.preview-switch__btn.is-active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.dni-preview {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.dni-preview__tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+}
+
+.dni-preview__tab {
+  padding: 6px 18px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+}
+
+.dni-preview__tab.is-active {
+  background: var(--surface-0);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.dni-preview__actions {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.dni-preview__hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+  text-align: center;
+}
+
+/* La tarjeta sigue montada (para poder capturarla) pero fuera de la vista */
+.cv-card--offscreen {
+  position: absolute !important;
+  left: -10000px !important;
+  top: 0 !important;
+}
+
+/* ============================================================
+   DNI · caras frente y dorso (colores planos, sin color-mix)
+   ============================================================ */
+.dni-face {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 85.6 / 54;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #d9d2c6;
+  box-shadow: 0 10px 24px -14px rgba(40, 30, 20, 0.35);
+  color: #1f1b16;
+  font-family: var(--font-family-base);
+}
+
+.dni-face--print {
+  width: 640px;
+  aspect-ratio: 85.6 / 54;
+  box-shadow: none;
+  border: 1px dashed #c9b89c;
+}
+
+/* Banda superior */
+.dni-face__band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #5775d0;
+  color: #ffffff;
+}
+
+.dni-face--print .dni-face__band {
+  padding: 12px 20px;
+}
+
+.dni-face__band--back {
+  background: #2f3a63;
+}
+
+.dni-face__brand {
+  font-family: var(--font-family-heading);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.dni-face--print .dni-face__brand {
+  font-size: 16px;
+}
+
+.dni-face__doctype {
+  font-family: var(--font-family-heading);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  opacity: 0.92;
+}
+
+.dni-face--print .dni-face__doctype {
+  font-size: 12px;
+}
+
+/* Cuerpo: foto + identidad */
+.dni-face__body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 4px;
+  min-width: 0;
+}
+
+.dni-face--print .dni-face__body {
+  gap: 18px;
+  padding: 16px 20px 6px;
+}
+
+.dni-face__photo {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef2ff;
+  border: 2px solid #c7d2f5;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.dni-face--print .dni-face__photo {
+  width: 104px;
+  height: 104px;
+  font-size: 50px;
+  border-radius: 14px;
+}
+
+.dni-face__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.dni-face__ident {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dni-face__label {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #8a7f70;
+}
+
+.dni-face--print .dni-face__label {
+  font-size: 10px;
+}
+
+.dni-face__name {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.3px;
+  color: #1f1b16;
+  overflow-wrap: anywhere;
+}
+
+.dni-face--print .dni-face__name {
+  font-size: 30px;
+}
+
+.dni-face__alias {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #5775d0;
+}
+
+.dni-face--print .dni-face__alias {
+  font-size: 16px;
+}
+
+.dni-face__species {
+  margin: 2px 0 0;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #6b6157;
+}
+
+.dni-face--print .dni-face__species {
+  font-size: 13px;
+}
+
+/* Grilla de datos */
+.dni-face__data {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1.2fr;
+  gap: 8px;
+  margin: 6px 14px 0;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #f6f3ee;
+  border: 1px solid #e7e1d7;
+}
+
+.dni-face--print .dni-face__data {
+  margin: 10px 20px 0;
+  padding: 12px 16px;
+  gap: 14px;
+  border-radius: 12px;
+}
+
+.dni-face__data div {
+  min-width: 0;
+}
+
+.dni-face__data dt {
+  font-family: var(--font-family-heading);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #8a7f70;
+}
+
+.dni-face--print .dni-face__data dt {
+  font-size: 10px;
+}
+
+.dni-face__data dd {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: #1f1b16;
+  overflow-wrap: anywhere;
+}
+
+.dni-face--print .dni-face__data dd {
+  font-size: 14px;
+}
+
+/* Pie */
+.dni-face__foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 14px 8px;
+  font-family: var(--font-family-heading);
+  font-size: 7px;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #9a8f80;
+}
+
+.dni-face--print .dni-face__foot {
+  padding: 10px 20px 14px;
+  font-size: 10px;
+}
+
+.dni-face__foot-emoji {
+  font-size: 10px;
+}
+
+/* ── Dorso ── */
+.dni-face__back-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px 4px;
+  min-width: 0;
+}
+
+.dni-face--print .dni-face__back-body {
+  gap: 24px;
+  padding: 18px 20px 8px;
+}
+
+.dni-face__stamp {
+  flex: 0 0 auto;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  background: #eef2ff;
+  border: 2px dashed #5775d0;
+  color: #2f3a63;
+}
+
+.dni-face--print .dni-face__stamp {
+  width: 118px;
+  height: 118px;
+}
+
+.dni-face__paw {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.dni-face--print .dni-face__paw {
+  font-size: 32px;
+}
+
+.dni-face__stamp-text {
+  font-family: var(--font-family-heading);
+  font-size: 6px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #5775d0;
+}
+
+.dni-face--print .dni-face__stamp-text {
+  font-size: 9px;
+}
+
+.dni-face__stamp-id {
+  font-family: var(--font-family-heading);
+  font-size: 6px;
+  font-weight: 700;
+  color: #6b6157;
+}
+
+.dni-face--print .dni-face__stamp-id {
+  font-size: 9px;
+}
+
+.dni-face__contacts {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dni-face__contact {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1f1b16;
+  overflow-wrap: anywhere;
+}
+
+.dni-face--print .dni-face__contact {
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.dni-face__contact--strong {
+  font-weight: 800;
+  color: #b3261e;
+}
+
+/* Espacio patrocinador */
+.dni-face__sponsor {
+  margin: 4px 14px 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px dashed #c9b89c;
+  background: #fffdf7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dni-face--print .dni-face__sponsor {
+  margin: 10px 20px 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+}
+
+.dni-face__sponsor-title {
+  font-family: var(--font-family-heading);
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #a8821c;
+}
+
+.dni-face--print .dni-face__sponsor-title {
+  font-size: 10px;
+}
+
+.dni-face__sponsor-text {
+  font-size: 8px;
+  font-style: italic;
+  color: #a2947f;
+}
+
+.dni-face--print .dni-face__sponsor-text {
+  font-size: 12px;
+}
+
+.dni-face__foot--sign {
+  justify-content: flex-end;
+  letter-spacing: 0.4px;
+  text-transform: none;
+  font-size: 8px;
+  color: #6b6157;
+}
+
+.dni-face--print .dni-face__foot--sign {
+  font-size: 11px;
+}
+
+.dni-face__foot--sign strong {
+  color: #2f3a63;
+}
+
+/* ============================================================
+   DNI · lámina imprimible (720 × 920) fuera de pantalla
+   ============================================================ */
+.dni-print {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 720px;
+  padding: 28px 40px 24px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  font-family: var(--font-family-base);
+  color: #1f1b16;
+}
+
+.dni-print__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #e7e1d7;
+}
+
+.dni-print__brand {
+  font-family: var(--font-family-heading);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #5775d0;
+}
+
+.dni-print__title {
+  font-family: var(--font-family-heading);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #6b6157;
+}
+
+.dni-print__foot {
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px dashed #d9d2c6;
+  text-align: center;
+  font-size: 10px;
+  font-style: italic;
+  color: #9a8f80;
+}
+
+/* ── Responsive ── */
+@media (max-width: 480px) {
+  .dni-fields__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dni-face {
+    border-radius: 12px;
+  }
+
+  .dni-face__photo {
+    width: 52px;
+    height: 52px;
+    font-size: 24px;
+  }
+
+  .dni-face__name {
+    font-size: 16px;
+  }
+
+  .dni-face__data {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .dni-face__stamp {
+    width: 60px;
+    height: 60px;
+  }
+
+  .dni-face__contact {
+    font-size: 10px;
+  }
+
+  .preview-switch {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dni-preview__actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+
+/* Línea de firma del frente */
+.dni-face__sign {
+  margin: auto 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 62%;
+}
+
+.dni-face--print .dni-face__sign {
+  margin: auto 20px 0;
+}
+
+.dni-face__sign-line {
+  display: block;
+  height: 1px;
+  border-top: 1.5px dashed #c9b89c;
+}
+
+.dni-face__sign-label {
+  font-family: var(--font-family-heading);
+  font-size: 6px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #a2947f;
+}
+
+.dni-face--print .dni-face__sign-label {
+  font-size: 9px;
+}
+
+/* La línea de firma es un elemento de impresión */
+.dni-face:not(.dni-face--print) .dni-face__sign {
+  display: none;
+}
+

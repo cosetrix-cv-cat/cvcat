@@ -47,6 +47,123 @@ function Portal({ children }) {
   return createPortal(children, document.body)
 }
 
+// ============================================================
+// DNI DE MASCOTA · caras frente y dorso
+// Solo colores planos (sin color-mix ni backdrop-filter) para
+// que html2canvas y jsPDF capturen exactamente lo que se ve.
+// ============================================================
+function formatearFecha(iso) {
+  if (!iso || typeof iso !== 'string') return '—'
+  const partes = iso.split('-')
+  if (partes.length !== 3) return iso
+  const [a, m, d] = partes
+  if (!a || !m || !d) return iso
+  return `${d}/${m}/${a}`
+}
+
+function DniFace({ side = 'front', formData, speciesData, variante = '' }) {
+  const esFrente = side === 'front'
+  const foto = formData.photoPreview || formData.foto_url
+  const registro = formData.registryId || 'PT-————-————'
+  const cumple = formatearFecha(formData.birthDate)
+  const edad = formData.age ? `${formData.age} años` : ''
+
+  if (esFrente) {
+    return (
+      <article className={`dni-face dni-face--front ${variante}`.trim()} aria-label="Frente del DNI de mascota">
+        <header className="dni-face__band">
+          <span className="dni-face__brand">🐾 PATITASCV</span>
+          <span className="dni-face__doctype">DNI DE MASCOTA</span>
+        </header>
+
+        <div className="dni-face__body">
+          <div className="dni-face__photo">
+            {foto ? (
+              <img src={foto} alt="" crossOrigin="anonymous" />
+            ) : (
+              <span aria-hidden="true">{speciesData.emoji}</span>
+            )}
+          </div>
+
+          <div className="dni-face__ident">
+            <p className="dni-face__label">Nombre</p>
+            <h3 className="dni-face__name">{formData.name || 'Sin nombre'}</h3>
+            {formData.alias && <p className="dni-face__alias">{formData.alias}</p>}
+            <p className="dni-face__species">
+              {speciesData.label}
+              {formData.breed ? ` · ${formData.breed}` : ''}
+            </p>
+          </div>
+        </div>
+
+        <dl className="dni-face__data">
+          <div>
+            <dt>Nº registro</dt>
+            <dd>{registro}</dd>
+          </div>
+          <div>
+            <dt>Nacimiento</dt>
+            <dd>{cumple}</dd>
+          </div>
+          <div>
+            <dt>Ubicación</dt>
+            <dd>{formData.location || '—'} {formData.flag || ''}</dd>
+          </div>
+        </dl>
+
+        <div className="dni-face__sign">
+          <span className="dni-face__sign-line" aria-hidden="true" />
+          <span className="dni-face__sign-label">firma del humano a cargo</span>
+        </div>
+
+        <footer className="dni-face__foot">
+          <span>
+            Credencial de {speciesData.label.toLowerCase()}
+            {edad ? ` · ${edad}` : ''} · válida en todo el hogar
+          </span>
+          <span className="dni-face__foot-emoji" aria-hidden="true">🐾</span>
+        </footer>
+      </article>
+    )
+  }
+
+  return (
+    <article className={`dni-face dni-face--back ${variante}`.trim()} aria-label="Dorso del DNI de mascota">
+      <header className="dni-face__band dni-face__band--back">
+        <span className="dni-face__brand">🐾 PATITASCV</span>
+        <span className="dni-face__doctype">DORSO · CONTACTO</span>
+      </header>
+
+      <div className="dni-face__back-body">
+        <div className="dni-face__stamp" aria-hidden="true">
+          <span className="dni-face__paw">🐾</span>
+          <span className="dni-face__stamp-text">HUELLA</span>
+          <span className="dni-face__stamp-id">{registro}</span>
+        </div>
+
+        <div className="dni-face__contacts">
+          <p className="dni-face__label">Humano a cargo</p>
+          <p className="dni-face__contact">{formData.guardian || '—'}</p>
+
+          <p className="dni-face__label">Si me perdí, llamá a</p>
+          <p className="dni-face__contact dni-face__contact--strong">
+            {formData.emergencyContact || '—'}
+          </p>
+        </div>
+      </div>
+
+      <div className="dni-face__sponsor">
+        <span className="dni-face__sponsor-title">EDICIÓN AUSPICIADA</span>
+        <span className="dni-face__sponsor-text">espacio para marca patrocinadora</span>
+      </div>
+
+      <footer className="dni-face__foot dni-face__foot--sign">
+        <span>creado por <strong>@Jacinto.Cards</strong></span>
+      </footer>
+    </article>
+  )
+}
+
 function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify, onValidate, onOpenPartnerRegister, readOnly = false, onLockedAction }) {
   // Candado de la vitrina: bloquea descarga / compartir / publicar
   const candado = (motivo) => {
@@ -58,6 +175,9 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const cardRef = useRef(null)
   const pdfSheetRef = useRef(null)
   const shareCardRef = useRef(null)
+  const dniPrintRef = useRef(null)
+  const [vistaDni, setVistaDni] = useState('card') // 'card' | 'dni'
+  const [dniSide, setDniSide] = useState('front')  // 'front' | 'back'
   const [shareText, setShareText] = useState('')
   const [showDonationCard, setShowDonationCard] = useState(false)
   const [isSharing, setIsSharing] = useState(false)
@@ -210,6 +330,74 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     }
 
     return canvas.toDataURL('image/png')
+  }
+
+  // ------------------------------------------------------------
+  // DNI DE MASCOTA · captura de la lámina imprimible (frente+dorso)
+  // ------------------------------------------------------------
+  const captureDniSheet = async () => {
+    const node = dniPrintRef.current
+    if (!node) throw new Error('DNI no disponible')
+
+    await prepararImagenesParaCaptura(node)
+
+    const ancho = Math.round(node.offsetWidth)
+    const alto = Math.round(node.offsetHeight)
+
+    const canvas = await html2canvas(node, {
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#ffffff',
+      scale: 2,
+      logging: false,
+      foreignObjectRendering: false,
+      imageTimeout: 15000,
+      width: ancho,
+      height: alto,
+      windowWidth: ancho,
+      windowHeight: alto,
+      scrollX: 0,
+      scrollY: 0
+    })
+
+    if (!canvas || !canvas.width || !canvas.height) {
+      throw new Error('El DNI no se pudo capturar (lienzo vacío)')
+    }
+    return canvas.toDataURL('image/png')
+  }
+
+  // El DNI es un documento de identidad: solo necesita el nombre de la mascota
+  const dniListo = () => {
+    if (formData.name && String(formData.name).trim() !== '') return true
+    notifySafe('⚠ Para el DNI necesitás al menos el nombre de la mascota.', 'warning', 5000)
+    return false
+  }
+
+  const descargarDni = async (formato) => {
+    if (readOnly) { candado('descargar'); return }
+    if (!dniListo()) return
+
+    try {
+      const image = await captureDniSheet()
+      const nombre = `PatitasCV_DNI_${formData.name || 'mascota'}`
+
+      if (formato === 'pdf') {
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+        // Lámina 720×920 → 190 mm de ancho (alto proporcional), centrada
+        pdf.addImage(image, 'PNG', 10, 22, 190, 190 * (920 / 720), undefined, 'FAST')
+        pdf.save(`${nombre}.pdf`)
+      } else {
+        const link = document.createElement('a')
+        link.download = `${nombre}.png`
+        link.href = image
+        link.click()
+      }
+
+      notifySafe('✅ DNI descargado: frente y dorso listos para imprimir.', 'success')
+    } catch (error) {
+      console.error('Error al descargar el DNI:', error)
+      notifySafe(`❌ No se pudo descargar el DNI: ${error.message || 'error desconocido'}`, 'error')
+    }
   }
 
   // Registrar función de descarga para App (ref directa, sin carrera)
@@ -691,9 +879,76 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
         overflowY: 'auto',
         background: 'var(--gradient-cats-cafe)'
       }}>
+        {/* Selector de vista: credencial o DNI */}
+        <div className="preview-switch" role="group" aria-label="Vista de la credencial">
+          <button
+            type="button"
+            className={`preview-switch__btn${vistaDni === 'card' ? ' is-active' : ''}`}
+            aria-pressed={vistaDni === 'card'}
+            onClick={() => setVistaDni('card')}
+          >
+            🪪 Credencial
+          </button>
+          <button
+            type="button"
+            className={`preview-switch__btn${vistaDni === 'dni' ? ' is-active' : ''}`}
+            aria-pressed={vistaDni === 'dni'}
+            onClick={() => setVistaDni('dni')}
+          >
+            🆔 DNI de Mascota
+          </button>
+        </div>
+
+        {/* Vista del DNI: frente / dorso */}
+        {vistaDni === 'dni' && (
+          <div className="dni-preview">
+            <div className="dni-preview__tabs" role="group" aria-label="Cara del DNI">
+              <button
+                type="button"
+                className={`dni-preview__tab${dniSide === 'front' ? ' is-active' : ''}`}
+                aria-pressed={dniSide === 'front'}
+                onClick={() => setDniSide('front')}
+              >
+                Frente
+              </button>
+              <button
+                type="button"
+                className={`dni-preview__tab${dniSide === 'back' ? ' is-active' : ''}`}
+                aria-pressed={dniSide === 'back'}
+                onClick={() => setDniSide('back')}
+              >
+                Dorso
+              </button>
+            </div>
+
+            <DniFace side={dniSide} formData={formData} speciesData={speciesData} />
+
+            <div className="dni-preview__actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => descargarDni('pdf')}
+              >
+                {readOnly ? '🔒' : '📄'} PDF del DNI
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => descargarDni('png')}
+              >
+                {readOnly ? '🔒' : '🖼️'} PNG del DNI
+              </button>
+            </div>
+
+            <p className="dni-preview__hint">
+              La descarga incluye <strong>frente y dorso</strong> en una lámina lista para imprimir.
+            </p>
+          </div>
+        )}
+
         <div
           ref={cardRef}
-          className={`cv-card bg-${formData.background} relative`}
+          className={`cv-card bg-${formData.background} relative${vistaDni === 'dni' ? ' cv-card--offscreen' : ''}`}
           style={{
             maxWidth: '480px',
             width: '100%',
@@ -1934,6 +2189,27 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </span>
             </footer>
           </div>
+        </div>
+      </Portal>
+
+      {/* ═══════════════════════════════════════════════════════
+          DNI · lámina imprimible (frente + dorso) fuera de pantalla
+          ═══════════════════════════════════════════════════════ */}
+      <Portal>
+        <div ref={dniPrintRef} aria-hidden="true" className="dni-print">
+          <header className="dni-print__head">
+            <span className="dni-print__brand">🐾 PatitasCV</span>
+            <span className="dni-print__title">
+              DNI de Mascota · {formData.name || 'sin nombre'} · {formData.registryId || 'sin registro'}
+            </span>
+          </header>
+
+          <DniFace side="front" formData={formData} speciesData={speciesData} variante="dni-face--print" />
+          <DniFace side="back" formData={formData} speciesData={speciesData} variante="dni-face--print" />
+
+          <footer className="dni-print__foot">
+            Recortá por la línea punteada · credencial simpática sin validez oficial
+          </footer>
         </div>
       </Portal>
 
