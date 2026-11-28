@@ -434,6 +434,35 @@ export async function crearSolicitudAliado(solicitud = {}) {
 }
 
 // ============================================================
+// BENEFICIOS DE ALIADOS · vitrina de cupones
+// Tabla: public.beneficios_aliado
+// Columnas: id, nombre, rubro, ciudad, titulo_promo, codigo_cupon, activo
+// Lectura pública (rol `anon`). Si la tabla no existe o falla la red,
+// devuelve [] y la interfaz sigue con los datos locales de sponsors.js.
+// ============================================================
+export async function fetchBeneficiosActivos() {
+  if (!supabaseConfigurado) return []
+
+  try {
+    const { data, error } = await supabase
+      .from('beneficios_aliado')
+      .select('id,nombre,rubro,ciudad,titulo_promo,codigo_cupon,activo')
+      .eq('activo', true)
+      .order('nombre', { ascending: true })
+
+    if (error) {
+      console.error('Error al cargar beneficios de aliados:', error.message || error)
+      return []
+    }
+
+    return Array.isArray(data) ? data : []
+  } catch (err) {
+    console.error('Error de red al cargar beneficios de aliados:', err)
+    return []
+  }
+}
+
+// ============================================================
 // Funciones del Muro Social Felino
 // ============================================================
 

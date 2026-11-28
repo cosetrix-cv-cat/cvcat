@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
 import { professionCombos, schedules, getSpeciesData, speciesSpecialtyWord } from '../data/catOptions.js'
-import { crearPublicacion, uploadCatPhoto, isTestUserId } from '../lib/supabaseClient.js'
+import { crearPublicacion, uploadCatPhoto, isTestUserId, fetchBeneficiosActivos } from '../lib/supabaseClient.js'
 import { getSponsor, SPONSOR_SLOTS, sponsorExample, getApprovedPartners } from '../data/sponsors.js'
 
 // ------------------------------------------------------------
@@ -565,10 +565,73 @@ const BENEFICIOS_MUESTRA = [
   { id: 'ben-paseoexpress', marca: 'Paseo Express', emoji: '🐕', rubro: 'Paseadores', beneficio: 'Primer paseo de prueba gratis', codigo: 'PASEO-GRATIS' }
 ]
 
+// Emoji por rubro para los beneficios que vienen de la base
+const EMOJI_POR_RUBRO = {
+  veterinaria: '🩺',
+  veterinario: '🩺',
+  peluqueria: '✂️',
+  peluquería: '✂️',
+  paseador: '🦮',
+  adiestrador: '🦮',
+  'pet shop': '🛍️',
+  petshop: '🛍️',
+  alimento: '🍖',
+  snacks: '🍖',
+  otro: '🤝'
+}
+
+function capitalizar(texto) {
+  const valor = String(texto || '').trim()
+  if (!valor) return ''
+  return valor.charAt(0).toUpperCase() + valor.slice(1)
+}
+
+function emojiDeRubro(rubro) {
+  const clave = String(rubro || '').toLowerCase().trim()
+  return EMOJI_POR_RUBRO[clave] || '🤝'
+}
+
 function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, onLockedAction }) {
   const [copiado, setCopiado] = useState('')
+  const [beneficiosNube, setBeneficiosNube] = useState(null)
+
+  // Beneficios activos desde Supabase (si la tabla está vacía o falla → null)
+  useEffect(() => {
+    let cancelado = false
+
+    const cargar = async () => {
+      let filas = []
+      try {
+        filas = await fetchBeneficiosActivos()
+      } catch {
+        filas = []
+      }
+      if (cancelado) return
+
+      const validas = (Array.isArray(filas) ? filas : [])
+        .filter((fila) => fila && fila.nombre && fila.codigo_cupon)
+        .map((fila) => ({
+          id: fila.id || fila.codigo_cupon,
+          marca: fila.nombre,
+          emoji: emojiDeRubro(fila.rubro),
+          rubro: fila.ciudad ? `${capitalizar(fila.rubro)} · ${fila.ciudad}` : capitalizar(fila.rubro),
+          beneficio: fila.titulo_promo || 'Beneficio exclusivo para la comunidad PatitasCV',
+          codigo: fila.codigo_cupon
+        }))
+
+      setBeneficiosNube(validas.length > 0 ? validas : null)
+    }
+
+    cargar()
+    return () => { cancelado = true }
+  }, [])
 
   const alianzas = (() => {
+    // 1) Datos reales de Supabase
+    if (beneficiosNube && beneficiosNube.length > 0) {
+      return { reales: true, origen: 'nube', items: beneficiosNube.slice(0, 6) }
+    }
+
     try {
       const aprobadas = getApprovedPartners()
       if (aprobadas.length > 0) {
