@@ -48,6 +48,66 @@ function Portal({ children }) {
 }
 
 // ============================================================
+// PACK IMPRESO Y ENVÍO · simulador de pedido
+// Precios de referencia en ARS. No hay pasarela de pago:
+// el pedido se cierra por WhatsApp.
+// ============================================================
+const PACKS_IMPRESOS = [
+  {
+    id: 'digital',
+    emoji: '📄',
+    nombre: 'Solo digital',
+    detalle: 'PDF A4 + credencial PNG listos para imprimir en casa',
+    precio: 0
+  },
+  {
+    id: 'dni',
+    emoji: '🪪',
+    nombre: 'DNI plastificado',
+    detalle: 'DNI de mascota frente y dorso, impreso y plastificado',
+    precio: 4500
+  },
+  {
+    id: 'pack',
+    emoji: '🎁',
+    nombre: 'Pack completo',
+    detalle: 'DNI plastificado + lámina A4 de la credencial',
+    precio: 7900
+  }
+]
+
+const ZONAS_ENVIO = [
+  { id: 'retiro', emoji: '📍', nombre: 'Retiro en Alta Gracia', detalle: 'Coordinamos día y horario', precio: 0 },
+  { id: 'cordoba', emoji: '🚚', nombre: 'Envío Córdoba', detalle: '2 a 4 días hábiles', precio: 1800 },
+  { id: 'pais', emoji: '📦', nombre: 'Resto del país', detalle: '3 a 7 días hábiles', precio: 2900 }
+]
+
+const formatearPrecio = (valor) => (
+  !valor || valor <= 0 ? 'Gratis' : `$${Number(valor).toLocaleString('es-AR')}`
+)
+
+function construirResumenPedido(pack, zona, formData) {
+  const diseno = pack.precio
+  const envio = zona.precio
+  const total = diseno + envio
+
+  return [
+    '🖨️ Pedido PatitasCV',
+    `Mascota: ${formData?.name || 'sin nombre'}`,
+    '',
+    `Pack: ${pack.nombre} — ${formatearPrecio(diseno)}`,
+    `Envío: ${zona.nombre} — ${formatearPrecio(envio)}`,
+    '—'.repeat(18),
+    `Total estimado: ${formatearPrecio(total)}`,
+    '',
+    'Diseño incluido en todos los packs.',
+    'Sin pasarela de pago: confirmamos por WhatsApp.',
+    '',
+    'creado por @Jacinto.Cards'
+  ].join('\n')
+}
+
+// ============================================================
 // LO QUE REALMENTE HACE · roast tierno por especie
 // ============================================================
 const REALIDAD_BANCOS = {
@@ -748,6 +808,15 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const [catBatalla, setCatBatalla] = useState('siesta')
   const [rivalId, setRivalId] = useState('rival-michifuz')
 
+  // Simulador de pack impreso + envío
+  const [showPackModal, setShowPackModal] = useState(false)
+  const [packId, setPackId] = useState('digital')
+  const [zonaId, setZonaId] = useState('retiro')
+
+  // Invitación / Embajador de Patitas (persistido en este dispositivo)
+  const [esEmbajador, setEsEmbajador] = useState(false)
+  const [invitacionCopiada, setInvitacionCopiada] = useState(false)
+
   const [shareText, setShareText] = useState('')
   const [showDonationCard, setShowDonationCard] = useState(false)
   const [isSharing, setIsSharing] = useState(false)
@@ -1030,6 +1099,68 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     } catch (error) {
       console.error('Error al descargar la tarjeta de la dupla:', error)
       notifySafe(`❌ No se pudo descargar: ${error.message || 'error desconocido'}`, 'error')
+    }
+  }
+
+  // ------------------------------------------------------------
+  // PACK IMPRESO · pack + zona elegidos y resumen del pedido
+  // ------------------------------------------------------------
+  const packElegido = PACKS_IMPRESOS.find(p => p.id === packId) || PACKS_IMPRESOS[0]
+  const zonaElegida = ZONAS_ENVIO.find(z => z.id === zonaId) || ZONAS_ENVIO[0]
+  const totalPedido = packElegido.precio + zonaElegida.precio
+
+  const copiarResumenPedido = async () => {
+    if (readOnly) { candado('compartir'); return }
+    const resumen = construirResumenPedido(packElegido, zonaElegida, formData)
+    try {
+      if (!navigator?.clipboard?.writeText) throw new Error('sin portapapeles')
+      await navigator.clipboard.writeText(resumen)
+      notifySafe('📋 Resumen del pedido copiado. Pegalo donde quieras.', 'success')
+    } catch {
+      notifySafe('⚠️ No se pudo copiar el resumen. Probá de nuevo desde tu navegador.', 'warning')
+    }
+  }
+
+  const abrirWhatsAppPedido = () => {
+    if (readOnly) { candado('compartir'); return }
+    const resumen = construirResumenPedido(packElegido, zonaElegida, formData)
+    const url = `https://wa.me/?text=${encodeURIComponent(resumen)}`
+    window.open(url, '_blank', 'noopener,noreferrer')
+    notifySafe('💬 Abrimos WhatsApp con el resumen del pedido.', 'info', 4000)
+  }
+
+  // ------------------------------------------------------------
+  // INVITACIÓN · desbloquea el sello de Embajador en este equipo
+  // ------------------------------------------------------------
+  const copiarInvitacion = async () => {
+    if (readOnly) { candado('compartir'); return }
+
+    let enlace = 'https://patitascv.app'
+    try {
+      enlace = `${window.location.origin}${window.location.pathname}`
+    } catch {
+      // sin location: queda el enlace por defecto
+    }
+
+    const mensaje = [
+      '¡Te invito a PatitasCV! 🐾',
+      'Armá la credencial y el DNI de tu mascota en dos minutos, gratis.',
+      enlace
+    ].join('\n')
+
+    try {
+      if (!navigator?.clipboard?.writeText) throw new Error('sin portapapeles')
+      await navigator.clipboard.writeText(mensaje)
+      setInvitacionCopiada(true)
+      try {
+        localStorage.setItem('patitascv_embajador', '1')
+      } catch {
+        // sin almacenamiento: el sello vale solo para esta sesión
+      }
+      setEsEmbajador(true)
+      notifySafe('💌 Invitación copiada. ¡Ya sos Embajador de Patitas!', 'success', 5000)
+    } catch {
+      notifySafe('⚠️ No se pudo copiar la invitación. Copiá el enlace manualmente.', 'warning', 5000)
     }
   }
 
@@ -1325,25 +1456,35 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catLevel.level, catLevel.score])
 
+  // ¿Este dispositivo ya desbloqueó el sello de Embajador?
+  useEffect(() => {
+    try {
+      setEsEmbajador(localStorage.getItem('patitascv_embajador') === '1')
+    } catch {
+      // modo privado o almacenamiento bloqueado: sin sello
+    }
+  }, [])
+
   // ============================================================
   // Cierre con Escape de los modales (compartir / descarga)
   // El listener solo existe mientras algún modal está abierto y
   // se limpia al cerrar o al desmontar el componente.
   // ============================================================
   useEffect(() => {
-    if (!showShareModal && !showDownloadSelector) return
+    if (!showShareModal && !showDownloadSelector && !showPackModal) return
 
     const handleEsc = (event) => {
       if (event.key === 'Escape' || event.key === 'Esc') {
         event.stopPropagation()
         if (showShareModal) setShowShareModal(false)
         if (showDownloadSelector) setShowDownloadSelector(false)
+        if (showPackModal) setShowPackModal(false)
       }
     }
 
     window.addEventListener('keydown', handleEsc)
     return () => window.removeEventListener('keydown', handleEsc)
-  }, [showShareModal, showDownloadSelector, setShowShareModal])
+  }, [showShareModal, showDownloadSelector, showPackModal, setShowShareModal])
 
   // Toggle donation card
   const toggleDonationCard = () => {
@@ -1910,7 +2051,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
 
         <div
           ref={cardRef}
-          className={`cv-card bg-${formData.background} relative${vistaPanel !== 'card' ? ' cv-card--offscreen' : ''}`}
+          className={`cv-card bg-${formData.background} relative${vistaPanel !== 'card' ? ' cv-card--offscreen' : ''}${esEmbajador && !readOnly ? ' cv-card--embajador' : ''}`}
           style={{
             maxWidth: '480px',
             width: '100%',
@@ -1981,6 +2122,13 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
             {Array.isArray(formData.quirks) && formData.quirks.length > 0 && (
               <p className="card-quirks">
                 <span aria-hidden="true">🦸</span> {formData.quirks.join(' · ')}
+              </p>
+            )}
+
+            {/* ── Sello de Embajador (desbloqueado por invitación) ── */}
+            {esEmbajador && !readOnly && (
+              <p className="card-embajador">
+                <span aria-hidden="true">🏅</span> Embajador de Patitas
               </p>
             )}
 
@@ -2744,6 +2892,44 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               onLockedAction={onLockedAction}
             />
 
+            {/* Extras: pack impreso + invitación */}
+            <section className="extras" aria-label="Pack impreso e invitación">
+              <button
+                type="button"
+                className="extras__card"
+                onClick={() => setShowPackModal(true)}
+              >
+                <span className="extras__emoji" aria-hidden="true">🖨️</span>
+                <span className="extras__body">
+                  <strong>Pack impreso y envío</strong>
+                  <span>DNI plastificado o lámina A4 · calculá el total</span>
+                </span>
+                <span className="extras__chev" aria-hidden="true">›</span>
+              </button>
+
+              <div className="extras__card extras__card--invita">
+                <span className="extras__emoji" aria-hidden="true">{esEmbajador ? '🏅' : '📨'}</span>
+                <span className="extras__body">
+                  <strong>{esEmbajador ? 'Sos Embajador de Patitas' : 'Invitá a un amigo'}</strong>
+                  <span>
+                    {esEmbajador
+                      ? 'El sello ya aparece en tu credencial.'
+                      : invitacionCopiada
+                        ? '¡Invitación copiada! Pegala en tu chat.'
+                        : 'Copiá la invitación y desbloqueá el sello.'}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="extras__btn"
+                  onClick={copiarInvitacion}
+                  aria-label={esEmbajador ? 'Copiar invitación de nuevo' : 'Copiar invitación'}
+                >
+                  {esEmbajador ? '🔁' : '📋'}
+                </button>
+              </div>
+            </section>
+
             {/* Espacio reservado para alianzas ya aprobadas (apagado por defecto) */}
             <SponsorSlot slot={SPONSOR_SLOTS.APP_FOOTER} variant="inline" />
 
@@ -3127,6 +3313,12 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </p>
             )}
 
+            {esEmbajador && !readOnly && (
+              <p className="sc-embajador">
+                <span aria-hidden="true">🏅</span> Embajador de Patitas
+              </p>
+            )}
+
             {/* ── Grilla de datos ── */}
             <section className="share-card__grid">
               {[
@@ -3401,6 +3593,12 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </p>
             )}
 
+            {esEmbajador && !readOnly && (
+              <p className="sc-embajador">
+                <span aria-hidden="true">🏅</span> Embajador de Patitas
+              </p>
+            )}
+
             <footer className="share-card__foot sc-emp__foot">
               <span className="share-card__stamp">
                 <span aria-hidden="true">🐾</span> PATITASCV
@@ -3470,6 +3668,106 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
           </div>
         </div>
       </Portal>
+
+      {/* ═══════════════════════════════════════════════════════
+          PACK IMPRESO Y ENVÍO · simulador (portal + Escape)
+          ═══════════════════════════════════════════════════════ */}
+      {showPackModal && (
+        <Portal>
+          <div className="modal-overlay" onClick={() => setShowPackModal(false)}>
+            <div
+              className="modal pack-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="pack-modal-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setShowPackModal(false)}
+                aria-label="Cerrar simulador de pack"
+              >
+                ✕
+              </button>
+
+              <h3 id="pack-modal-title" className="pack-modal__title">🖨️ Pack impreso y envío</h3>
+              <p className="pack-modal__sub">
+                Elegí el pack y la zona. Sin pasarela de pago: cerramos por WhatsApp.
+              </p>
+
+              <fieldset className="pack-modal__group">
+                <legend>1 · Elegí tu pack</legend>
+                {PACKS_IMPRESOS.map((pack) => (
+                  <button
+                    key={pack.id}
+                    type="button"
+                    className={`pack-opt${packId === pack.id ? ' is-active' : ''}`}
+                    aria-pressed={packId === pack.id}
+                    onClick={() => setPackId(pack.id)}
+                  >
+                    <span className="pack-opt__emoji" aria-hidden="true">{pack.emoji}</span>
+                    <span className="pack-opt__body">
+                      <strong>{pack.nombre}</strong>
+                      <span>{pack.detalle}</span>
+                    </span>
+                    <span className="pack-opt__price">{formatearPrecio(pack.precio)}</span>
+                  </button>
+                ))}
+              </fieldset>
+
+              <fieldset className="pack-modal__group">
+                <legend>2 · ¿Dónde lo enviamos?</legend>
+                <div className="pack-zonas">
+                  {ZONAS_ENVIO.map((zona) => (
+                    <button
+                      key={zona.id}
+                      type="button"
+                      className={`pack-zona${zonaId === zona.id ? ' is-active' : ''}`}
+                      aria-pressed={zonaId === zona.id}
+                      onClick={() => setZonaId(zona.id)}
+                    >
+                      <span className="pack-zona__name">
+                        <span aria-hidden="true">{zona.emoji}</span> {zona.nombre}
+                      </span>
+                      <small className="pack-zona__detail">{zona.detalle}</small>
+                      <strong className="pack-zona__price">{formatearPrecio(zona.precio)}</strong>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="pack-total" aria-live="polite">
+                <div className="pack-total__row">
+                  <span>Pack / impresión</span>
+                  <span>{formatearPrecio(packElegido.precio)}</span>
+                </div>
+                <div className="pack-total__row">
+                  <span>Envío — {zonaElegida.nombre}</span>
+                  <span>{formatearPrecio(zonaElegida.precio)}</span>
+                </div>
+                <div className="pack-total__row pack-total__row--sum">
+                  <span>Total estimado</span>
+                  <span>{formatearPrecio(totalPedido)}</span>
+                </div>
+              </div>
+
+              <div className="pack-modal__actions">
+                <button type="button" className="btn btn-secondary" onClick={copiarResumenPedido}>
+                  📋 Copiar resumen
+                </button>
+                <button type="button" className="btn btn-primary" onClick={abrirWhatsAppPedido}>
+                  💬 Pedir por WhatsApp
+                </button>
+              </div>
+
+              <p className="pack-modal__note">
+                Precios de referencia en pesos. El diseño ya está incluido; confirmamos stock y envío por WhatsApp.
+              </p>
+            </div>
+          </div>
+        </Portal>
+      )}
 
       {/* Modal de compartir (en portal → centrado real en el viewport) */}
       {showShareModal && (
