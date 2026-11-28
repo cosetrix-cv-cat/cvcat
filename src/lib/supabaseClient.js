@@ -387,6 +387,53 @@ export async function deleteMascota(userId, petId) {
 }
 
 // ============================================================
+// ALIADOS · postulaciones de profesionales y marcas
+// Tabla: public.solicitudes_aliado
+// Columnas: id, nombre, rubro, ciudad, contacto, beneficio, estado, creado_en
+// El rol `anon` tiene INSERT habilitado (postulación sin registro);
+// la lectura queda restringida por RLS.
+// ============================================================
+export async function crearSolicitudAliado(solicitud = {}) {
+  const recorte = (valor) => (typeof valor === 'string' ? valor.trim() : '')
+
+  const fila = {
+    nombre: recorte(solicitud.nombre),
+    rubro: recorte(solicitud.rubro),
+    ciudad: recorte(solicitud.ciudad),
+    contacto: recorte(solicitud.contacto),
+    beneficio: recorte(solicitud.beneficio),
+    estado: 'pendiente'
+  }
+
+  if (!fila.nombre || !fila.rubro || !fila.ciudad || !fila.contacto) {
+    return { ok: false, error: 'Faltan campos obligatorios de la postulación', data: null }
+  }
+
+  if (!supabaseConfigurado) {
+    return { ok: false, error: 'Supabase no está configurado', data: null }
+  }
+
+  try {
+    // Sin `.select()`: la tabla permite INSERT para `anon` pero no lectura,
+    // así que pedir la fila de vuelta (RETURNING) fallaba aunque el alta se guardara.
+    const { error } = await supabase
+      .from('solicitudes_aliado')
+      .insert([fila])
+
+    if (error) {
+      // Tabla ausente, RLS o red: no se propaga la excepción
+      console.error('Error al enviar la postulación de aliado:', error.message || error)
+      return { ok: false, error: error.message || 'No se pudo registrar la postulación', data: null }
+    }
+
+    return { ok: true, error: null, data: fila }
+  } catch (err) {
+    console.error('Error de red al enviar la postulación de aliado:', err)
+    return { ok: false, error: err?.message || 'Error de conexión', data: null }
+  }
+}
+
+// ============================================================
 // Funciones del Muro Social Felino
 // ============================================================
 

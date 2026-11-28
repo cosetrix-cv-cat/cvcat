@@ -8,6 +8,7 @@ import {
   savePartnerRequest,
   getRubroLabel
 } from '../data/sponsors.js'
+import { crearSolicitudAliado } from '../lib/supabaseClient.js'
 
 // Portal: el modal debe vivir en <body> para que ningún contenedor
 // con backdrop-filter o transform lo confine (position: fixed).
@@ -31,6 +32,8 @@ const CAMPOS_VACIOS = {
 function PartnerRegisterModal({ open, onClose, onNotify }) {
   const [datos, setDatos] = useState(CAMPOS_VACIOS)
   const [enviada, setEnviada] = useState(null)
+  const [enviando, setEnviando] = useState(false)
+  const [envioNube, setEnvioNube] = useState(null) // 'guardando' | 'nube' | 'local'
   const dialogRef = useRef(null)
   const primerCampoRef = useRef(null)
 
@@ -43,6 +46,8 @@ function PartnerRegisterModal({ open, onClose, onNotify }) {
     // Se limpia al cerrar para que la próxima apertura arranque vacía
     setDatos(CAMPOS_VACIOS)
     setEnviada(null)
+    setEnviando(false)
+    setEnvioNube(null)
   }
 
   // Escape para cerrar + bloqueo del scroll de fondo
@@ -79,8 +84,10 @@ function PartnerRegisterModal({ open, onClose, onNotify }) {
     setDatos(prev => ({ ...prev, [campo]: valor }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+
+    if (enviando) return
 
     // Validación con toasts no bloqueantes (sin alert)
     const faltantes = PARTNER_REQUIRED_FIELDS
@@ -93,10 +100,32 @@ function PartnerRegisterModal({ open, onClose, onNotify }) {
     }
 
     const solicitud = createPartnerRequest(datos)
+
+    // 1) Respaldo local SIEMPRE (funciona sin red y sin tabla)
     savePartnerRequest(solicitud)
 
     setEnviada(solicitud)
-    notify('✅ Postulación recibida: queda Pendiente de aprobación', 'success', 5000)
+    setEnvioNube('guardando')
+    setEnviando(true)
+
+    // 2) Intento en la nube (public.solicitudes_aliado)
+    let resultado = { ok: false }
+    try {
+      resultado = await crearSolicitudAliado(solicitud)
+    } catch {
+      // El helper no lanza, pero por si acaso nunca rompemos el flujo
+      resultado = { ok: false }
+    }
+
+    setEnviando(false)
+
+    if (resultado && resultado.ok) {
+      setEnvioNube('nube')
+      notify('☁️ Postulación registrada. Queda pendiente de aprobación.', 'success', 5000)
+    } else {
+      setEnvioNube('local')
+      notify('📱 Guardamos tu postulación en este dispositivo. La revisamos igual.', 'warning', 6000)
+    }
   }
 
   return (
@@ -130,6 +159,31 @@ function PartnerRegisterModal({ open, onClose, onNotify }) {
               <h2 id="partner-modal-title">¡Postulación recibida!</h2>
               <p className="partner-success__status">
                 <span aria-hidden="true">⏳</span> {PARTNER_STATUS.PENDING}
+              </p>
+
+              <p
+                className={`partner-success__sync partner-success__sync--${envioNube || 'guardando'}`}
+                style={{
+                  margin: '0 0 var(--spacing-md)',
+                  padding: '8px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  background: envioNube === 'nube' ? '#eef7ff' : envioNube === 'local' ? '#fff8e6' : 'var(--surface-3)',
+                  border: `1px dashed ${envioNube === 'nube' ? '#5775d0' : envioNube === 'local' ? '#c08a2e' : 'var(--border-strong)'}`,
+                  color: 'var(--text-2)',
+                  fontSize: 'var(--font-size-xs)',
+                  lineHeight: 1.45,
+                  textAlign: 'center'
+                }}
+              >
+                {envioNube === 'nube' && (
+                  <><span aria-hidden="true">☁️</span> Registrada en la nube. Te escribimos a <strong>{enviada.contacto}</strong>.</>
+                )}
+                {envioNube === 'local' && (
+                  <><span aria-hidden="true">📱</span> Guardada en este dispositivo. La revisamos igual.</>
+                )}
+                {(envioNube === 'guardando' || !envioNube) && (
+                  <><span aria-hidden="true">⏳</span> Guardando la postulación…</>
+                )}
               </p>
 
               <dl className="partner-success__summary">
@@ -270,8 +324,13 @@ function PartnerRegisterModal({ open, onClose, onNotify }) {
                   <button type="button" className="btn btn-secondary" onClick={cerrar}>
                     Cancelar
                   </button>
-                  <button type="submit" className="btn btn-primary">
-                    Enviar postulación
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={enviando}
+                    aria-busy={enviando}
+                  >
+                    {enviando ? '⏳ Enviando…' : 'Enviar postulación'}
                   </button>
                 </div>
               </form>
