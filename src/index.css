@@ -5792,3 +5792,530 @@ label span {
   display: none;
 }
 
+
+/* ============================================================
+   EXTRAS · "Lo que realmente hace" y "Batalla de Patitas"
+   (UI de la vista previa · Claymorphism)
+   ============================================================ */
+
+/* El selector de vistas ahora tiene 4 opciones */
+.preview-switch {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+
+/* ── Lo que realmente hace ── */
+.realidad-panel {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.realidad-card {
+  width: 100%;
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-lg);
+  background: var(--surface-0);
+  border: 1px solid var(--clay-line, var(--border-strong));
+  box-shadow: var(--clay-raise, var(--shadow-md));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.realidad-card__kicker {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.realidad-card__title {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.4px;
+  color: var(--text-1);
+}
+
+.realidad-card__who {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.realidad-card__list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.realidad-card__list li {
+  position: relative;
+  padding-left: 22px;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.realidad-card__list li::before {
+  content: '🐾';
+  position: absolute;
+  left: 0;
+  top: 1px;
+  font-size: 11px;
+}
+
+.realidad-card__sign {
+  margin: 6px 0 0;
+  text-align: right;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+}
+
+.realidad-card__sign strong {
+  color: var(--text-2);
+}
+
+.realidad-panel__actions {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.realidad-panel__hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+  text-align: center;
+}
+
+/* ── Batalla de Patitas ── */
+.batalla-panel {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+}
+
+.batalla-cats,
+.batalla-rivales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.batalla-cat,
+.batalla-rival {
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batalla-cat.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.batalla-rival.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.batalla-arena {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-0);
+  border: 1px solid var(--clay-line, var(--border-strong));
+  box-shadow: var(--clay-raise, var(--shadow-md));
+}
+
+.batalla-side {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 2px solid transparent;
+}
+
+.batalla-side.is-winner {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.batalla-side__emoji {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.batalla-side__name {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-1);
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.batalla-side__score {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.batalla-side__score small {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.batalla-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.batalla-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+.batalla-vs {
+  align-self: center;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--text-3);
+}
+
+.batalla-veredicto {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  border: 1px dashed var(--border-strong);
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.batalla-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ============================================================
+   EXTRAS · tarjetas exportables (.share-card, colores planos)
+   ============================================================ */
+.share-card--realidad .sc-real__inner {
+  gap: 28px;
+  padding: 72px 64px;
+  justify-content: center;
+}
+
+.sc-real__kicker {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: var(--sc-accent, #5775d0);
+}
+
+.sc-real__title {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 92px;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -2.5px;
+  color: var(--sc-ink, #1b2440);
+}
+
+.sc-real__who {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--font-family-heading);
+  font-size: 46px;
+  font-weight: 700;
+  color: var(--sc-ink, #1b2440);
+}
+
+.sc-real__emoji {
+  font-size: 56px;
+  line-height: 1;
+}
+
+.sc-real__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  flex: 1;
+  justify-content: center;
+}
+
+.sc-real__list li {
+  padding: 28px 32px;
+  border-radius: 26px;
+  background: #ffffff;
+  border: 2px solid var(--sc-ink, #1b2440);
+  font-size: 38px;
+  line-height: 1.32;
+  font-weight: 600;
+  color: var(--sc-ink, #1b2440);
+}
+
+.sc-real__foot {
+  margin-top: auto;
+}
+
+.share-card--batalla .sc-bat__inner {
+  gap: 34px;
+  padding: 72px 64px;
+  justify-content: center;
+}
+
+.sc-bat__head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sc-bat__kicker {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: var(--sc-accent, #5775d0);
+}
+
+.sc-bat__cat {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 78px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -2px;
+  color: var(--sc-ink, #1b2440);
+}
+
+.sc-bat__duel {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 20px;
+  padding: 34px 28px;
+  border-radius: 32px;
+  background: #ffffff;
+}
+
+.sc-bat__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sc-bat__emoji {
+  font-size: 96px;
+  line-height: 1;
+}
+
+.sc-bat__name {
+  font-family: var(--font-family-heading);
+  font-size: 40px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.15;
+  color: var(--sc-ink, #1b2440);
+  overflow-wrap: anywhere;
+}
+
+.sc-bat__score {
+  font-family: var(--font-family-heading);
+  font-size: 56px;
+  font-weight: 800;
+  color: var(--sc-accent, #5775d0);
+}
+
+.sc-bat__score small {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--sc-ink, #1b2440);
+}
+
+.sc-bat__bar {
+  width: 100%;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--sc-bg, #e7edff);
+  overflow: hidden;
+}
+
+.sc-bat__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sc-accent, #5775d0);
+}
+
+.sc-bat__vs {
+  font-family: var(--font-family-heading);
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--sc-ink, #1b2440);
+}
+
+.sc-bat__verdict {
+  margin: 0;
+  padding: 30px 34px;
+  border-radius: 26px;
+  background: var(--sc-bg2, #dde9ff);
+  border: 2px dashed var(--sc-ink, #1b2440);
+  font-size: 36px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--sc-ink, #1b2440);
+  text-align: center;
+}
+
+.sc-bat__foot {
+  margin-top: auto;
+}
+
+/* ── Responsive ── */
+@media (max-width: 480px) {
+  .realidad-card,
+  .batalla-panel,
+  .realidad-panel {
+    max-width: 100%;
+  }
+
+  .realidad-card {
+    padding: var(--spacing-md);
+  }
+
+  .realidad-card__title {
+    font-size: var(--font-size-lg);
+  }
+
+  .batalla-arena {
+    padding: var(--spacing-sm);
+    gap: 6px;
+  }
+
+  .batalla-side__emoji {
+    font-size: 22px;
+  }
+
+  .batalla-side__score {
+    font-size: var(--font-size-md);
+  }
+
+  .batalla-side__name {
+    font-size: var(--font-size-xs);
+  }
+
+  .realidad-panel__actions .btn,
+  .batalla-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Selector de 4 vistas: compacto cuando envuelve */
+.preview-switch {
+  border-radius: 24px;
+  padding: 6px;
+  row-gap: 6px;
+}
+
+.preview-switch__btn {
+  padding: 7px 13px;
+  font-size: var(--font-size-xs);
+}
+
+
+/* Selector de 4 vistas: que entren en una fila */
+.preview-switch {
+  padding: 5px;
+  gap: 4px;
+  row-gap: 4px;
+}
+
+.preview-switch__btn {
+  padding: 6px 10px;
+  font-size: 11px;
+  letter-spacing: 0.2px;
+}
+
+@media (max-width: 480px) {
+  .preview-switch__btn {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+}
+
+

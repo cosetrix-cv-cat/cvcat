@@ -2274,6 +2274,8 @@ function App() {
                   onLockedAction={pedirCuenta}
                   errors={camposConError}
                   validationTick={validationTick}
+                  pets={pets}
+                  activePetId={activePetId}
                 />
               </div>
             </div>

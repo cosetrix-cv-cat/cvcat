@@ -48,6 +48,385 @@ function Portal({ children }) {
 }
 
 // ============================================================
+// LO QUE REALMENTE HACE · roast tierno por especie
+// ============================================================
+const REALIDAD_BANCOS = {
+  gato: {
+    titulares: [
+      'Pequeño tigre con agenda de CEO',
+      'Experto en ronronear a tiempo completo',
+      'Especialista certificado en caos doméstico',
+      'Vida interior: sofá y misterio',
+      'Trabajador independiente del sofá'
+    ],
+    profesion: [
+      (p) => `Dice ser ${p}. En la práctica, eso significa dormir cerca de la impresora.`,
+      (p) => `Su cargo de ${p} lo ejerce con entrega total… desde arriba del teclado.`,
+      (p) => `De ${p} tiene el título; de puntualidad, nada.`
+    ],
+    siesta: [
+      (h) => `Duerme ${h} h por día y lo llama “carga creativa”.`,
+      (h) => `Con ${h} h de siesta, su productividad es un concepto abstracto.`,
+      (h) => `${h} h de sueño: récord mundial de no hacer nada con estilo.`
+    ],
+    comida: [
+      (c) => `Se declara fan de ${c}; el resto de la cocina es decorativa.`,
+      (c) => `Su relación con ${c} es más estable que cualquiera de sus horarios.`,
+      (c) => `Por ${c} firma cualquier contrato, incluso uno de trabajo.`
+    ],
+    horario: [
+      (h) => `Trabaja ${h}: justo el horario en que no molesta.`,
+      (h) => `Su jornada ${h} consiste en mirar la pared con determinación.`,
+      (h) => `En el turno ${h} atiende… siestas de clientes importantes.`
+    ],
+    caza: [
+      (n) => `${n}: persigue el láser con más entusiasmo que responsabilidad.`,
+      (n) => `Nivel ${n} en cacería. Las presas son de peluche, pero la actitud es real.`,
+      (n) => `Certificado ${n} en acecho de hojas que se mueven solas.`
+    ],
+    sueldo: [
+      (s) => `Pide ${s} y paga con miradas de desprecio premium.`,
+      (s) => `Su pretensión de ${s} incluye buffet de croquetas y masajes.`,
+      (s) => `Cobra ${s} por hora de siesta. No negocia.`
+    ],
+    genericas: [
+      'Su currículum cabe en una servilleta y aun así da miedo.',
+      'Se postula a todo, sobre todo a ocupar tu almohada.',
+      'No tiene referencias: sus exhumanos nunca se van del todo.'
+    ]
+  },
+  perro: {
+    titulares: [
+      'Gerente de entusiasmo sin límites',
+      'Profesional certificado en mover la cola',
+      'Experto en saludos con ataques de cariño',
+      'El alma de la fiesta con cuatro patas'
+    ],
+    profesion: [
+      (p) => `Dice ser ${p}; en realidad su especialidad es saludar como si volvieras de la guerra.`,
+      (p) => `De ${p} tiene el cargo; de modales, la mitad.`,
+      (p) => `Su práctica de ${p} incluye supervisar cada bolsa del supermercado.`
+    ],
+    siesta: [
+      (h) => `Duerme ${h} h, pero se despierta al oír una bolsa de snacks a tres cuadras.`,
+      (h) => `Con ${h} h de siesta, recarga energía para ladrarle a la moto.`,
+      (h) => `${h} h de sueño y aún le quedan ganas de persecución.`
+    ],
+    comida: [
+      (c) => `Se declara fan de ${c}; el resto de la cocina es un ensayo.`,
+      (c) => `Por ${c} se sienta, da la pata y hasta firma el contrato.`,
+      (c) => `Su amor por ${c} es el único dato no negociable de su CV.`
+    ],
+    horario: [
+      (h) => `Trabaja ${h}: el resto del día lo dedica a paseos estratégicos.`,
+      (h) => `Su jornada ${h} es pura emoción: paseo, siesta y vuelta al paseo.`,
+      (h) => `En el turno ${h} atiende visitas con lengüetazos incluidos.`
+    ],
+    caza: [
+      (n) => `${n}: persigue la pelota con compromiso de atleta olímpico.`,
+      (n) => `Nivel ${n} en olfato: detecta tu sándwich a cien metros.`,
+      (n) => `Certificado ${n} en excavar el jardín ajeno.`
+    ],
+    sueldo: [
+      (s) => `Pide ${s} por hora de compañía. Y es barato.`,
+      (s) => `Su pretensión de ${s} incluye paseo diario y dos mimos.`,
+      (s) => `Cobra ${s} en snacks. No acepta transferencias.`
+    ],
+    genericas: [
+      'Su currículum es impecable, aunque huele a parque.',
+      'Se postula a todo y celebra cualquier entrevista moviendo la cola.',
+      'Referencias: todo el barrio. Penalidades: ninguna.'
+    ]
+  },
+  ave: {
+    titulares: [
+      'Cantante con agenda de gira mundial',
+      'Especialista en despertar vecindarios',
+      'Artista independiente de altura'
+    ],
+    profesion: [
+      (p) => `Dice ser ${p}; su verdadera pasión es el micrófono improvisado de las 6 a.m.`,
+      (p) => `De ${p} tiene el título; de volumen, de sobra.`,
+      (p) => `Su práctica de ${p} incluye silbidos a la vecina.`
+    ],
+    siesta: [
+      (h) => `Duerme ${h} h y aún así canta antes que tu alarma.`,
+      (h) => `Con ${h} h de siesta, su concierto matinal está garantizado.`,
+      (h) => `${h} h de sueño: su único horario respetable.`
+    ],
+    comida: [
+      (c) => `Se declara fan de ${c}; lo demás lo tira al piso.`,
+      (c) => `Su relación con ${c} es de tira y afloja: siempre gana.`,
+      (c) => `Por ${c} silba tres canciones seguidas.`
+    ],
+    horario: [
+      (h) => `Trabaja ${h}: el resto del día lo usa para afinar.`,
+      (h) => `Su jornada ${h} es concierto privado para la familia.`,
+      (h) => `En el turno ${h} atiende gritando. Es su forma de saludar.`
+    ],
+    caza: [
+      (n) => `${n}: caza migas del mantel con puntería militar.`,
+      (n) => `Nivel ${n} en talento: da órdenes a los humanos y le obedecen.`,
+      (n) => `Certificado ${n} en escapar del hombro hacia la cortina.`
+    ],
+    sueldo: [
+      (s) => `Pide ${s} y paga con trinos. Se acepta aunque no quieras.`,
+      (s) => `Su pretensión de ${s} incluye jabón de baño propio.`,
+      (s) => `Cobra ${s} en semillas. No da vueltos.`
+    ],
+    genericas: [
+      'Su currículum tiene plumas y se nota.',
+      'Se postula a todo lo que brille; el brillo es mutuo.',
+      'Referencias: el espejo del living.'
+    ]
+  },
+  otro: {
+    titulares: [
+      'Pequeño gigante de la madriguera',
+      'Profesional del rebote y la siesta',
+      'Especialista en roer cuerdas y agendas'
+    ],
+    profesion: [
+      (p) => `Dice ser ${p}; en realidad, su fuerte es roer todo lo importante.`,
+      (p) => `De ${p} tiene el título; de modales, ni el prospecto.`,
+      (p) => `Su práctica de ${p} incluye excursiones de medianoche.`
+    ],
+    siesta: [
+      (h) => `Duerme ${h} h al día y aun así parece ofendida.`,
+      (h) => `Con ${h} h de siesta, su agenda está completa.`,
+      (h) => `${h} h de sueño y cero culpa. Enseñen eso.`
+    ],
+    comida: [
+      (c) => `Se declara fan de ${c}; el resto es relleno.`,
+      (c) => `Su relación con ${c} es su único compromiso estable.`,
+      (c) => `Por ${c} mueve los bigotes y acepta disculpas.`
+    ],
+    horario: [
+      (h) => `Trabaja ${h}: el resto lo dedica a reordenar su heno.`,
+      (h) => `Su jornada ${h} es pura exploración de living.`,
+      (h) => `En el turno ${h} atiende mimos de alto rendimiento.`
+    ],
+    caza: [
+      (n) => `${n}: cava túneles que nadie le pidió.`,
+      (n) => `Nivel ${n} en olfato: huele la verdura desde la heladera.`,
+      (n) => `Certificado ${n} en quedarse quieta como estatua.`
+    ],
+    sueldo: [
+      (s) => `Pide ${s} y paga en mordiscos afectuosos.`,
+      (s) => `Su pretensión de ${s} incluye heno premium.`,
+      (s) => `Cobra ${s} en zanahorias. Negociable.`
+    ],
+    genericas: [
+      'Su currículum es corto, pero muerde fuerte.',
+      'Se postula a todo, sobre todo a tu atención.',
+      'Referencias: quien le dio de comer la última vez.'
+    ]
+  }
+}
+
+function elegirDe(lista, semilla, sal = 0) {
+  if (!Array.isArray(lista) || lista.length === 0) return ''
+  const i = Math.abs(Math.floor(semilla + sal * 7)) % lista.length
+  return lista[i]
+}
+
+function generarRealidad(formData, speciesData, semilla = 0) {
+  const banco = REALIDAD_BANCOS[formData.species] || REALIDAD_BANCOS.otro
+  const nombre = (formData.name || '').trim() || 'Tu mascota'
+  const candidatas = []
+
+  const profe = Array.isArray(formData.professional) && formData.professional[0]
+  if (profe?.name) candidatas.push(elegirDe(banco.profesion, semilla, 1)(profe.name))
+  if (formData.sleepHours) candidatas.push(elegirDe(banco.siesta, semilla, 2)(formData.sleepHours))
+  if (formData.favoriteFood) candidatas.push(elegirDe(banco.comida, semilla, 3)(formData.favoriteFood))
+  if (formData.schedule && formData.schedule !== 'flexible') {
+    candidatas.push(elegirDe(banco.horario, semilla, 4)(formData.schedule))
+  }
+  if (formData.hunterLevel) candidatas.push(elegirDe(banco.caza, semilla, 5)(formData.hunterLevel))
+  if (formData.desiredSalary) candidatas.push(elegirDe(banco.sueldo, semilla, 6)(formData.desiredSalary))
+
+  // Relleno con frases genéricas para llegar siempre a 3
+  for (const g of banco.genericas) candidatas.push(g)
+
+  const frases = []
+  const copia = [...candidatas]
+  for (let i = 0; i < 3 && copia.length > 0; i += 1) {
+    const idx = Math.abs(Math.floor(semilla + i * 3 + 1)) % copia.length
+    frases.push(copia.splice(idx, 1)[0])
+  }
+
+  return {
+    nombre,
+    emoji: speciesData.emoji,
+    titular: elegirDe(banco.titulares, semilla, 0),
+    frases
+  }
+}
+
+// ============================================================
+// BATALLA DE PATITAS · duelo simpático entre dos mascotas
+// ============================================================
+function numeroSalario(valor) {
+  const texto = String(valor || '')
+  const miles = texto.match(/(\d+(?:[.,]\d+)?)\s*k/i)
+  if (miles) return Math.round(parseFloat(miles[1].replace(',', '.')) * 1000)
+  const simple = texto.match(/\d+/)
+  return simple ? parseInt(simple[0], 10) : 0
+}
+
+function nivelCazadorNum(valor) {
+  const v = String(valor || '').toLowerCase()
+  if (v.includes('experto') || v.includes('maestro') || v.includes('élite') || v.includes('elite')) return 4
+  if (v.includes('avanzado') || v.includes('alto')) return 3
+  if (v.includes('intermedio') || v.includes('medio')) return 2
+  if (v.includes('principiante') || v.includes('bajo') || v.includes('novato')) return 1
+  return 0
+}
+
+const CATEGORIAS_BATALLA = [
+  {
+    id: 'siesta',
+    label: 'Más siesta',
+    emoji: '😴',
+    unidad: 'h de sueño',
+    score: (d) => Number(d.sleepHours) || 0
+  },
+  {
+    id: 'facha',
+    label: 'Más facha',
+    emoji: '😎',
+    unidad: 'pts de estilo',
+    score: (d) =>
+      (d.photoPreview || d.foto_url ? 25 : 0) +
+      (Array.isArray(d.medals) ? d.medals.length : 0) * 6 +
+      (d.furColor ? 10 : 0) +
+      (d.background ? 5 : 0)
+  },
+  {
+    id: 'tragon',
+    label: 'Más tragón',
+    emoji: '🍽️',
+    unidad: 'apetito',
+    score: (d) =>
+      (d.favoriteFood ? 20 : 0) +
+      (Array.isArray(d.gifts) ? d.gifts.length : 0) * 5 +
+      Math.round(numeroSalario(d.desiredSalary) / 300)
+  },
+  {
+    id: 'trabajo',
+    label: 'Más trabajador',
+    emoji: '💼',
+    unidad: 'cargos',
+    score: (d) =>
+      (Array.isArray(d.professional) ? d.professional.length : 0) * 15 +
+      (d.schedule && d.schedule !== 'flexible' ? 5 : 0) +
+      (d.schedule === 'flexible' ? 0 : 0)
+  },
+  {
+    id: 'cazador',
+    label: 'Más cazador',
+    emoji: '🎯',
+    unidad: 'instinto',
+    score: (d) =>
+      nivelCazadorNum(d.hunterLevel) * 10 +
+      (Array.isArray(d.gifts) && d.gifts.length > 1 ? 10 : 0)
+  }
+]
+
+const RIVALES_MUESTRA = [
+  {
+    id: 'rival-michifuz',
+    name: 'Michifuz el Imparable',
+    emoji: '😼',
+    data: {
+      name: 'Michifuz el Imparable',
+      species: 'gato',
+      sleepHours: 22,
+      favoriteFood: 'atún de lata',
+      professional: [{ name: 'Guardia de la Nevera' }, { name: 'Observador de Ventanas' }],
+      medals: [{}, {}, {}, {}],
+      desiredSalary: '🐱 $9.9K',
+      hunterLevel: 'Experto',
+      furColor: '#4b4b4b',
+      background: 'pastel-blue'
+    }
+  },
+  {
+    id: 'rival-croqueta',
+    name: 'Doña Croqueta',
+    emoji: '🐶',
+    data: {
+      name: 'Doña Croqueta',
+      species: 'perro',
+      sleepHours: 14,
+      favoriteFood: 'asado del domingo',
+      professional: [{ name: 'Relaciones Públicas' }, { name: 'Seguridad Perimetral' }, { name: 'Chef de Sobras' }],
+      medals: [{}, {}, {}],
+      desiredSalary: '🐶 $6.0K',
+      hunterLevel: 'Avanzado',
+      furColor: '#c98b4b',
+      background: 'warm'
+    }
+  },
+  {
+    id: 'rival-kiwi',
+    name: 'Kiwi el Cantor',
+    emoji: '🦜',
+    data: {
+      name: 'Kiwi el Cantor',
+      species: 'ave',
+      sleepHours: 10,
+      favoriteFood: 'semillas de girasol',
+      professional: [{ name: 'Cantante Matinal' }],
+      medals: [{}, {}],
+      desiredSalary: '🐦 $3.2K',
+      hunterLevel: 'Intermedio',
+      furColor: '#7bd88f',
+      background: 'mint'
+    }
+  }
+]
+
+const VEREDICTOS_BATALLA = {
+  siesta: ['gana por paliza: se durmió antes del conteo', 'ronca con categoría olímpica'],
+  facha: ['posa sin pedir permiso', 'tiene más prensa que una tapa de revista'],
+  tragon: ['dejó el plato limpio y pidió el tuyo', 'convertiría una porción en tres'],
+  trabajo: ['tiene agenda de ministro', 'acumula cargos como si fueran latitas'],
+  cazador: ['acecha hasta las sombras', 'tiene instinto y certificado en la pata']
+}
+
+function construirBatalla(activa, rival, categoriaId) {
+  const categoria = CATEGORIAS_BATALLA.find((c) => c.id === categoriaId) || CATEGORIAS_BATALLA[0]
+  const scoreA = Math.max(0, Math.round(categoria.score(activa.data || {})))
+  const scoreB = Math.max(0, Math.round(categoria.score(rival.data || {})))
+  const total = Math.max(1, scoreA + scoreB)
+
+  let ganador = 'empate'
+  if (scoreA > scoreB) ganador = 'a'
+  if (scoreB > scoreA) ganador = 'b'
+
+  const nombreA = activa.name || 'Tu mascota'
+  const nombreB = rival.name || 'Rival'
+
+  let veredicto
+  if (ganador === 'a') {
+    veredicto = `${categoria.emoji} ${nombreA} ${elegirDe(VEREDICTOS_BATALLA[categoria.id] || ['gana'], scoreA + scoreB, 1)}. ${nombreB} pide revancha.`
+  } else if (ganador === 'b') {
+    veredicto = `${categoria.emoji} ${nombreB} ${elegirDe(VEREDICTOS_BATALLA[categoria.id] || ['gana'], scoreA + scoreB, 2)}. ${nombreA} exige jueces nuevos.`
+  } else {
+    veredicto = `${categoria.emoji} Empate técnico entre ${nombreA} y ${nombreB}: hoy ganan las dos (y el sofá).`
+  }
+
+  return {
+    categoria,
+    a: { nombre: nombreA, emoji: activa.emoji, score: scoreA, pct: Math.round((scoreA / total) * 100) },
+    b: { nombre: nombreB, emoji: rival.emoji, score: scoreB, pct: Math.round((scoreB / total) * 100) },
+    ganador,
+    veredicto
+  }
+}
+
+// ============================================================
 // DNI DE MASCOTA · caras frente y dorso
 // Solo colores planos (sin color-mix ni backdrop-filter) para
 // que html2canvas y jsPDF capturen exactamente lo que se ve.
@@ -164,7 +543,7 @@ function DniFace({ side = 'front', formData, speciesData, variante = '' }) {
   )
 }
 
-function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify, onValidate, onOpenPartnerRegister, readOnly = false, onLockedAction }) {
+function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify, onValidate, onOpenPartnerRegister, readOnly = false, onLockedAction, pets = [], activePetId = null }) {
   // Candado de la vitrina: bloquea descarga / compartir / publicar
   const candado = (motivo) => {
     if (typeof onLockedAction === 'function') onLockedAction(motivo)
@@ -176,8 +555,14 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const pdfSheetRef = useRef(null)
   const shareCardRef = useRef(null)
   const dniPrintRef = useRef(null)
-  const [vistaDni, setVistaDni] = useState('card') // 'card' | 'dni'
+  const [vistaPanel, setVistaPanel] = useState('card') // 'card' | 'dni' | 'realidad' | 'batalla'
   const [dniSide, setDniSide] = useState('front')  // 'front' | 'back'
+  const realidadCardRef = useRef(null)
+  const batallaCardRef = useRef(null)
+  const [semillaRealidad, setSemillaRealidad] = useState(0)
+  const [catBatalla, setCatBatalla] = useState('siesta')
+  const [rivalId, setRivalId] = useState('rival-michifuz')
+
   const [shareText, setShareText] = useState('')
   const [showDonationCard, setShowDonationCard] = useState(false)
   const [isSharing, setIsSharing] = useState(false)
@@ -366,6 +751,84 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     return canvas.toDataURL('image/png')
   }
 
+  // ------------------------------------------------------------
+  // EXTRAS · captura genérica de tarjetas fuera de pantalla
+  // ------------------------------------------------------------
+  const capturarNodo = async (node, fondo, etiqueta) => {
+    if (!node) throw new Error(`${etiqueta} no disponible`)
+
+    await prepararImagenesParaCaptura(node)
+
+    const ancho = Math.round(node.offsetWidth)
+    const alto = Math.round(node.offsetHeight)
+
+    const canvas = await html2canvas(node, {
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: fondo,
+      scale: 2,
+      logging: false,
+      foreignObjectRendering: false,
+      imageTimeout: 15000,
+      width: ancho,
+      height: alto,
+      windowWidth: ancho,
+      windowHeight: alto,
+      scrollX: 0,
+      scrollY: 0
+    })
+
+    if (!canvas || !canvas.width || !canvas.height) {
+      throw new Error(`${etiqueta} no se pudo capturar (lienzo vacío)`)
+    }
+    return canvas.toDataURL('image/png')
+  }
+
+  // Descarga la tarjeta de "Lo que realmente hace"
+  const descargarRealidad = async () => {
+    if (readOnly) { candado('compartir'); return }
+    try {
+      const imagen = await capturarNodo(realidadCardRef.current, '#ffffff', 'La tarjeta de realidad')
+      const link = document.createElement('a')
+      link.download = `PatitasCV_Realidad_${formData.name || 'mascota'}.png`
+      link.href = imagen
+      link.click()
+      notifySafe('✅ Tarjeta de “Lo que realmente hace” descargada.', 'success')
+    } catch (error) {
+      console.error('Error al descargar la tarjeta de realidad:', error)
+      notifySafe(`❌ No se pudo descargar: ${error.message || 'error desconocido'}`, 'error')
+    }
+  }
+
+  // Descarga la tarjeta de la Batalla de Patitas
+  const descargarBatalla = async () => {
+    if (readOnly) { candado('compartir'); return }
+    try {
+      const imagen = await capturarNodo(batallaCardRef.current, '#ffffff', 'La tarjeta de batalla')
+      const link = document.createElement('a')
+      link.download = `PatitasCV_Batalla_${formData.name || 'mascota'}.png`
+      link.href = imagen
+      link.click()
+      notifySafe('✅ Tarjeta de la Batalla de Patitas descargada.', 'success')
+    } catch (error) {
+      console.error('Error al descargar la tarjeta de batalla:', error)
+      notifySafe(`❌ No se pudo descargar: ${error.message || 'error desconocido'}`, 'error')
+    }
+  }
+
+  // Copia el veredicto en texto plano
+  const copiarVeredicto = async () => {
+    if (readOnly) { candado('compartir'); return }
+    const texto = `${batalla.veredicto}\n\nPatitasCV · creado por @Jacinto.Cards`
+    try {
+      if (!navigator?.clipboard?.writeText) throw new Error('sin portapapeles')
+      await navigator.clipboard.writeText(texto)
+      notifySafe('📋 Veredicto copiado. Pegalo donde quieras.', 'success')
+    } catch {
+      notifySafe('⚠️ No se pudo copiar al portapapeles. Probá descargar la tarjeta.', 'warning')
+    }
+  }
+
   // El DNI es un documento de identidad: solo necesita el nombre de la mascota
   const dniListo = () => {
     if (formData.name && String(formData.name).trim() !== '') return true
@@ -548,6 +1011,31 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       breakdown
     }
   }, [formData.professional, formData.skills, formData.medals, activeCombo, speciesData.id])
+
+  // ── Lo que realmente hace ──
+  const realidad = useMemo(
+    () => generarRealidad(formData, speciesData, semillaRealidad),
+    [formData, speciesData, semillaRealidad]
+  )
+
+  // ── Batalla de Patitas: rivales del usuario + rivales de muestra ──
+  const rivalesDisponibles = useMemo(() => {
+    const otras = (Array.isArray(pets) ? pets : [])
+      .filter((p) => p && p.id !== activePetId && p.name)
+      .map((p) => ({ id: p.id, name: p.name, emoji: p.emoji || '🐾', data: p.data || {} }))
+    return [...otras, ...RIVALES_MUESTRA]
+  }, [pets, activePetId])
+
+  const rival = rivalesDisponibles.find((r) => r.id === rivalId) || rivalesDisponibles[0]
+
+  const batalla = useMemo(
+    () => construirBatalla(
+      { name: formData.name, emoji: speciesData.emoji, data: formData },
+      rival,
+      catBatalla
+    ),
+    [formData, speciesData, rival, catBatalla]
+  )
 
   // ============================================================
   // CELEBRACIONES: combo de profesiones y subida de Nivel Gatuno
@@ -883,24 +1371,40 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
         <div className="preview-switch" role="group" aria-label="Vista de la credencial">
           <button
             type="button"
-            className={`preview-switch__btn${vistaDni === 'card' ? ' is-active' : ''}`}
-            aria-pressed={vistaDni === 'card'}
-            onClick={() => setVistaDni('card')}
+            className={`preview-switch__btn${vistaPanel === 'card' ? ' is-active' : ''}`}
+            aria-pressed={vistaPanel === 'card'}
+            onClick={() => setVistaPanel('card')}
           >
             🪪 Credencial
           </button>
           <button
             type="button"
-            className={`preview-switch__btn${vistaDni === 'dni' ? ' is-active' : ''}`}
-            aria-pressed={vistaDni === 'dni'}
-            onClick={() => setVistaDni('dni')}
+            className={`preview-switch__btn${vistaPanel === 'dni' ? ' is-active' : ''}`}
+            aria-pressed={vistaPanel === 'dni'}
+            onClick={() => setVistaPanel('dni')}
           >
-            🆔 DNI de Mascota
+            🆔 DNI
+          </button>
+          <button
+            type="button"
+            className={`preview-switch__btn${vistaPanel === 'realidad' ? ' is-active' : ''}`}
+            aria-pressed={vistaPanel === 'realidad'}
+            onClick={() => setVistaPanel('realidad')}
+          >
+            💬 Realidad
+          </button>
+          <button
+            type="button"
+            className={`preview-switch__btn${vistaPanel === 'batalla' ? ' is-active' : ''}`}
+            aria-pressed={vistaPanel === 'batalla'}
+            onClick={() => setVistaPanel('batalla')}
+          >
+            ⚔️ Batalla
           </button>
         </div>
 
         {/* Vista del DNI: frente / dorso */}
-        {vistaDni === 'dni' && (
+        {vistaPanel === 'dni' && (
           <div className="dni-preview">
             <div className="dni-preview__tabs" role="group" aria-label="Cara del DNI">
               <button
@@ -946,9 +1450,118 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
           </div>
         )}
 
+        {/* ── Lo que realmente hace (roast tierno) ── */}
+        {vistaPanel === 'realidad' && (
+          <div className="realidad-panel">
+            <article className="realidad-card">
+              <p className="realidad-card__kicker">LO QUE REALMENTE HACE</p>
+              <h3 className="realidad-card__title">{realidad.titular}</h3>
+              <p className="realidad-card__who">
+                <span aria-hidden="true">{realidad.emoji}</span> {realidad.nombre}
+              </p>
+              <ul className="realidad-card__list">
+                {realidad.frases.map((frase, i) => (
+                  <li key={`rf-${i}`}>{frase}</li>
+                ))}
+              </ul>
+              <p className="realidad-card__sign">creado por <strong>@Jacinto.Cards</strong></p>
+            </article>
+
+            <div className="realidad-panel__actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setSemillaRealidad((s) => s + 1)}
+              >
+                🔄 Otra frase
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={descargarRealidad}
+              >
+                {readOnly ? '🔒' : '📥'} Descargar tarjeta
+              </button>
+            </div>
+            <p className="realidad-panel__hint">
+              Un resumen con cariño y algo de verdad. Cada mascota tiene su versión.
+            </p>
+          </div>
+        )}
+
+        {/* ── Batalla de Patitas (duelo) ── */}
+        {vistaPanel === 'batalla' && (
+          <div className="batalla-panel">
+            <div className="batalla-cats" role="group" aria-label="Categoría del duelo">
+              {CATEGORIAS_BATALLA.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`batalla-cat${catBatalla === cat.id ? ' is-active' : ''}`}
+                  aria-pressed={catBatalla === cat.id}
+                  onClick={() => setCatBatalla(cat.id)}
+                >
+                  {cat.emoji} {cat.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="batalla-rivales" role="group" aria-label="Rival">
+              {rivalesDisponibles.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`batalla-rival${rivalId === r.id ? ' is-active' : ''}`}
+                  aria-pressed={rivalId === r.id}
+                  onClick={() => setRivalId(r.id)}
+                >
+                  <span aria-hidden="true">{r.emoji}</span> {r.name}
+                </button>
+              ))}
+            </div>
+
+            <div className="batalla-arena">
+              <div className={`batalla-side${batalla.ganador === 'a' ? ' is-winner' : ''}`}>
+                <span className="batalla-side__emoji" aria-hidden="true">{batalla.a.emoji}</span>
+                <span className="batalla-side__name">{batalla.a.nombre}</span>
+                <span className="batalla-side__score">
+                  {batalla.a.score} <small>{batalla.categoria.unidad}</small>
+                </span>
+                <span className="batalla-bar" aria-hidden="true">
+                  <span className="batalla-bar__fill" style={{ width: `${batalla.a.pct}%` }} />
+                </span>
+              </div>
+
+              <span className="batalla-vs" aria-hidden="true">VS</span>
+
+              <div className={`batalla-side${batalla.ganador === 'b' ? ' is-winner' : ''}`}>
+                <span className="batalla-side__emoji" aria-hidden="true">{batalla.b.emoji}</span>
+                <span className="batalla-side__name">{batalla.b.nombre}</span>
+                <span className="batalla-side__score">
+                  {batalla.b.score} <small>{batalla.categoria.unidad}</small>
+                </span>
+                <span className="batalla-bar" aria-hidden="true">
+                  <span className="batalla-bar__fill" style={{ width: `${batalla.b.pct}%` }} />
+                </span>
+              </div>
+            </div>
+
+            <p className="batalla-veredicto">{batalla.veredicto}</p>
+
+            <div className="batalla-actions">
+              <button type="button" className="btn btn-secondary" onClick={copiarVeredicto}>
+                📋 Copiar veredicto
+              </button>
+              <button type="button" className="btn btn-primary" onClick={descargarBatalla}>
+                {readOnly ? '🔒' : '📥'} Descargar tarjeta
+              </button>
+            </div>
+          </div>
+        )}
+
         <div
           ref={cardRef}
-          className={`cv-card bg-${formData.background} relative${vistaDni === 'dni' ? ' cv-card--offscreen' : ''}`}
+          className={`cv-card bg-${formData.background} relative${vistaPanel !== 'card' ? ' cv-card--offscreen' : ''}`}
           style={{
             maxWidth: '480px',
             width: '100%',
@@ -2210,6 +2823,117 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
           <footer className="dni-print__foot">
             Recortá por la línea punteada · credencial simpática sin validez oficial
           </footer>
+        </div>
+      </Portal>
+
+      {/* ═══════════════════════════════════════════════════════
+          EXTRAS · tarjeta de "Lo que realmente hace"
+          Misma base .share-card (fuera de pantalla, colores planos)
+          ═══════════════════════════════════════════════════════ */}
+      <Portal>
+        <div
+          ref={realidadCardRef}
+          aria-hidden="true"
+          className="share-card share-card--4x5 share-card--realidad"
+          style={{
+            '--sc-bg': shareTone.bg,
+            '--sc-bg2': shareTone.bg2,
+            '--sc-accent': shareTone.accent,
+            '--sc-ink': shareTone.ink,
+            '--sc-soft': shareTone.soft
+          }}
+        >
+          <div className="share-card__inner sc-real__inner">
+            <p className="sc-real__kicker">LO QUE REALMENTE HACE</p>
+
+            <h2 className="sc-real__title">{realidad.titular}</h2>
+
+            <p className="sc-real__who">
+              <span className="sc-real__emoji" aria-hidden="true">{realidad.emoji}</span>
+              {realidad.nombre}
+            </p>
+
+            <ul className="sc-real__list">
+              {realidad.frases.map((frase, i) => (
+                <li key={`sc-real-${i}`}>{frase}</li>
+              ))}
+            </ul>
+
+            <footer className="share-card__foot sc-real__foot">
+              <span className="share-card__stamp">
+                <span aria-hidden="true">🐾</span> PATITASCV
+              </span>
+              <span className="share-card__sign">
+                creado por <strong>@Jacinto.Cards</strong>
+              </span>
+            </footer>
+          </div>
+        </div>
+      </Portal>
+
+      {/* ═══════════════════════════════════════════════════════
+          EXTRAS · tarjeta de la Batalla de Patitas
+          ═══════════════════════════════════════════════════════ */}
+      <Portal>
+        <div
+          ref={batallaCardRef}
+          aria-hidden="true"
+          className="share-card share-card--4x5 share-card--batalla"
+          style={{
+            '--sc-bg': shareTone.bg,
+            '--sc-bg2': shareTone.bg2,
+            '--sc-accent': shareTone.accent,
+            '--sc-ink': shareTone.ink,
+            '--sc-soft': shareTone.soft
+          }}
+        >
+          <div className="share-card__inner sc-bat__inner">
+            <header className="sc-bat__head">
+              <p className="sc-bat__kicker">BATALLA DE PATITAS</p>
+              <h2 className="sc-bat__cat">
+                <span aria-hidden="true">{batalla.categoria.emoji}</span> {batalla.categoria.label}
+              </h2>
+            </header>
+
+            <div className={`sc-bat__duel sc-bat__duel--${batalla.ganador}`}>
+              <div className="sc-bat__side">
+                <span className="sc-bat__emoji" aria-hidden="true">{batalla.a.emoji}</span>
+                <span className="sc-bat__name">{batalla.a.nombre}</span>
+                <span className="sc-bat__score">
+                  {batalla.a.score}
+                  <small> {batalla.categoria.unidad}</small>
+                </span>
+                <span className="sc-bat__bar" aria-hidden="true">
+                  <span className="sc-bat__bar-fill" style={{ width: `${batalla.a.pct}%` }} />
+                </span>
+              </div>
+
+              <span className="sc-bat__vs" aria-hidden="true">VS</span>
+
+              <div className="sc-bat__side">
+                <span className="sc-bat__emoji" aria-hidden="true">{batalla.b.emoji}</span>
+                <span className="sc-bat__name">{batalla.b.nombre}</span>
+                <span className="sc-bat__score">
+                  {batalla.b.score}
+                  <small> {batalla.categoria.unidad}</small>
+                </span>
+                <span className="sc-bat__bar" aria-hidden="true">
+                  <span className="sc-bat__bar-fill" style={{ width: `${batalla.b.pct}%` }} />
+                </span>
+              </div>
+            </div>
+
+            <p className="sc-bat__verdict">{batalla.veredicto}</p>
+
+            <footer className="share-card__foot sc-bat__foot">
+              <span className="share-card__stamp">
+                <span aria-hidden="true">🐾</span> PATITASCV
+              </span>
+              <span className="share-card__sign">
+                creado por <strong>@Jacinto.Cards</strong>
+              </span>
+            </footer>
+          </div>
         </div>
       </Portal>
 
