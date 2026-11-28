@@ -4154,3 +4154,297 @@ label span {
     width: 100%;
   }
 }
+
+/* ============================================================
+   CLAYMORPHISM · relieve suave tipo arcilla/cerámica mate
+   ------------------------------------------------------------
+   Solo CAPA A (interfaz). Nunca dentro de .cv-card, .pdf-sheet
+   ni .share-card: esas piezas siguen con colores planos, sin
+   color-mix() ni backdrop-filter, para que html2canvas y
+   jsPDF capturen exactamente lo mismo que antes.
+   ============================================================ */
+
+:root {
+  --clay-line: rgba(146, 122, 98, 0.22);
+  --clay-hi: rgba(255, 255, 255, 0.95);
+  --clay-lo: rgba(122, 98, 76, 0.20);
+  --clay-drop: rgba(94, 72, 52, 0.16);
+  --clay-radius: 22px;
+  --clay-radius-lg: 28px;
+
+  --clay-raise:
+    0 10px 20px -10px var(--clay-drop),
+    0 4px 10px -6px var(--clay-drop),
+    inset 2px 2px 4px var(--clay-hi),
+    inset -3px -3px 7px var(--clay-lo);
+
+  --clay-raise-sm:
+    0 6px 12px -8px var(--clay-drop),
+    0 2px 6px -4px var(--clay-drop),
+    inset 1px 1px 3px var(--clay-hi),
+    inset -2px -2px 5px var(--clay-lo);
+
+  --clay-press:
+    inset 3px 3px 7px var(--clay-lo),
+    inset -3px -3px 7px var(--clay-hi);
+
+  --clay-inset:
+    inset 2px 2px 5px var(--clay-lo),
+    inset -2px -2px 4px var(--clay-hi);
+}
+
+[data-mode="dark"] {
+  --clay-line: rgba(255, 255, 255, 0.07);
+  --clay-hi: rgba(255, 255, 255, 0.07);
+  --clay-lo: rgba(0, 0, 0, 0.55);
+  --clay-drop: rgba(0, 0, 0, 0.6);
+
+  --clay-raise:
+    0 12px 24px -12px var(--clay-drop),
+    0 4px 10px -6px var(--clay-drop),
+    inset 2px 2px 4px var(--clay-hi),
+    inset -3px -3px 8px var(--clay-lo);
+
+  --clay-raise-sm:
+    0 6px 14px -8px var(--clay-drop),
+    inset 1px 1px 3px var(--clay-hi),
+    inset -2px -2px 5px var(--clay-lo);
+
+  --clay-press:
+    inset 3px 3px 7px var(--clay-lo),
+    inset -2px -2px 5px var(--clay-hi);
+
+  --clay-inset:
+    inset 2px 2px 5px var(--clay-lo),
+    inset -2px -2px 4px var(--clay-hi);
+}
+
+/* ── Botones ─────────────────────────────────────────────── */
+.btn {
+  border: 1px solid var(--clay-line);
+  border-radius: var(--clay-radius);
+  box-shadow: var(--clay-raise);
+}
+
+.btn:hover {
+  box-shadow:
+    0 14px 26px -12px var(--clay-drop),
+    0 5px 12px -6px var(--clay-drop),
+    inset 2px 2px 5px var(--clay-hi),
+    inset -3px -3px 8px var(--clay-lo);
+}
+
+.btn:active {
+  box-shadow: var(--clay-press);
+}
+
+.btn-primary {
+  border-color: transparent;
+  box-shadow:
+    0 12px 24px -10px rgba(58, 78, 148, 0.45),
+    0 4px 10px -6px rgba(58, 78, 148, 0.35),
+    inset 2px 2px 5px rgba(255, 255, 255, 0.4),
+    inset -3px -3px 8px rgba(0, 0, 0, 0.18);
+}
+
+.btn-primary:hover {
+  box-shadow:
+    0 16px 28px -12px rgba(58, 78, 148, 0.5),
+    inset 2px 2px 6px rgba(255, 255, 255, 0.45),
+    inset -3px -3px 9px rgba(0, 0, 0, 0.2);
+}
+
+.btn-primary:active {
+  box-shadow:
+    inset 3px 3px 8px rgba(0, 0, 0, 0.28),
+    inset -3px -3px 8px rgba(255, 255, 255, 0.22);
+}
+
+.btn-secondary {
+  border-color: var(--clay-line);
+  box-shadow: var(--clay-raise);
+}
+
+.btn-secondary:active,
+.btn-outline:active {
+  box-shadow: var(--clay-press);
+}
+
+[data-mode="dark"] .btn-primary {
+  box-shadow:
+    0 12px 24px -12px rgba(0, 0, 0, 0.75),
+    inset 2px 2px 5px rgba(255, 255, 255, 0.14),
+    inset -3px -3px 9px rgba(0, 0, 0, 0.45);
+}
+
+/* ── Campos de formulario (hundidos en la arcilla) ───────── */
+.input,
+.textarea,
+.select {
+  border: 1px solid var(--clay-line);
+  border-radius: 18px;
+  box-shadow: var(--clay-inset);
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus {
+  box-shadow:
+    var(--clay-inset),
+    0 0 0 3px rgba(87, 117, 208, 0.35);
+}
+
+.input:active,
+.select:active {
+  box-shadow: var(--clay-inset);
+}
+
+/* ── Superficies / tarjetas de interfaz ──────────────────── */
+.glass-card-light,
+.clay-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--surface-0);
+  border: 1px solid var(--clay-line);
+  border-radius: var(--clay-radius-lg);
+  box-shadow: var(--clay-raise);
+}
+
+.cv-header {
+  border: 1px solid var(--clay-line);
+  border-radius: var(--clay-radius-lg);
+  box-shadow: var(--clay-raise);
+}
+
+.species-picker,
+.form-header {
+  border-radius: var(--clay-radius-lg);
+}
+
+.mobile-bottom-nav {
+  border-radius: var(--clay-radius-lg) var(--clay-radius-lg) 0 0;
+  box-shadow:
+    0 -8px 20px -10px var(--clay-drop),
+    inset 0 2px 4px var(--clay-hi);
+}
+
+/* ── Chips y píldoras ────────────────────────────────────── */
+.species-chip,
+.pill-checkbox,
+.demo-chip,
+.demo-gate__summary,
+.bg-swatch,
+.partner-footer-link {
+  border: 1px solid var(--clay-line);
+  box-shadow: var(--clay-raise-sm);
+}
+
+.species-chip:hover,
+.pill-checkbox:hover,
+.demo-chip:hover {
+  box-shadow: var(--clay-raise);
+}
+
+.species-chip:active,
+.pill-checkbox:active,
+.demo-chip:active,
+.demo-gate__summary:active {
+  box-shadow: var(--clay-press);
+}
+
+.species-chip.is-active,
+.pill-checkbox.active {
+  border-color: transparent;
+  box-shadow:
+    0 8px 16px -8px rgba(58, 78, 148, 0.4),
+    inset 2px 2px 5px rgba(255, 255, 255, 0.35),
+    inset -3px -3px 7px rgba(0, 0, 0, 0.18);
+}
+
+/* ── Bloques de la vitrina y de aliados ──────────────────── */
+.vitrina-banner,
+.vitrina-cta,
+.partner-cta {
+  border-radius: var(--clay-radius);
+  box-shadow: var(--clay-raise-sm);
+}
+
+/* ── Modales ─────────────────────────────────────────────── */
+.modal-overlay > div,
+.lock-modal,
+.partner-modal {
+  border: 1px solid var(--clay-line);
+  border-radius: var(--clay-radius-lg);
+  box-shadow:
+    0 26px 50px -22px var(--clay-drop),
+    0 10px 22px -14px var(--clay-drop),
+    inset 2px 2px 5px var(--clay-hi),
+    inset -3px -3px 9px var(--clay-lo);
+}
+
+.modal-close,
+.lock-modal__close,
+.partner-modal__close {
+  border: 1px solid var(--clay-line);
+  box-shadow: var(--clay-raise-sm);
+}
+
+.modal-close:active,
+.lock-modal__close:active,
+.partner-modal__close:active {
+  box-shadow: var(--clay-press);
+}
+
+/* ── Toasts ──────────────────────────────────────────────── */
+.toast {
+  border-radius: var(--clay-radius);
+  border: 1px solid var(--clay-line);
+  box-shadow:
+    0 16px 30px -14px var(--clay-drop),
+    0 6px 14px -8px var(--clay-drop),
+    inset 2px 2px 5px var(--clay-hi),
+    inset -3px -3px 8px var(--clay-lo);
+}
+
+/* ── Login: tarjeta, botón de Google y campos ────────────── */
+.clay-card {
+  box-shadow:
+    0 26px 50px -24px var(--clay-drop),
+    0 10px 22px -14px var(--clay-drop),
+    inset 2px 2px 6px var(--clay-hi),
+    inset -3px -3px 10px var(--clay-lo) !important;
+}
+
+.clay-google {
+  border: 1px solid var(--clay-line) !important;
+  border-radius: var(--clay-radius) !important;
+  box-shadow: var(--clay-raise) !important;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.clay-google:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 28px -14px var(--clay-drop),
+    inset 2px 2px 6px var(--clay-hi),
+    inset -3px -3px 9px var(--clay-lo) !important;
+}
+
+.clay-google:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: var(--clay-press) !important;
+}
+
+.clay-field {
+  border: 1px solid var(--clay-line) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--clay-inset) !important;
+  background: var(--surface-0);
+}
+
+/* ── Accesibilidad: menos relieve si se pide menos movimiento ── */
+@media (prefers-reduced-motion: reduce) {
+  .clay-google {
+    transition: none;
+  }
+}

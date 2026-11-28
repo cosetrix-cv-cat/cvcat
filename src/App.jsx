@@ -1306,7 +1306,7 @@ function App() {
         background: 'var(--gradient-cats-cafe)',
         padding: '2rem'
       }}>
-        <div style={{
+        <div className="clay-card" style={{
           background: 'var(--surface-0)',
           borderRadius: 'var(--radius-xl)',
           padding: '2rem',
@@ -1323,6 +1323,7 @@ function App() {
           {/* Botón Google OAuth */}
           <button
             type="button"
+            className="clay-google"
             onClick={handleGoogleAuth}
             style={{
               width: '100%',
@@ -1369,6 +1370,7 @@ function App() {
             <div style={{ marginBottom: '1rem' }}>
               <input
                 type="email"
+                className="clay-field"
                 placeholder="Email"
                 value={authEmail}
                 onChange={e => setAuthEmail(e.target.value)}
@@ -1385,6 +1387,7 @@ function App() {
             <div style={{ marginBottom: '1.5rem' }}>
               <input
                 type="password"
+                className="clay-field"
                 placeholder="Contraseña"
                 value={authPassword}
                 onChange={e => setAuthPassword(e.target.value)}
