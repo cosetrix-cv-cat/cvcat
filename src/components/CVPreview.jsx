@@ -52,6 +52,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const cvListo = () => (typeof onValidate === 'function' ? onValidate() : true)
   const cardRef = useRef(null)
   const pdfSheetRef = useRef(null)
+  const shareCardRef = useRef(null)
   const [shareText, setShareText] = useState('')
   const [showDonationCard, setShowDonationCard] = useState(false)
   const [isSharing, setIsSharing] = useState(false)
@@ -169,13 +170,49 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     return canvas.toDataURL('image/png')
   }
 
+  // ------------------------------------------------------------
+  // CAPA D · Tarjeta compacta para compartir (PNG / JPG)
+  // Composición ordenada y bien proporcionada (1:1, 4:5, 9:16, 16:9)
+  // en lugar de la tira vertical interminable de .cv-card.
+  // ------------------------------------------------------------
+  const captureShareCard = async () => {
+    const node = shareCardRef.current
+    if (!node) throw new Error('Tarjeta para compartir no disponible')
+
+    await prepararImagenesParaCaptura(node)
+
+    const ancho = Math.round(node.offsetWidth)
+    const alto = Math.round(node.offsetHeight)
+
+    const canvas = await html2canvas(node, {
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: null,
+      scale: 2, // 1080 CSS → 2160 px de ancho
+      logging: false,
+      foreignObjectRendering: false,
+      imageTimeout: 15000,
+      width: ancho,
+      height: alto,
+      windowWidth: ancho,
+      windowHeight: alto,
+      scrollX: 0,
+      scrollY: 0
+    })
+
+    if (!canvas || !canvas.width || !canvas.height) {
+      throw new Error('La tarjeta para compartir no se pudo capturar (lienzo vacío)')
+    }
+
+    return canvas.toDataURL('image/png')
+  }
+
   // Registrar función de descarga para App (ref directa, sin carrera)
   useEffect(() => {
     if (onDownloadReady) {
       onDownloadReady(captureCard)
     }
   }, [onDownloadReady])
-
   // Determinar si hay combo aplicado
   const getActiveCombo = () => {
     return professionCombos.find(combo =>
@@ -194,6 +231,29 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const pdfTone = TONOS_VALIDOS.includes(formData.background)
     ? formData.background
     : 'pastel-blue'
+
+  // ------------------------------------------------------------
+  // Tarjeta para compartir (PNG/JPG): proporción y paleta
+  // Colores fijos por tono (sin color-mix ni tokens de tema).
+  // ------------------------------------------------------------
+  const SHARE_TONES = {
+    'pastel-blue': { bg: '#eef4ff', bg2: '#dde9ff', accent: '#5775D0', ink: '#1b2440', soft: '#5b6790' },
+    warm: { bg: '#fff8ec', bg2: '#ffefd6', accent: '#c06a2e', ink: '#3d2a16', soft: '#8a6a4a' },
+    meadow: { bg: '#eefaf0', bg2: '#dcf3e2', accent: '#3f8f4f', ink: '#1d3a24', soft: '#4f7a58' },
+    sunset: { bg: '#fdf1f8', bg2: '#f8e2f1', accent: '#b0468a', ink: '#3d1f33', soft: '#7d5870' },
+    mint: { bg: '#e9f9f3', bg2: '#d8f3e9', accent: '#2f8f7a', ink: '#1c3b34', soft: '#4f7a70' },
+    peach: { bg: '#fff4ec', bg2: '#ffe7da', accent: '#c06a3f', ink: '#43301f', soft: '#8a6a52' },
+    lavender: { bg: '#f4efff', bg2: '#e9e0fb', accent: '#6a4fa8', ink: '#2f2347', soft: '#6a5c85' },
+    butter: { bg: '#fffbeb', bg2: '#fff3cc', accent: '#a8821c', ink: '#3d3216', soft: '#7a6a3a' }
+  }
+  const shareTone = SHARE_TONES[pdfTone] || SHARE_TONES['pastel-blue']
+
+  // Proporción de la imagen: 'natural' → 4:5 (ideal para redes)
+  const shareRatio = (() => {
+    if (selectedFormat === 'PDF') return '4x5'
+    if (!selectedAspect || selectedAspect === 'natural') return '4x5'
+    return String(selectedAspect).replace(':', 'x')
+  })()
 
   // ============================================================
   // NIVEL GATUNO - Cálculo de nivel profesional
@@ -461,63 +521,39 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
         pdf.addImage(image, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST')
         pdf.save(`PatitasCV_${formData.name || 'mascota'}.pdf`)
       } else {
-        // ── PNG / JPG: siguen usando la tarjeta interactiva (Capa B) ──
-        const image = await captureCard()
+        // ── PNG / JPG: tarjeta compacta y bien proporcionada (Capa D) ──
+        // La composición ya respeta la proporción elegida en el modal
+        // (4:5 por defecto · 1:1 · 9:16 · 16:9), así que no hace falta
+        // recortar ni rellenar a mano: se descarga tal cual.
+        const image = await captureShareCard()
 
-        // PNG o JPG con relación de aspecto
         const link = document.createElement('a')
         const fileName = `PatitasCV_${formData.name || 'mascota'}.${selectedFormat.toLowerCase()}`
         link.download = fileName
 
-        if (selectedAspect === 'natural') {
-          link.href = image
-          link.click()
-        } else {
-          // Aplicar relación de aspecto con fondo limpio (sin recortar)
-          const aspectRatios = {
-            '1:1': 1,
-            '4:5': 4 / 5,
-            '9:16': 9 / 16,
-            '16:9': 16 / 9
-          }
-          const targetAspect = aspectRatios[selectedAspect] || 1
-
-          const canvas = document.createElement('canvas')
+        if (selectedFormat === 'JPG') {
+          // Convertir a JPEG con fondo del tono (evita transparencias negras)
           const img = new Image()
           img.src = image
-          await new Promise((resolve) => { img.onload = resolve })
-
-          const imgAspect = img.width / img.height
-
-          let canvasWidth, canvasHeight
-          if (imgAspect > targetAspect) {
-            canvasWidth = img.width
-            canvasHeight = img.width / targetAspect
-          } else {
-            canvasHeight = img.height
-            canvasWidth = img.height * targetAspect
-          }
-
-          canvas.width = canvasWidth
-          canvas.height = canvasHeight
-
+          await new Promise((resolve, reject) => {
+            img.onload = resolve
+            img.onerror = () => reject(new Error('No se pudo procesar la imagen'))
+          })
+          const canvas = document.createElement('canvas')
+          canvas.width = img.width
+          canvas.height = img.height
           const ctx = canvas.getContext('2d')
-          // Fondo blanco limpio
-          ctx.fillStyle = '#ffffff'
-          ctx.fillRect(0, 0, canvasWidth, canvasHeight)
-
-          // Centrar la imagen (contain)
-          const drawX = (canvasWidth - img.width) / 2
-          const drawY = (canvasHeight - img.height) / 2
-          ctx.drawImage(img, drawX, drawY, img.width, img.height)
-
-          const mime = selectedFormat === 'JPG' ? 'image/jpeg' : 'image/png'
-          const quality = selectedFormat === 'JPG' ? 0.9 : undefined
-          link.href = canvas.toDataURL(mime, quality)
-          link.click()
+          ctx.fillStyle = shareTone.bg
+          ctx.fillRect(0, 0, canvas.width, canvas.height)
+          ctx.drawImage(img, 0, 0, img.width, img.height)
+          link.href = canvas.toDataURL('image/jpeg', 0.92)
+        } else {
+          link.href = image
         }
 
-        notifySafe(`✅ ¡CV descargado como ${selectedFormat}!`, 'success')
+        link.click()
+
+        notifySafe(`✅ ¡Credencial descargada como ${selectedFormat}!`, 'success')
       }
 
       setShowDownloadSelector(false)
@@ -1758,6 +1794,137 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
           </div>
         </div>
       </div>
+      </Portal>
+
+      {/* ═══════════════════════════════════════════════════════
+          CAPA D · Tarjeta compacta para compartir (PNG / JPG)
+          Vive fuera de pantalla. Composición ordenada: cabecera
+          con foto real, grilla de datos, profesiones, medallas y
+          pie con la firma. Sin color-mix ni backdrop-filter.
+          ═══════════════════════════════════════════════════════ */}
+      <Portal>
+        <div
+          ref={shareCardRef}
+          aria-hidden="true"
+          className={`share-card share-card--${shareRatio}`}
+          style={{
+            '--sc-bg': shareTone.bg,
+            '--sc-bg2': shareTone.bg2,
+            '--sc-accent': shareTone.accent,
+            '--sc-ink': shareTone.ink,
+            '--sc-soft': shareTone.soft
+          }}
+        >
+          <div className="share-card__inner">
+            {/* ── Cabecera: foto + identidad ── */}
+            <header className="share-card__head">
+              <div className="share-card__avatar">
+                {(formData.photoPreview || formData.foto_url) ? (
+                  <img
+                    src={formData.photoPreview || formData.foto_url}
+                    alt=""
+                    crossOrigin="anonymous"
+                  />
+                ) : (
+                  <span aria-hidden="true">{speciesData.emoji}</span>
+                )}
+              </div>
+
+              <div className="share-card__ident">
+                <p className="share-card__kicker">PatitasCV</p>
+                <h2 className="share-card__name">{formData.name || speciesData.label}</h2>
+                {formData.alias && (
+                  <p className="share-card__alias">{formData.alias}</p>
+                )}
+                <p className="share-card__subtitle">{speciesData.credentialSubtitle}</p>
+                <span className="share-card__level">
+                  <span aria-hidden="true">{catLevel.levelIcon}</span> {catLevel.level}
+                  <em>· {catLevel.score} pts</em>
+                </span>
+              </div>
+            </header>
+
+            {/* ── Grilla de datos ── */}
+            <section className="share-card__grid">
+              {[
+                { icon: '📍', label: 'Ubicación', value: `${formData.location || '—'}${formData.flag ? ' ' + formData.flag : ''}` },
+                { icon: '🎂', label: 'Edad', value: formData.age ? `${formData.age} años` : '—' },
+                { icon: '🎨', label: 'Pelaje', value: (() => {
+                  const patron = (formData.furPattern || '').trim()
+                  const color = (formData.furColor ? getColorName(formData.furColor) : '').trim()
+                  if (!patron && !color) return '—'
+                  if (patron && color && patron.toLowerCase() === color.toLowerCase()) return patron
+                  return [patron, color].filter(Boolean).join(' ')
+                })() },
+                { icon: '🧬', label: 'Raza', value: formData.breed || '—' },
+                { icon: '🍽️', label: 'Alimento', value: formData.favoriteFood || '—' },
+                { icon: speciesData.talentIcon, label: speciesData.talentShort, value: (speciesData.talentOptions.find(n => n.value === formData.hunterLevel)?.label?.replace(/^\S+\s/, '')) || formData.hunterLevel || '—' },
+                { icon: '⏰', label: 'Horario', value: (schedules.find(s => s.value === formData.schedule)?.label?.replace(/^\S+\s/, '')) || formData.schedule || '—' },
+                { icon: '💰', label: 'Salario', value: formData.desiredSalary || '—' }
+              ].map((dato) => (
+                <div className="share-card__cell" key={`sc-${dato.label}`}>
+                  <span className="share-card__cell-icon" aria-hidden="true">{dato.icon}</span>
+                  <span className="share-card__cell-text">
+                    <small>{dato.label}</small>
+                    <strong>{dato.value}</strong>
+                  </span>
+                </div>
+              ))}
+            </section>
+
+            {/* ── Profesiones + medallas ── */}
+            <section className="share-card__cols">
+              <div className="share-card__block">
+                <h3>💼 Profesiones</h3>
+                {Array.isArray(formData.professional) && formData.professional.length > 0 ? (
+                  <ul className="share-card__list">
+                    {formData.professional.slice(0, 3).map((p) => (
+                      <li key={`sc-pro-${p.id}`}>
+                        <span aria-hidden="true">{p.icon}</span> {p.name}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="share-card__empty">Sin profesiones todavía</p>
+                )}
+              </div>
+
+              <div className="share-card__block">
+                <h3>🏆 Medallas</h3>
+                {Array.isArray(formData.medals) && formData.medals.length > 0 ? (
+                  <ul className="share-card__chips">
+                    {formData.medals.slice(0, 6).map((m) => (
+                      <li key={`sc-med-${m.id}`}>
+                        <span aria-hidden="true">{m.icon || '🏅'}</span> {m.name}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="share-card__empty">Sin medallas todavía</p>
+                )}
+              </div>
+            </section>
+
+            {/* ── Declaración viva ── */}
+            <p className="share-card__statement">
+              Se certifica que <strong>{formData.name || 'esta mascota'}</strong> acredita{' '}
+              {Array.isArray(formData.professional) ? formData.professional.length : 0} especialidades{' '}
+              {speciesData.credentialLabel.toLowerCase().includes('mascota') ? 'de mascota' : speciesData.levelWord.toLowerCase() === 'gatuno' ? 'felinas' : speciesData.levelWord.toLowerCase() === 'perruno' ? 'caninas' : speciesData.levelWord.toLowerCase() === 'plumífero' ? 'aladas' : 'de mascota'}{' '}
+              y {Array.isArray(formData.medals) ? formData.medals.length : 0} medallas,
+              alcanzando el rango de <strong>{catLevel.level}</strong>.
+            </p>
+
+            {/* ── Pie con firma ── */}
+            <footer className="share-card__foot">
+              <span className="share-card__stamp">
+                <span aria-hidden="true">🐾</span> PATITASCV
+              </span>
+              <span className="share-card__sign">
+                creado por <strong>@Jacinto.Cards</strong>
+              </span>
+            </footer>
+          </div>
+        </div>
       </Portal>
 
       {/* Modal de compartir (en portal → centrado real en el viewport) */}

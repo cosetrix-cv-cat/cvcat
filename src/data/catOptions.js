@@ -874,7 +874,12 @@ export const speciesGiftOptions = {
 export const speciesBreedOptions = breedOptions
 
 export const speciesFoodOptions = {
-  gato: favoriteFoodOptions,
+  // Lista estrictamente gatuna: sin zanahoria, semillas ni heno
+  gato: [
+    'Croquetas de gourmet', 'Latita de atún', 'Pollo hervido', 'Salmón fresco',
+    'Sobras de la mesa', 'Hígado en salsa', 'Yogur natural', 'Atún al natural',
+    'Pescado blanco', 'Galletitas mágicas', 'Hierba gatera', 'Leche de gato'
+  ],
   perro: ['Croquetas de gourmet', 'Hueso de juguete', 'Pollo hervido', 'Salchicha escondida', 'Sobras de la mesa', 'Premios de entrenamiento', 'Yogur natural', 'Zanahoria crocante', 'Arroz con pollo', 'Helado robado'],
   ave: ['Semillas de girasol', 'Trocitos de fruta', 'Mijo', 'Pan integral', 'Nueces', 'Zanahoria rallada', 'Huevo cocido', 'Galleta de ave', 'Brotes frescos', 'Manzana picada'],
   otro: ['Zanahoria crocante', 'Heno tostado', 'Lechuga fresca', 'Manzana picada', 'Hojas de diente de león', 'Pepino', 'Perejil', 'Avena', 'Frambuesas', 'Apio']

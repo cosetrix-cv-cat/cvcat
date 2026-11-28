@@ -180,8 +180,13 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   }
 
   // ¿Horario / compatibilidad actuales son un valor libre?
-  const horarioPersonalizado = !schedules.some(s => s.value === formData.schedule)
-  const compatibilidadPersonalizada = !compatibilityOptions.some(c => c.value === formData.compatibility)
+  // Escritura libre: si el valor guardado es un slug antiguo, mostramos su
+  // etiqueta; si es texto libre, lo mostramos tal cual.
+  const valorVisible = (raw, opciones) => {
+    if (raw === null || raw === undefined || raw === '') return ''
+    const encontrada = (opciones || []).find(o => o.value === raw)
+    return encontrada ? encontrada.label : String(raw)
+  }
 
   // Regalos: toggle + agregar uno personalizado
   const toggleRegalo = (gift) => {
@@ -747,43 +752,24 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Horario de Trabajo ⏰ <span className="req-mark" aria-hidden="true">*</span></span>
-            {horarioPersonalizado ? (
-              <input
-                type="text"
-                className="input"
-                value={formData.schedule}
-                onChange={e => updateField('schedule', e.target.value)}
-                placeholder="Ej: Solo cuando hay visitas"
-                aria-required="true"
-              />
-            ) : (
-              <select
-                className="select"
-                value={formData.schedule}
-                onChange={e => {
-                  if (e.target.value === '__libre__') {
-                    updateField('schedule', '')
-                  } else {
-                    updateField('schedule', e.target.value)
-                  }
-                }}
-                aria-required="true"
-              >
-                {schedules.map((schedule) => (
-                  <option key={schedule.value} value={schedule.value}>
-                    {schedule.emoji} {schedule.label}
-                  </option>
-                ))}
-                <option value="__libre__">✍️ Otro (escribir el mío)</option>
-              </select>
-            )}
-            <button
-              type="button"
-              className="link-btn"
-              onClick={() => updateField('schedule', horarioPersonalizado ? schedules[0].value : '')}
-            >
-              {horarioPersonalizado ? '← Volver a la lista' : '✍️ Escribir mi propio horario'}
-            </button>
+            <input
+              type="text"
+              className="input"
+              list="horarios-sugeridos"
+              value={valorVisible(formData.schedule, schedules)}
+              onChange={e => updateField('schedule', e.target.value)}
+              placeholder="Elige una sugerencia o escribe tu horario"
+              aria-required="true"
+              autoComplete="off"
+            />
+            <datalist id="horarios-sugeridos">
+              {schedules.map((schedule) => (
+                <option key={schedule.value} value={schedule.label} />
+              ))}
+            </datalist>
+            <small className="field-hint">
+              Puedes elegir de la lista o escribir lo que quieras
+            </small>
             <small style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--font-size-xs)' }}>
               Cuándo trabajas (distinto de las horas de sueño 😴)
             </small>
@@ -812,41 +798,23 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Compatibilidad con otros animales 🐾</span>
-            {compatibilidadPersonalizada ? (
-              <input
-                type="text"
-                className="input"
-                value={formData.compatibility}
-                onChange={e => updateField('compatibility', e.target.value)}
-                placeholder="Ej: Solo tolero al gato del vecino"
-              />
-            ) : (
-              <select
-                className="select"
-                value={formData.compatibility}
-                onChange={e => {
-                  if (e.target.value === '__libre__') {
-                    updateField('compatibility', '')
-                  } else {
-                    updateField('compatibility', e.target.value)
-                  }
-                }}
-              >
-                {compatibilityOptions.map((comp) => (
-                  <option key={comp.value} value={comp.value}>
-                    {comp.emoji} {comp.label}
-                  </option>
-                ))}
-                <option value="__libre__">✍️ Otro (escribir el mío)</option>
-              </select>
-            )}
-            <button
-              type="button"
-              className="link-btn"
-              onClick={() => updateField('compatibility', compatibilidadPersonalizada ? compatibilityOptions[0].value : '')}
-            >
-              {compatibilidadPersonalizada ? '← Volver a la lista' : '✍️ Escribir mi propia compatibilidad'}
-            </button>
+            <input
+              type="text"
+              className="input"
+              list="compatibilidades-sugeridas"
+              value={valorVisible(formData.compatibility, compatibilityOptions)}
+              onChange={e => updateField('compatibility', e.target.value)}
+              placeholder="Elige una sugerencia o escribe la tuya"
+              autoComplete="off"
+            />
+            <datalist id="compatibilidades-sugeridas">
+              {compatibilityOptions.map((comp) => (
+                <option key={comp.value} value={`${comp.emoji} ${comp.label}`} />
+              ))}
+            </datalist>
+            <small className="field-hint">
+              Puedes elegir de la lista o escribir lo que quieras
+            </small>
             <small style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--font-size-xs)' }}>
               Cómo te llevas con otros animales
             </small>
@@ -923,19 +891,24 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>{speciesData.talentLabel} {speciesData.talentIcon} <span className="req-mark" aria-hidden="true">*</span></span>
-            <select
-              className="select"
-              value={formData.hunterLevel || ''}
+            <input
+              type="text"
+              className="input"
+              list="niveles-talento"
+              value={valorVisible(formData.hunterLevel, speciesData.talentOptions)}
               onChange={e => updateField('hunterLevel', e.target.value)}
+              placeholder="Elige una sugerencia o escribe tu nivel"
               aria-required="true"
-            >
-              <option value="">Elige un nivel…</option>
+              autoComplete="off"
+            />
+            <datalist id="niveles-talento">
               {speciesData.talentOptions.map((nivel) => (
-                <option key={nivel.value} value={nivel.value}>
-                  {nivel.label}
-                </option>
+                <option key={nivel.value} value={nivel.label} />
               ))}
-            </select>
+            </datalist>
+            <small className="field-hint">
+              Puedes elegir de la lista o escribir lo que quieras
+            </small>
           </label>
         </div>
 

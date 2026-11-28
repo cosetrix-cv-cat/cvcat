@@ -3485,3 +3485,350 @@ label span {
     flex: 1 1 100%;
   }
 }
+
+/* ============================================================
+   CAPA D · Tarjeta compacta para compartir (PNG / JPG)
+   Proporciones fijas, colores planos: sin color-mix() ni
+   backdrop-filter. Vive fuera de pantalla, nunca se muestra.
+   ============================================================ */
+.share-card {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 1080px;
+  overflow: hidden;
+  font-family: var(--font-family-base);
+  color: var(--sc-ink, #1b2440);
+  background: linear-gradient(160deg, var(--sc-bg, #eef4ff) 0%, var(--sc-bg2, #dde9ff) 100%);
+}
+
+.share-card--1x1 { height: 1080px; }
+.share-card--4x5 { height: 1350px; }
+.share-card--9x16 { height: 1920px; }
+.share-card--16x9 { height: 608px; }
+
+.share-card__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 56px;
+  gap: 34px;
+}
+
+/* ── Cabecera ── */
+.share-card__head {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 32px;
+  border-radius: 32px;
+  background: var(--sc-accent, #5775D0);
+  color: #ffffff;
+}
+
+.share-card__avatar {
+  flex: 0 0 auto;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  font-size: 88px;
+  line-height: 1;
+}
+
+.share-card__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.share-card__ident {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.share-card__kicker {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.share-card__name {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 62px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -1px;
+  overflow-wrap: anywhere;
+}
+
+.share-card__alias {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 26px;
+  font-weight: 500;
+  opacity: 0.95;
+}
+
+.share-card__subtitle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  opacity: 0.88;
+}
+
+.share-card__level {
+  align-self: flex-start;
+  margin-top: 10px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-family: var(--font-family-heading);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.share-card__level em {
+  font-style: normal;
+  opacity: 0.85;
+  font-weight: 500;
+}
+
+/* ── Grilla de datos ── */
+.share-card__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.share-card__cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  min-width: 0;
+}
+
+.share-card__cell-icon {
+  font-size: 28px;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.share-card__cell-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.share-card__cell-text small {
+  font-family: var(--font-family-heading);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--sc-soft, #5b6790);
+}
+
+.share-card__cell-text strong {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* ── Profesiones + medallas ── */
+.share-card__cols {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+}
+
+.share-card__block {
+  padding: 22px 24px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  min-width: 0;
+}
+
+.share-card__block h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-family-heading);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--sc-accent, #5775D0);
+}
+
+.share-card__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-card__list li {
+  font-size: 21px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.share-card__chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.share-card__chips li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--sc-accent, #5775D0);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.share-card__empty {
+  margin: 0;
+  font-size: 18px;
+  color: var(--sc-soft, #5b6790);
+  font-style: italic;
+}
+
+/* ── Pie con firma ── */
+.share-card__foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 2px dashed rgba(0, 0, 0, 0.14);
+}
+
+.share-card__stamp {
+  font-family: var(--font-family-heading);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: var(--sc-accent, #5775D0);
+}
+
+.share-card__sign {
+  font-family: var(--font-family-heading);
+  font-size: 19px;
+  color: var(--sc-soft, #5b6790);
+}
+
+.share-card__sign strong {
+  color: var(--sc-accent, #5775D0);
+  font-weight: 700;
+}
+
+/* ── Variante horizontal 16:9: más compacta ── */
+.share-card--16x9 .share-card__inner {
+  padding: 34px 44px;
+  gap: 18px;
+}
+
+.share-card--16x9 .share-card__head {
+  padding: 20px 26px;
+  gap: 24px;
+  border-radius: 24px;
+}
+
+.share-card--16x9 .share-card__avatar {
+  width: 108px;
+  height: 108px;
+  font-size: 56px;
+}
+
+.share-card--16x9 .share-card__name { font-size: 42px; }
+.share-card--16x9 .share-card__alias { font-size: 19px; }
+.share-card--16x9 .share-card__subtitle { font-size: 11px; margin-top: 2px; }
+.share-card--16x9 .share-card__level { font-size: 15px; padding: 5px 14px; margin-top: 6px; }
+
+.share-card--16x9 .share-card__grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.share-card--16x9 .share-card__cell { padding: 10px 12px; border-radius: 14px; gap: 8px; }
+.share-card--16x9 .share-card__cell-icon { font-size: 20px; }
+.share-card--16x9 .share-card__cell-text small { font-size: 9px; }
+.share-card--16x9 .share-card__cell-text strong { font-size: 16px; }
+
+.share-card--16x9 .share-card__cols { grid-template-columns: 1.15fr 1fr; gap: 12px; }
+.share-card--16x9 .share-card__block { padding: 12px 16px; border-radius: 16px; }
+.share-card--16x9 .share-card__block h3 { font-size: 12px; margin-bottom: 6px; }
+.share-card--16x9 .share-card__list li { font-size: 15px; }
+.share-card--16x9 .share-card__chips li { font-size: 12px; padding: 4px 9px; }
+.share-card--16x9 .share-card__empty { font-size: 14px; }
+
+.share-card--16x9 .share-card__foot { padding-top: 10px; }
+.share-card--16x9 .share-card__stamp { font-size: 12px; }
+.share-card--16x9 .share-card__sign { font-size: 15px; }
+
+/* ── Variante alta 9:16: reparte el aire extra ── */
+.share-card--9x16 .share-card__inner { justify-content: space-evenly; }
+.share-card--9x16 .share-card__grid { grid-template-columns: repeat(2, 1fr); }
+.share-card--9x16 .share-card__cols { grid-template-columns: 1fr; }
+
+
+
+/* Declaración de la tarjeta compacta */
+.share-card__statement {
+  margin: 0;
+  padding: 18px 24px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55);
+  border-left: 6px solid var(--sc-accent, #5775D0);
+  font-size: 20px;
+  line-height: 1.45;
+  color: var(--sc-soft, #5b6790);
+}
+
+.share-card__statement strong {
+  color: var(--sc-ink, #1b2440);
+  font-weight: 700;
+}
+
+/* Reparte el aire sobrante entre secciones (sin un hueco único) */
+.share-card__inner {
+  justify-content: space-between;
+}
+
+.share-card__foot {
+  margin-top: 0;
+}
+
+/* En 16:9 no hay altura para la declaración */
+.share-card--16x9 .share-card__statement {
+  display: none;
+}
