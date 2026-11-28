@@ -3213,3 +3213,275 @@ label span {
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.9);
 }
+
+/* ============================================================
+   ALIADOS · Registro de profesionales y marcas
+   ============================================================ */
+
+/* Acceso desde el panel de vista previa */
+.partner-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+  margin-top: var(--spacing-lg);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-3);
+}
+
+.partner-cta__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  flex: 1;
+}
+
+.partner-cta__text strong {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  color: var(--text-1);
+}
+
+.partner-cta__text span {
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+}
+
+.partner-cta__btn {
+  flex: 0 0 auto;
+  min-height: 42px;
+}
+
+/* Acceso desde el pie del Muro Social */
+.partner-footer-link {
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.partner-footer-link strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.partner-footer-link:hover,
+.partner-footer-link:focus-visible {
+  border-color: var(--accent);
+  color: var(--text-1);
+}
+
+/* ── Modal ── */
+.partner-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-md);
+  background: rgba(18, 16, 24, 0.55);
+  overflow-y: auto;
+}
+
+.partner-modal {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: var(--spacing-xl);
+  border-radius: var(--radius-xl);
+  background: var(--surface-0);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-1);
+}
+
+.partner-modal__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.partner-modal__close:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.partner-modal__head h2 {
+  margin: 0 0 var(--spacing-xs);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+  line-height: 1.25;
+}
+
+.partner-modal__head p {
+  margin: 0 0 var(--spacing-lg);
+  color: var(--text-2);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+/* ── Formulario ── */
+.partner-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-md);
+}
+
+.partner-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.partner-field--wide {
+  grid-column: 1 / -1;
+}
+
+.partner-field label {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.partner-optional {
+  font-weight: 400;
+  color: var(--text-3);
+  font-size: var(--font-size-xs);
+}
+
+.partner-form__legal {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+.partner-form__legal span {
+  color: var(--danger);
+  font-weight: 800;
+}
+
+.partner-form__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+  margin-top: var(--spacing-xs);
+}
+
+/* ── Estado enviado ── */
+.partner-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-sm);
+}
+
+.partner-success__icon {
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
+.partner-success h2 {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+}
+
+.partner-success__status {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: var(--warning-soft, rgba(242, 161, 0, 0.15));
+  color: var(--warning-text, #8a5a00);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.partner-success__summary {
+  width: 100%;
+  margin: var(--spacing-sm) 0;
+  padding: var(--spacing-md);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.partner-success__summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  font-size: var(--font-size-sm);
+}
+
+.partner-success__summary dt {
+  color: var(--text-3);
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.partner-success__summary dd {
+  margin: 0;
+  color: var(--text-1);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.partner-success__note {
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+  line-height: 1.55;
+}
+
+@media (max-width: 560px) {
+  .partner-form {
+    grid-template-columns: 1fr;
+  }
+
+  .partner-modal {
+    padding: var(--spacing-lg);
+  }
+
+  .partner-form__actions {
+    justify-content: stretch;
+  }
+
+  .partner-form__actions .btn {
+    flex: 1 1 100%;
+  }
+}

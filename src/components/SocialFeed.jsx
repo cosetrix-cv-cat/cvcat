@@ -69,7 +69,7 @@ const DEMO_PUBLICACIONES = [
   }
 ]
 
-function SocialFeed({ user, CVData, onNotify }) {
+function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
   // Notificaciones no bloqueantes (fallback seguro si no llega onNotify)
   const notifySafe = (msg, type = 'info') => {
     if (typeof onNotify === 'function') {
@@ -783,10 +783,25 @@ function SocialFeed({ user, CVData, onNotify }) {
         marginTop: 'var(--spacing-lg)',
         borderTop: '2px dashed var(--color-border-light)'
       }}>
-        <p style={{ margin: '0.25rem 0', fontSize: 'var(--font-size-xs)', color: 'var(--text-soft)' }}>🐱 MiauCV - Muro Social Felino</p>
+        <p style={{ margin: '0.25rem 0', fontSize: 'var(--font-size-xs)', color: 'var(--text-soft)' }}>🐾 PatitasCV - Muro Social</p>
         <p style={{ margin: '0.25rem 0', color: 'var(--accent)', fontWeight: 600, fontSize: 'var(--font-size-xs)' }}>
           creado por <strong style={{ fontWeight: 700 }}>@Jacinto.Cards</strong>
         </p>
+
+        {/* Acceso al registro de profesionales y marcas */}
+        <button
+          type="button"
+          className="partner-footer-link"
+          onClick={() => {
+            if (typeof onOpenPartnerRegister === 'function') {
+              onOpenPartnerRegister()
+            } else if (typeof onNotify === 'function') {
+              onNotify('El registro de aliados no está disponible ahora.', 'info')
+            }
+          }}
+        >
+          🤝 ¿Tenés una veterinaria, pet shop o marca de alimento? <strong>Postulate aquí</strong>
+        </button>
       </div>
     </div>
   )

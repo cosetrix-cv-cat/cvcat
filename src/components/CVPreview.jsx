@@ -47,7 +47,7 @@ function Portal({ children }) {
   return createPortal(children, document.body)
 }
 
-function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify, onValidate }) {
+function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify, onValidate, onOpenPartnerRegister }) {
   // ¿El CV tiene todo lo obligatorio? (la validación vive en App y avisa por toast)
   const cvListo = () => (typeof onValidate === 'function' ? onValidate() : true)
   const cardRef = useRef(null)
@@ -1419,6 +1419,35 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                 </div>
               )}
             </div>
+
+            {/* ============================================================
+               ALIADOS DEL SECTOR MASCOTAS
+               Acceso al registro de veterinarias, peluquerías, paseadores,
+               pet shops y marcas de alimento. Vive FUERA de .cv-card y de
+               .pdf-sheet, así que nunca aparece en la captura ni en el PDF.
+               ============================================================ */}
+            <div className="partner-cta">
+              <div className="partner-cta__text">
+                <strong>🤝 ¿Tenés una veterinaria o marca de mascotas?</strong>
+                <span>Postulate para aparecer en PatitasCV cuando tu alianza sea aprobada.</span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary partner-cta__btn"
+                onClick={() => {
+                  if (typeof onOpenPartnerRegister === 'function') {
+                    onOpenPartnerRegister()
+                  } else {
+                    notifySafe('El registro de aliados no está disponible ahora.', 'info')
+                  }
+                }}
+              >
+                Sumar mi negocio
+              </button>
+            </div>
+
+            {/* Espacio reservado para alianzas ya aprobadas (apagado por defecto) */}
+            <SponsorSlot slot={SPONSOR_SLOTS.APP_FOOTER} variant="inline" />
 
             {/* Footer con firma - CREDENTIAL STYLE */}
             <div style={{

@@ -4,6 +4,7 @@ import CVPreview from './components/CVPreview.jsx'
 import SocialFeed from './components/SocialFeed.jsx'
 import CatMatch from './components/CatMatch.jsx'
 import CatProfile from './components/CatProfile.jsx'
+import PartnerRegisterModal from './components/PartnerRegisterModal.jsx'
 import { supabase, uploadCatPhoto, saveCV, loadCV, isTestUserId } from './lib/supabaseClient.js'
 import {
   THEMES,
@@ -546,6 +547,11 @@ function App() {
 
   const [showAppearance, setShowAppearance] = useState(false)
   const appearancePanelRef = useRef(null)
+
+  // Registro de profesionales y marcas del sector mascotas
+  const [showPartnerRegister, setShowPartnerRegister] = useState(false)
+  const abrirRegistroAliado = () => setShowPartnerRegister(true)
+  const cerrarRegistroAliado = () => setShowPartnerRegister(false)
 
   // Aplica modo + tema en <html>, persiste y actualiza theme-color
   useEffect(() => {
@@ -1764,15 +1770,23 @@ function App() {
                   user={user}
                   onNotify={notify}
                   onValidate={validarCV}
+                  onOpenPartnerRegister={abrirRegistroAliado}
                 />
               </div>
             </div>
           </div>
         ) : activeTab === 'social' ? (
-          <SocialFeed user={user} CVData={formData} onNotify={notify} />
+          <SocialFeed user={user} CVData={formData} onNotify={notify} onOpenPartnerRegister={abrirRegistroAliado} />
         ) : (
           <CatMatch user={user} CVData={formData} onNotify={notify} />
         )}
+
+        {/* Registro de profesionales y marcas (portal + Escape) */}
+        <PartnerRegisterModal
+          open={showPartnerRegister}
+          onClose={cerrarRegistroAliado}
+          onNotify={notify}
+        />
 
         {/* Notificación PWA */}
         <PWANotification showUpdate={showUpdate} onUpdate={handleUpdateApp} />
