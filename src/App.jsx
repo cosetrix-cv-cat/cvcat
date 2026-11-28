@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import CVForm from './components/CVForm.jsx'
 import CVPreview from './components/CVPreview.jsx'
 import SocialFeed from './components/SocialFeed.jsx'
@@ -470,6 +471,84 @@ function obtenerCamposFaltantes(formData) {
   return faltantes
 }
 
+// ============================================================
+// MODAL · Candado de la vitrina de muestra
+// Invita a crear cuenta cuando alguien intenta editar, guardar,
+// descargar o compartir desde una credencial de ejemplo.
+// ============================================================
+function VitrinaLockModal({ open, motivo, onGoogle, onExit, onClose }) {
+  useEffect(() => {
+    if (!open) return
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    const scrollPrevio = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = scrollPrevio
+    }
+  }, [open, onClose])
+
+  if (!open) return null
+
+  const motivoTexto = {
+    editar: 'Para editar los datos de esta credencial necesitás tu propia cuenta.',
+    guardar: 'Para guardar tu credencial en la nube necesitás una cuenta.',
+    descargar: 'Para descargar el PDF, PNG o JPG necesitás una cuenta.',
+    compartir: 'Para compartir tu credencial necesitás una cuenta.',
+    publicar: 'Para publicar en el Muro Social necesitás una cuenta.'
+  }[motivo] || 'Esta es una credencial de muestra en modo solo lectura.'
+
+  const contenido = (
+    <div
+      className="lock-modal-overlay"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
+    >
+      <div
+        className="lock-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lock-modal-title"
+      >
+        <button
+          type="button"
+          className="lock-modal__close"
+          onClick={onClose}
+          aria-label="Cerrar aviso de la vitrina"
+        >
+          ✕
+        </button>
+
+        <span className="lock-modal__icon" aria-hidden="true">🔒</span>
+        <h2 id="lock-modal-title">Estás en la vitrina de muestra</h2>
+        <p className="lock-modal__text">{motivoTexto}</p>
+        <p className="lock-modal__note">
+          La vitrina sirve para explorar: las credenciales son de ejemplo y están en
+          <strong> modo solo lectura</strong>. Con tu cuenta armás la tuya, la descargás
+          y la compartís.
+        </p>
+
+        <button type="button" className="btn btn-primary lock-modal__google" onClick={onGoogle}>
+          Continuar con Google
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={onExit}>
+          Salir de la vitrina y registrarme
+        </button>
+        <button type="button" className="link-btn lock-modal__later" onClick={onClose}>
+          Seguir mirando la muestra
+        </button>
+      </div>
+    </div>
+  )
+
+  if (typeof document === 'undefined' || !document.body) return contenido
+  return createPortal(contenido, document.body)
+}
+
 function App() {
   const [formData, setFormData] = useState({
     name: '',
@@ -552,6 +631,32 @@ function App() {
   const [showPartnerRegister, setShowPartnerRegister] = useState(false)
   const abrirRegistroAliado = () => setShowPartnerRegister(true)
   const cerrarRegistroAliado = () => setShowPartnerRegister(false)
+
+  // ------------------------------------------------------------
+  // VITRINA DE MUESTRA (modo solo lectura)
+  // Los usuarios demo ven credenciales de ejemplo, pero no pueden
+  // editar ni descargar: cualquier intento abre una invitación a
+  // registrarse / entrar con Google.
+  // ------------------------------------------------------------
+  const enVitrina = Boolean(testUser)
+  const [lockMotivo, setLockMotivo] = useState(null)
+
+  const MOTIVOS_CANDADO = {
+    editar: 'Editar los datos de la credencial',
+    guardar: 'Guardar tu propia credencial',
+    descargar: 'Descargar el PDF, PNG o JPG',
+    compartir: 'Compartir la credencial',
+    publicar: 'Publicar en el Muro Social'
+  }
+
+  const pedirCuenta = (motivo = 'editar') => {
+    const accion = MOTIVOS_CANDADO[motivo] || MOTIVOS_CANDADO.editar
+    notify(`🔒 ${accion} requiere una cuenta. Creá la tuya o entrá con Google.`, 'warning', 6000)
+    setLockMotivo(motivo)
+  }
+
+  const cerrarCandado = () => setLockMotivo(null)
+
 
   // Aplica modo + tema en <html>, persiste y actualiza theme-color
   useEffect(() => {
@@ -871,6 +976,8 @@ function App() {
   const downloadFnRef = useRef(null)
   
   const handleDownload = async () => {
+    if (testUser) { pedirCuenta('descargar'); return }
+
     // Campos obligatorios: si falta algo, se detiene y se avisa
     if (!validarCV()) return
 
@@ -887,6 +994,8 @@ function App() {
   }
 
   const handleShare = async () => {
+    if (testUser) { pedirCuenta('compartir'); return }
+
     // Campos obligatorios: si falta algo, se detiene y se avisa
     if (!validarCV()) return
 
@@ -1002,6 +1111,9 @@ function App() {
   }
 
   const handleSaveCV = async () => {
+    // Vitrina: guardar requiere cuenta real
+    if (testUser) { pedirCuenta('guardar'); return }
+
     const currentUser = testUser || user
 
     if (!currentUser) {
@@ -1253,61 +1365,6 @@ function App() {
             </div>
           )}
 
-          {/* Selector de usuarios de prueba (modo demo) */}
-          <div style={{
-            marginTop: 'var(--spacing-lg)',
-            padding: 'var(--spacing-md)',
-            background: 'var(--color-bg-accent)',
-            borderRadius: 'var(--radius-md)',
-            border: '2px dashed var(--color-accent-primary)'
-          }}>
-            <p style={{
-              fontFamily: 'var(--font-family-heading)',
-              fontSize: 'var(--font-size-xs)',
-              color: 'var(--color-accent-primary)',
-              fontWeight: 600,
-              textTransform: 'uppercase',
-              letterSpacing: '1px',
-              margin: '0 0 var(--spacing-sm) 0'
-            }}>
-              🧪 Modo Prueba (Demo)
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
-              {Object.entries(TEST_USERS).map(([key, testProfile]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => activateTestUser(key)}
-                  style={{
-                    width: '100%',
-                    padding: 'var(--spacing-sm) var(--spacing-md)',
-                    borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--color-border-medium)',
-                    background: 'var(--surface-0)',
-                    color: 'var(--color-text-primary)',
-                    cursor: 'pointer',
-                    fontSize: 'var(--font-size-xs)',
-                    fontWeight: 500,
-                    fontFamily: 'var(--font-family-heading)',
-                    textAlign: 'left',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <span style={{ marginRight: 'var(--spacing-sm)' }}>{testProfile.alias}</span>
-                  <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-tertiary)' }}>{testProfile.nombre}</span>
-                </button>
-              ))}
-            </div>
-            <p style={{
-              fontFamily: 'var(--font-family-heading)',
-              fontSize: 'var(--font-size-xs)',
-              color: 'var(--color-text-tertiary)',
-              margin: 'var(--spacing-xs) 0 0 0'
-            }}>
-              Los datos se guardan localmente (no en Supabase)
-            </p>
-          </div>
-
           <form onSubmit={authMode === 'signup' ? handleSignUp : handleSignIn}>
             <div style={{ marginBottom: '1rem' }}>
               <input
@@ -1402,6 +1459,35 @@ function App() {
               </>
             )}
           </div>
+
+          {/* Vitrina de muestra · acceso discreto y colapsado (mobile-first) */}
+          <details className="demo-gate">
+            <summary className="demo-gate__summary">
+              <span aria-hidden="true">🧪</span>
+              <span>¿Solo querés mirar? <strong>Ver la vitrina de muestra</strong></span>
+              <span className="demo-gate__chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div className="demo-gate__body">
+              <p className="demo-gate__hint">
+                Credenciales de ejemplo en <strong>modo solo lectura</strong>: podés explorar,
+                pero no editar ni descargar. Para armar la tuya, creá una cuenta.
+              </p>
+              <div className="demo-gate__chips">
+                {Object.entries(TEST_USERS).map(([key, testProfile]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="demo-chip"
+                    onClick={() => activateTestUser(key)}
+                    title={`Ver la credencial de ${testProfile.nombre}`}
+                  >
+                    <span aria-hidden="true">{testProfile.alias.split(' ')[0]}</span>
+                    <span>{testProfile.nombre}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </details>
 
           <div style={{
             textAlign: 'center',
@@ -1690,7 +1776,7 @@ function App() {
                     minHeight: '44px'
                   }}
                 >
-                  💾 Guardar
+                  {enVitrina ? '🔒 Guardar' : '💾 Guardar'}
                 </button>
                 <button
                   onClick={handleOpenCatProfile}
@@ -1754,6 +1840,8 @@ function App() {
                   onNotify={notify}
                   photoUploadError={photoUploadError}
                   setPhotoUploadError={setPhotoUploadError}
+                  readOnly={enVitrina}
+                  onLockedAction={pedirCuenta}
                 />
               </div>
 
@@ -1771,6 +1859,8 @@ function App() {
                   onNotify={notify}
                   onValidate={validarCV}
                   onOpenPartnerRegister={abrirRegistroAliado}
+                  readOnly={enVitrina}
+                  onLockedAction={pedirCuenta}
                 />
               </div>
             </div>
@@ -1786,6 +1876,21 @@ function App() {
           open={showPartnerRegister}
           onClose={cerrarRegistroAliado}
           onNotify={notify}
+        />
+
+        {/* Candado de la vitrina de muestra (portal + Escape) */}
+        <VitrinaLockModal
+          open={Boolean(lockMotivo)}
+          motivo={lockMotivo}
+          onGoogle={() => {
+            cerrarCandado()
+            handleGoogleAuth()
+          }}
+          onExit={() => {
+            cerrarCandado()
+            handleSignOut()
+          }}
+          onClose={cerrarCandado}
         />
 
         {/* Notificación PWA */}

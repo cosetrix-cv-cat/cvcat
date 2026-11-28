@@ -38,7 +38,11 @@ const leerColoresGuardados = () => {
   }
 }
 
-function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onSave, onNotify, photoUploadError, setPhotoUploadError }) {
+function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onSave, onNotify, photoUploadError, setPhotoUploadError, readOnly = false, onLockedAction }) {
+  // Candado de la vitrina: cualquier intento de edición avisa al usuario
+  const bloquear = () => {
+    if (typeof onLockedAction === 'function') onLockedAction('editar')
+  }
   // Estados locales para selectores con búsqueda
   const [flagSearch, setFlagSearch] = useState('')
   const [colorSearch, setColorSearch] = useState('')
@@ -299,14 +303,57 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
     >
       <div className="form-header">
         <h2 style={{ margin: 0, fontSize: 'var(--font-size-xxl)', fontWeight: 700, fontFamily: 'var(--font-family-heading)' }}>📝 Información del CV</h2>
-        <p style={{ color: 'var(--text-soft)', margin: '0.5rem 0', fontSize: 'var(--font-size-base)' }}>Completa los datos para que tu credencial salga perfecta</p>
+        <p style={{ color: 'var(--text-soft)', margin: '0.5rem 0', fontSize: 'var(--font-size-base)' }}>
+          {readOnly
+            ? 'Estás viendo una credencial de ejemplo en modo solo lectura'
+            : 'Completa los datos para que tu credencial salga perfecta'}
+        </p>
         <p id="campos-obligatorios" className="form-required-hint">
           Los campos con <span aria-hidden="true">*</span> son obligatorios
         </p>
       </div>
 
-      {/* ── Selector de especie (multi-mascota) ── */}
-      <div className="species-picker">
+      {/* ── Aviso de vitrina + probador de fondos ── */}
+      {readOnly && (
+        <div className="vitrina-banner" role="status">
+          <span className="vitrina-banner__icon" aria-hidden="true">🔒</span>
+          <div className="vitrina-banner__text">
+            <strong>Vitrina de muestra</strong>
+            <span>Los datos son de ejemplo y no se pueden editar ni descargar.</span>
+          </div>
+          <div className="vitrina-banner__fondos">
+            <span className="vitrina-banner__label">Probá fondos:</span>
+            <div className="vitrina-banner__swatches" role="group" aria-label="Cambiar el fondo de la tarjeta">
+              {backgrounds.map((bg) => (
+                <button
+                  key={bg.value}
+                  type="button"
+                  className={`bg-swatch${formData.background === bg.value ? ' is-active' : ''}`}
+                  style={{ background: bg.color }}
+                  onClick={() => updateField('background', bg.value)}
+                  aria-pressed={formData.background === bg.value}
+                  aria-label={`Fondo ${bg.label}`}
+                  title={bg.label}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Bloque bloqueado en la vitrina ── */}
+      <div className={readOnly ? 'vitrina-lock' : undefined}>
+        {readOnly && (
+          <button
+            type="button"
+            className="vitrina-lock__overlay"
+            onClick={bloquear}
+            aria-label="Los datos de la vitrina son de ejemplo. Tocá para crear tu cuenta."
+          />
+        )}
+
+        {/* ── Selector de especie (multi-mascota) ── */}
+        <div className="species-picker">
         <span className="species-picker__label">¿Qué mascota es?</span>
         <div className="species-picker__row" role="group" aria-label="Especie de la mascota">
           {species.map(sp => {
@@ -1014,8 +1061,26 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
           </div>
         </div>
       </div>
+      </div>
+      {/* ── fin del bloque bloqueable en la vitrina ── */}
 
       {/* Botones mejorados con feedback visual */}
+      {readOnly ? (
+        <div className="vitrina-cta">
+          <p className="vitrina-cta__text">
+            🔒 Esta credencial es de ejemplo. Creá la tuya para editarla, descargarla y compartirla.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary vitrina-cta__btn"
+            onClick={() => {
+              if (typeof onLockedAction === 'function') onLockedAction('guardar')
+            }}
+          >
+            <span>✨ Crear mi credencial</span>
+          </button>
+        </div>
+      ) : (
       <div style={{
         display: 'flex',
         gap: 'var(--spacing-md)',
@@ -1046,6 +1111,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
           <span>📥 Descargar</span>
         </button>
       </div>
+      )}
 
       <div className="form-footer" style={{
         textAlign: 'center',

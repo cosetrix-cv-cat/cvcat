@@ -3832,3 +3832,325 @@ label span {
 .share-card--16x9 .share-card__statement {
   display: none;
 }
+
+/* ============================================================
+   VITRINA DE MUESTRA · acceso compacto + candado de edición
+   ============================================================ */
+
+/* ── Login: bloque demo discreto ── */
+.demo-gate {
+  margin-top: var(--spacing-lg);
+  border-top: 1px dashed var(--border-strong);
+  padding-top: var(--spacing-md);
+}
+
+.demo-gate__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.demo-gate__summary::-webkit-details-marker {
+  display: none;
+}
+
+.demo-gate__summary strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.demo-gate__chevron {
+  margin-left: auto;
+  transition: transform 0.2s ease;
+  color: var(--text-3);
+}
+
+.demo-gate[open] .demo-gate__chevron {
+  transform: rotate(180deg);
+}
+
+.demo-gate__body {
+  padding: var(--spacing-md) 4px 0;
+}
+
+.demo-gate__hint {
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+.demo-gate__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-0);
+  color: var(--text-1);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.demo-chip:hover,
+.demo-chip:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+/* ── Aviso de vitrina en el formulario ── */
+.vitrina-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-lg);
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  border-left: 5px solid var(--warning, #f2a100);
+}
+
+.vitrina-banner__icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.vitrina-banner__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+  flex: 1;
+}
+
+.vitrina-banner__text strong {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  color: var(--text-1);
+}
+
+.vitrina-banner__text span {
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+}
+
+.vitrina-banner__fondos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vitrina-banner__label {
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.vitrina-banner__swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.bg-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.bg-swatch:hover {
+  transform: scale(1.1);
+}
+
+.bg-swatch.is-active {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ── Bloque bloqueado ── */
+.vitrina-lock {
+  position: relative;
+}
+
+.vitrina-lock > *:not(.vitrina-lock__overlay) {
+  user-select: none;
+}
+
+.vitrina-lock__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: not-allowed;
+  border-radius: var(--radius-lg);
+}
+
+.vitrina-lock__overlay:focus-visible {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── CTA inferior del formulario bloqueado ── */
+.vitrina-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+  margin-top: var(--spacing-xl);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-radius: var(--radius-lg);
+  background: var(--surface-3);
+  border: 1px dashed var(--border-strong);
+}
+
+.vitrina-cta__text {
+  margin: 0;
+  flex: 1;
+  min-width: 220px;
+  font-size: var(--font-size-sm);
+  color: var(--text-2);
+}
+
+.vitrina-cta__btn {
+  flex: 0 0 auto;
+  min-height: 46px;
+}
+
+/* ── Modal de candado ── */
+.lock-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-md);
+  background: rgba(18, 16, 24, 0.55);
+  overflow-y: auto;
+}
+
+.lock-modal {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: var(--spacing-xl);
+  border-radius: var(--radius-xl);
+  background: var(--surface-0);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.lock-modal__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.lock-modal__close:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.lock-modal__icon {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.lock-modal h2 {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+}
+
+.lock-modal__text {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.lock-modal__note {
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+  line-height: 1.55;
+}
+
+.lock-modal__note strong {
+  color: var(--text-2);
+}
+
+.lock-modal__google {
+  width: 100%;
+  min-height: 46px;
+}
+
+.lock-modal .btn-secondary {
+  width: 100%;
+  min-height: 44px;
+}
+
+.lock-modal__later {
+  align-self: center;
+  margin-top: 4px;
+  font-size: var(--font-size-xs);
+}
+
+@media (max-width: 480px) {
+  .vitrina-banner,
+  .vitrina-cta {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .vitrina-banner__fondos {
+    justify-content: center;
+  }
+
+  .vitrina-cta__btn {
+    width: 100%;
+  }
+}

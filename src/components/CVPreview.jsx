@@ -47,7 +47,12 @@ function Portal({ children }) {
   return createPortal(children, document.body)
 }
 
-function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify, onValidate, onOpenPartnerRegister }) {
+function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify, onValidate, onOpenPartnerRegister, readOnly = false, onLockedAction }) {
+  // Candado de la vitrina: bloquea descarga / compartir / publicar
+  const candado = (motivo) => {
+    if (typeof onLockedAction === 'function') onLockedAction(motivo)
+    return true
+  }
   // ¿El CV tiene todo lo obligatorio? (la validación vive en App y avisa por toast)
   const cvListo = () => (typeof onValidate === 'function' ? onValidate() : true)
   const cardRef = useRef(null)
@@ -495,11 +500,13 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   }
 
   const handleDownload = async () => {
+    if (readOnly) { candado('descargar'); return }
     if (!cvListo()) return
     setShowDownloadSelector(true)
   }
 
   const handleDownloadExecute = async () => {
+    if (readOnly) { candado('descargar'); return }
     if (!cvListo()) return
     try {
       if (selectedFormat === 'PDF') {
@@ -565,6 +572,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
 
   // Compartir al Muro Social - publica en publicaciones_gato
   const handleShareToSocial = async () => {
+    if (readOnly) { candado('publicar'); return }
     if (!user) {
       notifySafe('⚠️ Debes iniciar sesión para compartir en el Muro Social', 'warning')
       return
@@ -636,6 +644,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   }
 
   const handleShare = async () => {
+    if (readOnly) { candado('compartir'); return }
     if (!cvListo()) return
     setIsSharing(true)
 
@@ -661,6 +670,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   }
 
   const downloadImage = () => {
+    if (readOnly) { candado('descargar'); return }
     if (previewImage) {
       const link = document.createElement('a')
       link.download = `PatitasCV_${formData.name || 'mascota'}_share.png`
@@ -1995,7 +2005,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                   color: 'var(--on-accent)'
                 }}
               >
-                {speciesData.emoji} Compartir en Muro Social
+                {readOnly ? '🔒 Publicar (requiere cuenta)' : `${speciesData.emoji} Compartir en Muro Social`}
               </button>
 
               <button
@@ -2202,7 +2212,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                 transition: 'all 0.2s ease'
               }}
             >
-              📥 Descargar CV
+              {readOnly ? '🔒 Descargar (requiere cuenta)' : '📥 Descargar CV'}
             </button>
 
             {/* Patrocinador del modal (oculto mientras esté desactivado) */}
