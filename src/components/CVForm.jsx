@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react'
+import React, { useState, useMemo } from 'react'
 import {
   locationOptions,
   flagOptions,
@@ -21,6 +21,10 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   const [customColorValue, setCustomColorValue] = useState('')
   const [customColorLabel, setCustomColorLabel] = useState('')
 
+  // ¿El valor actual es un hex utilizable por <input type="color">?
+  const esHexValido = (value) =>
+    typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value.trim())
+
   // ---- Especie seleccionada (multi-mascota) ----
   // Retrocompatible: los CV guardados sin `species` se tratan como 'gato'.
   const speciesData = getSpeciesData(formData.species)
@@ -29,40 +33,6 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   const speciesMedals = speciesData.medals
   const speciesCombos = speciesData.combos
 
-  // ---- "Roll" del generador aleatorio ----
-  const [isRolling, setIsRolling] = useState(false)
-  const [hasRolled, setHasRolled] = useState(false) // detiene el latido tras la 1ª interacción
-  const rollTimerRef = useRef(null)
-  // Guard síncrono: evita que dos clics seguidos dentro del mismo tick
-  // arranquen dos intervalos y apliquen dos datasets distintos.
-  const rollingRef = useRef(false)
-
-  // Helper functions para aleatoriedad
-  const getRandomValue = (arr) => arr[Math.floor(Math.random() * arr.length)]
-
-  const getRandomProfession = () => {
-    const pro = getRandomValue(speciesProfessions)
-    const level = getRandomValue(levels)
-    return {
-      id: pro.id,
-      name: pro.name,
-      level: level.value,
-      description: pro.description,
-      icon: pro.icon
-    }
-  }
-
-  const getRandomSkills = () => {
-    const skillCount = Math.floor(Math.random() * 4) + 2
-    const shuffled = [...skills].sort(() => 0.5 - Math.random())
-    return shuffled.slice(0, skillCount).map(skill => ({
-      id: skill.id,
-      name: skill.name,
-      icon: skill.icon,
-      description: skill.description,
-      level: Math.floor(Math.random() * 4) + 1
-    }))
-  }
 
   // Colores de pelaje filtrados y ordenados
   const filteredColors = useMemo(() => {
@@ -89,106 +59,6 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
     return flags
   }, [flagSearch])
 
-  // ============================================================
-  // GENERADOR ALEATORIO CON "ROLL" ANIMADO
-  // ============================================================
-  // Limpieza defensiva: si el componente se desmonta a mitad del roll,
-  // se cancela el intervalo para no llamar a setState sobre un árbol caído.
-  useEffect(() => {
-    return () => {
-      if (rollTimerRef.current) {
-        clearInterval(rollTimerRef.current)
-        rollTimerRef.current = null
-      }
-      rollingRef.current = false
-    }
-  }, [])
-
-  const prefiereMenosMovimiento = () => {
-    try {
-      return typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    } catch {
-      return false
-    }
-  }
-
-  // Construye un set completo de datos aleatorios (sin tocar el estado)
-  const buildRandomData = () => {
-    const randomLocation = getRandomValue(locationOptions)
-    const randomBackground = getRandomValue(backgrounds)
-    const randomMedals = []
-    const medalCount = Math.floor(Math.random() * 5) + 2
-    const shuffledMedals = [...speciesMedals].sort(() => 0.5 - Math.random())
-
-    for (let i = 0; i < Math.min(medalCount, shuffledMedals.length); i++) {
-      randomMedals.push(shuffledMedals[i])
-    }
-
-    const randomProfessions = []
-    const profCount = Math.floor(Math.random() * 3) + 2
-
-    for (let i = 0; i < profCount; i++) {
-      randomProfessions.push(getRandomProfession())
-    }
-
-    // Combo propio de la especie
-    const combo = speciesCombos.find(c =>
-      c.condition.every(id => randomProfessions.some(p => p.id === id))
-    )
-
-    if (combo && !randomProfessions.some(p => p.id === combo.result.id)) {
-      randomProfessions.push(combo.result)
-    }
-
-    // Nombre y alias con sabor por especie
-    const nombreBase = {
-      gato: 'Gatito',
-      perro: 'Perrito',
-      ave: 'Piolín',
-      otro: 'Bunny'
-    }[currentSpecies] || 'Mascota'
-
-    const aliasesPorEspecie = {
-      gato: ['Pelusa', 'Minino', 'Tigre', 'Nube', 'Michi', 'Gordo', 'Siamés', 'Bigotes'],
-      perro: ['Firulais', 'Toby', 'Rex', 'Canela', 'Bombón', 'Rocky', 'Luna', 'Trufa'],
-      ave: ['Kiwi', 'Loro', 'Perico', 'Pico', 'Plumas', 'Coco', 'Tweety', 'Chirlo'],
-      otro: ['Buni', 'Copito', 'Nube', 'Algodón', 'Conejín', 'Pompón', 'Suave', 'Tomillo']
-    }
-
-    const aliasLista = aliasesPorEspecie[currentSpecies] || aliasesPorEspecie.gato
-
-    return {
-      name: `${nombreBase} ${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
-      alias: `${speciesData.emoji} ${aliasLista[Math.floor(Math.random() * aliasLista.length)]}`,
-      age: Math.floor(Math.random() * 15) + 2,
-      location: randomLocation.city,
-      flag: randomLocation.flag,
-      furColor: getRandomValue(furColorOptions).value,
-      furPattern: getRandomValue(furPatternOptions),
-      professional: randomProfessions,
-      skills: getRandomSkills(),
-      schedule: getRandomValue(schedules).value,
-      sleepHours: Math.floor(Math.random() * 11) + 12,
-      desiredSalary: `${speciesData.emoji} ${Math.floor(Math.random() * 3) + 1}.${Math.floor(Math.random() * 10)}K`,
-      compatibility: getRandomValue(compatibilityOptions).value,
-      background: randomBackground.value,
-      medals: randomMedals
-    }
-  }
-
-  // Aplica un set de datos al formulario
-  const applyRandomData = (data) => {    Object.entries(data).forEach(([field, value]) => updateField(field, value))
-  }
-
-  const notifySuccess = (msg) => {
-    if (typeof onNotify === 'function') {
-      onNotify(msg, 'success')
-    } else {
-      console.info(msg)
-    }
-  }
 
   // Cambio de especie: limpia los catálogos que ya no aplican
   const handleSpeciesChange = (nextSpecies) => {
@@ -208,53 +78,6 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
     }
   }
 
-  const generateRandomCV = () => {
-    if (rollingRef.current) return // guard síncrono: nunca dos rolls a la vez
-    rollingRef.current = true
-
-    setHasRolled(true) // a partir de aquí el botón deja de latir
-
-    // Accesibilidad: sin animación, aplicamos todo de una vez
-    if (prefiereMenosMovimiento()) {
-      applyRandomData(buildRandomData())
-      rollingRef.current = false
-      notifySuccess(`🎲 ¡Datos generados al azar! ¡Listo para ${speciesData.funText}!`)
-      return
-    }
-
-    setIsRolling(true)
-
-    let ticks = 0
-    const TOTAL_TICKS = 7   // ~630 ms de "rodado"
-    const TICK_MS = 90
-
-    rollTimerRef.current = setInterval(() => {
-      ticks += 1
-
-      // Durante el roll: solo campos "rápidos" para dar sensación de sorteo
-      const flicker = buildRandomData()
-      updateField('name', flicker.name)
-      updateField('alias', flicker.alias)
-      updateField('age', flicker.age)
-      updateField('location', flicker.location)
-      updateField('flag', flicker.flag)
-      updateField('sleepHours', flicker.sleepHours)
-      updateField('desiredSalary', flicker.desiredSalary)
-
-      if (ticks >= TOTAL_TICKS) {
-        if (rollTimerRef.current) {
-          clearInterval(rollTimerRef.current)
-          rollTimerRef.current = null
-        }
-
-        // Asentar el resultado definitivo (uno solo, coherente)
-        applyRandomData(buildRandomData())
-        setIsRolling(false)
-        rollingRef.current = false
-        notifySuccess(`🎲 ¡Dados tirados! Tu ${speciesData.label.toLowerCase()} ya tiene currículum.`)
-      }
-    }, TICK_MS)
-  }
 
   // Helper para formatear salario en USD
   const formatSalary = (value) => {
@@ -315,7 +138,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
 
   return (
     <div
-      className={`cv-form-root${isRolling ? ' is-rolling' : ''}`}
+      className="cv-form-root"
       style={{
         background: 'var(--gradient-cats-cafe)',
         padding: 'var(--spacing-xl)',
@@ -325,7 +148,10 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
     >
       <div className="form-header">
         <h2 style={{ margin: 0, fontSize: 'var(--font-size-xxl)', fontWeight: 700, fontFamily: 'var(--font-family-heading)' }}>📝 Información del CV</h2>
-        <p style={{ color: 'var(--text-soft)', margin: '0.5rem 0', fontSize: 'var(--font-size-base)' }}>Completa los datos o usa el generador aleatorio</p>
+        <p style={{ color: 'var(--text-soft)', margin: '0.5rem 0', fontSize: 'var(--font-size-base)' }}>Completa los datos para que tu credencial salga perfecta</p>
+        <p id="campos-obligatorios" className="form-required-hint">
+          Los campos con <span aria-hidden="true">*</span> son obligatorios
+        </p>
       </div>
 
       {/* ── Selector de especie (multi-mascota) ── */}
@@ -354,7 +180,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </p>
       </div>
 
-      <div className="form-grid">
+      <div className="form-grid" aria-describedby="campos-obligatorios">
         {/* Foto */}
         <div style={{ gridColumn: 'span 2' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
@@ -412,7 +238,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* Nombre */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Nombre</span>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Nombre <span className="req-mark" aria-hidden="true">*</span></span>
             <input
               type="text"
               className="input"
@@ -426,7 +252,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* Alias */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Alias/Apodo</span>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Alias/Apodo <span className="req-mark" aria-hidden="true">*</span></span>
             <input
               type="text"
               className="input"
@@ -440,7 +266,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* Edad */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Edad</span>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Edad <span className="req-mark" aria-hidden="true">*</span></span>
             <input
               type="number"
               className="input"
@@ -456,7 +282,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* Ubicación */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Ubicación</span>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Ubicación <span className="req-mark" aria-hidden="true">*</span></span>
             <input
               type="text"
               className="input"
@@ -470,7 +296,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* Bandera - Selector con búsqueda */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Bandera 🌎</span>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Bandera 🌎 <span className="req-mark" aria-hidden="true">*</span></span>
             <div style={{ position: 'relative' }}>
               <input
                 type="text"
@@ -543,7 +369,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* Color de pelaje - Selector con búsqueda y opción personalizada */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Color de Pelaje 🎨</span>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Color de Pelaje 🎨 <span className="req-mark" aria-hidden="true">*</span></span>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
               <div style={{ position: 'relative' }}>
                 <input
@@ -557,19 +383,29 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
                     if (match) updateField('furColor', match.value)
                   }}
                   placeholder="🔍 Buscar color... (ej: Marrón, Negro)"
-                  style={{ paddingRight: '40px' }}
+                  style={{ paddingRight: '46px' }}
+                  aria-required="true"
                 />
-                <div style={{ 
-                  position: 'absolute', 
-                  right: '8px', 
-                  top: '50%', 
-                  transform: 'translateY(-50%)',
-                  width: '24px',
-                  height: '24px',
-                  borderRadius: '50%',
-                  border: '2px solid var(--color-border-medium)',
-                  background: formData.furColor || 'transparent'
-                }} />
+
+                {/* Selector de tono exacto: el círculo ES el <input type="color"> */}
+                <label
+                  className="color-swatch"
+                  title="Elegir el tono exacto del pelaje"
+                  aria-label="Elegir el tono exacto del color de pelaje"
+                >
+                  <input
+                    type="color"
+                    className="color-swatch__input"
+                    value={esHexValido(formData.furColor) ? formData.furColor : '#8B4513'}
+                    onChange={(e) => {
+                      const hex = e.target.value.toUpperCase()
+                      updateField('furColor', hex)
+                      const match = furColorOptions.find(c => c.value.toUpperCase() === hex)
+                      setColorSearch(match ? match.label : `Personalizado ${hex}`)
+                    }}
+                    aria-label="Elegir el tono exacto del color de pelaje"
+                  />
+                </label>
               </div>
               {(colorSearch || showCustomColor) && (
                 <div style={{
@@ -687,7 +523,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* Salario deseado - Formato USD con ícono 🐱 */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Salario Deseado (USD) 💰</span>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Salario Deseado (USD) 💰 <span className="req-mark" aria-hidden="true">*</span></span>
             <input
               type="text"
               className="input"
@@ -705,7 +541,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* Horario - Opciones divertidas con emojis */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Horario de Trabajo ⏰</span>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Horario de Trabajo ⏰ <span className="req-mark" aria-hidden="true">*</span></span>
             <select
               className="select"
               value={formData.schedule}
@@ -835,17 +671,6 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         flexWrap: 'wrap',
         justifyContent: 'center'
       }}>
-        <button
-          type="button"
-          className={`btn random-btn${hasRolled ? ' has-interacted' : ''}${isRolling ? ' is-rolling' : ''}`}
-          onClick={generateRandomCV}
-          disabled={isRolling}
-          aria-busy={isRolling}
-          aria-label={isRolling ? 'Generando CV aleatorio…' : 'Generar CV aleatorio'}
-          style={{ minHeight: '48px' }}
-        >
-          <span>{isRolling ? '🎲 Tirando los dados…' : '🎲 Generar Aleatorio'}</span>
-        </button>
         <button
           className="btn btn-secondary"
           onClick={onShare}

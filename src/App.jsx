@@ -424,6 +424,44 @@ function AppearancePanel({ mode, theme, onChangeMode, onChangeTheme, onClose, pa
   )
 }
 
+// ============================================================
+// VALIDACIÓN DE CAMPOS OBLIGATORIOS DEL CV
+// Se usa antes de guardar, descargar o compartir.
+// ============================================================
+const CAMPOS_OBLIGATORIOS_CV = [
+  { key: 'name', label: 'Nombre' },
+  { key: 'alias', label: 'Alias/Apodo' },
+  { key: 'age', label: 'Edad' },
+  { key: 'location', label: 'Ubicación' },
+  { key: 'flag', label: 'Bandera/País' },
+  { key: 'furColor', label: 'Color de pelaje' },
+  { key: 'schedule', label: 'Horario de trabajo' },
+  { key: 'desiredSalary', label: 'Salario deseado' }
+]
+
+// Devuelve la lista legible de lo que falta (vacía = todo listo)
+function obtenerCamposFaltantes(formData) {
+  if (!formData) return ['Datos del CV']
+
+  const faltantes = CAMPOS_OBLIGATORIOS_CV
+    .filter(({ key }) => {
+      const valor = formData[key]
+      if (Array.isArray(valor)) return valor.length === 0
+      return valor === null || valor === undefined || String(valor).trim() === ''
+    })
+    .map(({ label }) => label)
+
+  if (!Array.isArray(formData.professional) || formData.professional.length === 0) {
+    faltantes.push('al menos 1 profesión')
+  }
+
+  if (!Array.isArray(formData.medals) || formData.medals.length === 0) {
+    faltantes.push('al menos 1 medalla')
+  }
+
+  return faltantes
+}
+
 function App() {
   const [formData, setFormData] = useState({
     name: '',
@@ -576,6 +614,18 @@ function App() {
     }, duration)
 
     toastTimersRef.current.set(id, timer)
+  }
+
+  // Valida los campos obligatorios y avisa por toast.
+  // Devuelve true si el CV está listo para guardar/descargar/compartir.
+  const validarCV = () => {
+    const faltantes = obtenerCamposFaltantes(formData)
+
+    if (faltantes.length === 0) return true
+
+    const lista = faltantes.join(' · ')
+    notify(`Para continuar completa: ${lista}`, 'warning', 6000)
+    return false
   }
 
   // Limpiar temporizadores al desmontar
@@ -800,6 +850,9 @@ function App() {
   const downloadFnRef = useRef(null)
   
   const handleDownload = async () => {
+    // Campos obligatorios: si falta algo, se detiene y se avisa
+    if (!validarCV()) return
+
     try {
       if (downloadFnRef.current) {
         await downloadFnRef.current()
@@ -813,6 +866,9 @@ function App() {
   }
 
   const handleShare = async () => {
+    // Campos obligatorios: si falta algo, se detiene y se avisa
+    if (!validarCV()) return
+
     try {
       setShowShareModal(true)
     } catch (err) {
@@ -931,6 +987,9 @@ function App() {
       notify('Debes iniciar sesión primero', 'warning')
       return
     }
+
+    // Campos obligatorios: si falta algo, se detiene y se avisa
+    if (!validarCV()) return
 
     // Mostrar estado de carga
     const saveBtn = document.querySelector('button[onclick*="handleSaveCV"]')
@@ -1682,6 +1741,7 @@ function App() {
                   setPreviewImage={setPreviewImage}
                   user={user}
                   onNotify={notify}
+                  onValidate={validarCV}
                 />
               </div>
             </div>

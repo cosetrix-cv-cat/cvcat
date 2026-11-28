@@ -1,4 +1,4 @@
-/* ==================== */
+﻿/* ==================== */
 /*   RESET & BASE       */
 /* ==================== */
 * {
@@ -567,75 +567,6 @@ a:focus-visible,
 .btn-outline:hover {
   background: var(--color-bg-accent);
 }
-
-/* Random button */
-.random-btn {
-  background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
-  border-color: #ff6b6b;
-  animation: heartbeat 1.5s ease-in-out infinite;
-  color: var(--on-accent);
-}
-
-.random-btn:hover {
-  animation: none;
-  transform: scale(1.05);
-}
-
-/* Al pulsar: pequeño "squash" lúdico y se detiene el latido */
-.random-btn:active {
-  animation: none;
-  transform: scale(0.96) rotate(-1deg);
-  transition-duration: 0.06s;
-}
-
-.random-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  animation: none;
-}
-
-.random-btn span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-xs);
-}
-
-/* Tras la primera interacción: se detiene el latido infinito */
-.random-btn.has-interacted {
-  animation: none;
-}
-
-/* Estado "tirando dados": giro corto + pulso de brillo */
-.random-btn.is-rolling {
-  animation: dice-roll 0.6s ease-in-out infinite;
-  cursor: progress;
-}
-
-@keyframes heartbeat {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.03); }
-}
-
-@keyframes dice-roll {
-  0%   { transform: rotate(0deg)   scale(1);    box-shadow: 0 4px 14px rgba(238, 90, 90, 0.35); }
-  25%  { transform: rotate(-7deg)  scale(1.04); box-shadow: 0 6px 20px rgba(238, 90, 90, 0.5); }
-  50%  { transform: rotate(0deg)   scale(1);    box-shadow: 0 4px 14px rgba(238, 90, 90, 0.35); }
-  75%  { transform: rotate(7deg)   scale(1.04); box-shadow: 0 6px 20px rgba(238, 90, 90, 0.5); }
-  100% { transform: rotate(0deg)   scale(1);    box-shadow: 0 4px 14px rgba(238, 90, 90, 0.35); }
-}
-
-/* Mientras se "tiran los dados": los campos parpadean suavemente */
-.cv-form-root.is-rolling .form-grid input,
-.cv-form-root.is-rolling .form-grid select {
-  animation: roll-flicker 0.18s ease-in-out infinite alternate;
-}
-
-@keyframes roll-flicker {
-  from { background-color: var(--color-bg-cream); }
-  to   { background-color: #fff7e6; }
-}
-
 /* ==================== */
 /*   INPUTS & FORMS     */
 /* ==================== */
@@ -1259,11 +1190,6 @@ input[type="color"]:focus-visible {
     font-size: var(--font-size-base);
   }
 
-  .random-btn {
-    padding: var(--spacing-md) var(--spacing-lg);
-    font-size: var(--font-size-base);
-  }
-
   .btn-primary {
     padding: var(--spacing-md) var(--spacing-lg);
     font-size: var(--font-size-base);
@@ -1872,7 +1798,6 @@ label span {
 @media (prefers-reduced-motion: reduce) {
   /* Anula animaciones continuas/decorativas */
   .employee-of-month,
-  .random-btn,
   .mecenas-block::before,
   [style*="gentle-bounce"],
   [style*="tin-wobble"] {
@@ -1892,8 +1817,6 @@ label span {
   /* Mantiene el feedback táctil sin movimiento */
   .btn:hover,
   .btn:active,
-  .random-btn:hover,
-  .random-btn:active,
   .toast {
     transform: none !important;
   }
@@ -2874,4 +2797,88 @@ label span {
 .sponsor-slot--sheet .sponsor-slot__badge {
   background: rgba(0, 0, 0, 0.06);
   color: var(--ps-muted, #5b6b88);
+}
+
+/* ============================================================
+   FORMULARIO · Campos obligatorios y selector de color
+   ============================================================ */
+.req-mark {
+  color: var(--danger);
+  font-weight: 800;
+}
+
+.form-required-hint {
+  margin: 4px 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+}
+
+.form-required-hint span {
+  color: var(--danger);
+  font-weight: 800;
+}
+
+/* El círculo de color ES el <input type="color"> (accesible por teclado) */
+.color-swatch {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid var(--border-strong);
+  background: var(--surface-0);
+  box-shadow: var(--shadow-sm);
+  display: inline-flex;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.color-swatch:hover {
+  border-color: var(--accent);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.color-swatch:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
+.color-swatch:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.color-swatch__input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.color-swatch__input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color-swatch__input::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.color-swatch__input::-moz-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .color-swatch,
+  .color-swatch:hover,
+  .color-swatch:active {
+    transform: translateY(-50%);
+  }
 }

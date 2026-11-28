@@ -47,7 +47,9 @@ function Portal({ children }) {
   return createPortal(children, document.body)
 }
 
-function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify }) {
+function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify, onValidate }) {
+  // ¿El CV tiene todo lo obligatorio? (la validación vive en App y avisa por toast)
+  const cvListo = () => (typeof onValidate === 'function' ? onValidate() : true)
   const cardRef = useRef(null)
   const pdfSheetRef = useRef(null)
   const [shareText, setShareText] = useState('')
@@ -424,10 +426,12 @@ creado por @Jacinto.Cards`
   }
 
   const handleDownload = async () => {
+    if (!cvListo()) return
     setShowDownloadSelector(true)
   }
 
   const handleDownloadExecute = async () => {
+    if (!cvListo()) return
     try {
       if (selectedFormat === 'PDF') {
         // ── PDF A4: usa la plantilla enmarcable dedicada (Capa C) ──
@@ -521,6 +525,8 @@ creado por @Jacinto.Cards`
       return
     }
 
+    if (!cvListo()) return
+
     setIsSharing(true)
 
     try {
@@ -586,6 +592,7 @@ creado por @Jacinto.Cards`
   }
 
   const handleShare = async () => {
+    if (!cvListo()) return
     setIsSharing(true)
 
     try {
@@ -789,16 +796,20 @@ creado por @Jacinto.Cards`
                   {formData.furPattern}
                 </span>
                 {formData.furColor && (
-                  <span style={{
-                    display: 'inline-block',
-                    width: '16px',
-                    height: '16px',
-                    borderRadius: '4px',
-                    background: formData.furColor,
-                    marginLeft: '8px',
-                    verticalAlign: 'middle',
-                    border: '1px solid rgba(0, 0, 0, 0.1)'
-                  }} />
+                  <span
+                    aria-hidden="true"
+                    title={`Tono de pelaje: ${getColorName(formData.furColor) || formData.furColor}`}
+                    style={{
+                      display: 'inline-block',
+                      width: '14px',
+                      height: '14px',
+                      borderRadius: '50%',
+                      background: formData.furColor,
+                      marginLeft: '8px',
+                      verticalAlign: 'middle',
+                      boxShadow: 'inset 0 0 0 1px rgba(0, 0, 0, 0.18)'
+                    }}
+                  />
                 )}
               </div>
             )}
@@ -1425,10 +1436,14 @@ creado por @Jacinto.Cards`
             {/* ── Cabecera: foto + banderín + nivel ── */}
             <header className="pdf-sheet__head">
               <div className="pdf-sheet__photo">
-                {formData.foto_url ? (
-                  <img src={formData.foto_url} alt="" />
+                {(formData.photoPreview || formData.foto_url) ? (
+                  <img
+                    src={formData.photoPreview || formData.foto_url}
+                    alt=""
+                    crossOrigin="anonymous"
+                  />
                 ) : (
-                  <span className="pdf-sheet__photo-fallback" aria-hidden="true">🐱</span>
+                  <span className="pdf-sheet__photo-fallback" aria-hidden="true">{speciesData.emoji}</span>
                 )}
               </div>
 
