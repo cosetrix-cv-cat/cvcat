@@ -435,6 +435,9 @@ const CAMPOS_OBLIGATORIOS_CV = [
   { key: 'location', label: 'Ubicación' },
   { key: 'flag', label: 'Bandera/País' },
   { key: 'furColor', label: 'Color de pelaje' },
+  { key: 'breed', label: 'Raza' },
+  { key: 'favoriteFood', label: 'Alimento preferido' },
+  { key: 'hunterLevel', label: 'Nivel de cazador' },
   { key: 'schedule', label: 'Horario de trabajo' },
   { key: 'desiredSalary', label: 'Salario deseado' }
 ]
@@ -459,6 +462,10 @@ function obtenerCamposFaltantes(formData) {
     faltantes.push('al menos 1 medalla')
   }
 
+  if (!Array.isArray(formData.gifts) || formData.gifts.length === 0) {
+    faltantes.push('al menos 1 regalo que trae a casa')
+  }
+
   return faltantes
 }
 
@@ -472,6 +479,10 @@ function App() {
     species: 'gato', // multi-mascota: 'gato' | 'perro' | 'ave' | 'otro'
     furColor: '',
     furPattern: 'Regular',
+    breed: '',          // Raza
+    favoriteFood: '',   // Alimento preferido
+    hunterLevel: '',    // Nivel de cazador
+    gifts: [],          // Regalos que trae a casa
     professional: [],
     skills: {},
     schedule: 'Mañana (7-14h)',
@@ -729,6 +740,10 @@ function App() {
             furColor: savedCV.color_pelaje || '',
             furPattern: savedCV.patron || 'Regular',
             species: savedCV.especie || 'gato', // CVs antiguos => gato
+            breed: savedCV.raza || '',
+            favoriteFood: savedCV.alimento_preferido || '',
+            hunterLevel: savedCV.nivel_cazador || '',
+            gifts: Array.isArray(savedCV.regalos) ? savedCV.regalos : [],
             professional: savedCV.profesiones || [],
             skills: savedCV.habilidades || {},
             schedule: savedCV.horas_sueño ? 'flexible' : 'Mañana (7-14h)',
@@ -1094,6 +1109,10 @@ function App() {
       furColor: saved.color_pelaje || testUserData.color_pelaje,
       furPattern: saved.patron || testUserData.patron,
       species: saved.especie || testUserData.especie || 'gato',
+      breed: saved.raza || testUserData.raza || '',
+      favoriteFood: saved.alimento_preferido || testUserData.alimento_preferido || '',
+      hunterLevel: saved.nivel_cazador || testUserData.nivel_cazador || '',
+      gifts: Array.isArray(saved.regalos) ? saved.regalos : (Array.isArray(testUserData.regalos) ? testUserData.regalos : []),
       professional: saved.profesiones || testUserData.profesiones,
       skills: saved.habilidades || testUserData.habilidades,
       schedule: saved.horas_sueño ? 'flexible' : 'Mañana (7-14h)',

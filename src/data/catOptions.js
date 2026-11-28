@@ -350,6 +350,11 @@ export const schedules = [
   { value: 'noche', label: '🌙 Nocturno (21-4h) - Vigilancia', emoji: '🌙' },
   { value: 'madrugada', label: '🦉 Madrugador extremo (4-7h)', emoji: '🦉' },
   { value: 'flexible', label: '🕐 Libre/Gatuno (Cuando quiero)', emoji: '🕐' },
+  { value: 'siesta-multiple', label: '💤 Siesta múltiple (3 al día)', emoji: '💤' },
+  { value: 'guardia-24-7', label: '🏠 Guardia 24/7 (sin descanso)', emoji: '🏠' },
+  { value: 'rotativo', label: '🎡 Turno rotativo (hoy sí, mañana no)', emoji: '🎡' },
+  { value: 'a-demanda', label: '🛎️ A demanda del humano', emoji: '🛎️' },
+  { value: 'siesta-estrategica', label: '🌙 Siesta estratégica nocturna', emoji: '🌙' },
 ]
 
 // Compatibilidad con otros gatos
@@ -359,14 +364,25 @@ export const compatibilityOptions = [
   { value: 'neutral', label: 'Neutral', emoji: '⚖️' },
   { value: 'poco-compatible', label: 'Poco compatible', emoji: '💔' },
   { value: 'no-compatible', label: 'No compatible', emoji: '⛔' },
+  { value: 'sociable-extremo', label: 'Sociable extremo', emoji: '🤗' },
+  { value: 'solo-humanos', label: 'Solo con humanos', emoji: '🧍' },
+  { value: 'con-perros', label: 'Me llevo bien con perros', emoji: '🐶' },
+  { value: 'con-gatos', label: 'Me llevo bien con gatos', emoji: '🐱' },
+  { value: 'indiferente', label: 'Indiferente total', emoji: '😐' },
+  { value: 'drama', label: 'Drama garantizado', emoji: '🎭' },
+  { value: 'lobo-solitario', label: 'Lobo solitario', emoji: '🌲' },
 ]
 
 // Fondos temáticos
 export const backgrounds = [
-  { value: 'pastel-blue', label: 'Azul Pastel', color: '#e6f7ff' },
-  { value: 'warm', label: 'Cálido', color: '#fff8e6' },
-  { value: 'meadow', label: 'Pradera', color: '#e8f5e9' },
-  { value: 'sunset', label: 'Atardecer', color: '#f3e5f5' },
+  { value: 'pastel-blue', label: 'Siesta Bajo la Nube', color: '#e6f7ff' },
+  { value: 'warm', label: 'Galleta Recién Horneada', color: '#fff8e6' },
+  { value: 'meadow', label: 'Jardín de Aromas', color: '#e8f5e9' },
+  { value: 'sunset', label: 'Atardecer de Croquetas', color: '#f3e5f5' },
+  { value: 'mint', label: 'Menta de Bigotes', color: '#e0f7f1' },
+  { value: 'peach', label: 'Durazno Mimoso', color: '#ffe9dc' },
+  { value: 'lavender', label: 'Siesta Lavanda', color: '#eee6fb' },
+  { value: 'butter', label: 'Mantequilla de Lujo', color: '#fff6d6' },
 ]
 
 // Medallas
@@ -623,3 +639,97 @@ export const getSpeciesEmoji = (value) => getSpeciesData(value).emoji
 
 // Obtiene la etiqueta de credencial por especie
 export const getCredentialLabel = (value) => getSpeciesData(value).credentialLabel
+
+// ============================================================
+// AMPLIACIÓN · opciones divertidas y campos nuevos
+// ============================================================
+
+// ── Salario: sugerencias divertidas (el emoji lo pone la especie) ──
+export const salaryPresets = [
+  { value: '🐾 $1.2K', label: 'Aprendiz: $1.2K' },
+  { value: '🐾 $1.8K', label: 'Junior: $1.8K' },
+  { value: '🐾 $2.5K', label: 'Semi-senior: $2.5K' },
+  { value: '🐾 $3.2K', label: 'Senior: $3.2K' },
+  { value: '🐾 $4.5K', label: 'Jefe de siestas: $4.5K' },
+  { value: '🐾 $6.0K', label: 'CEO de la casa: $6.0K' },
+  { value: '🐾 $9.9K', label: 'Dueño del sofá: $9.9K' },
+  { value: '🐾 2 latitas', label: 'Pago en especie: 2 latitas' }
+]
+
+// ── Horarios extra (se suman a los 5 existentes) ──
+export const scheduleExtras = [
+  { value: 'siesta-multiple', label: '💤 Siesta múltiple (3 al día)' },
+  { value: 'guardia-24-7', label: '🏠 Guardia 24/7 (sin descanso)' },
+  { value: 'rotativo', label: '🎡 Turno rotativo (hoy sí, mañana no)' },
+  { value: 'a-demanda', label: '🛎️ A demanda del humano' },
+  { value: 'siesta-estrategica', label: '🌙 Siesta estratégica nocturna' }
+]
+
+// ── Compatibilidad extra con otros animales ──
+export const compatibilityExtras = [
+  { value: 'Sociable extremo', label: 'Sociable extremo', emoji: '🤗' },
+  { value: 'Solo con humanos', label: 'Solo con humanos', emoji: '🧍' },
+  { value: 'Me llevo bien con perros', label: 'Me llevo bien con perros', emoji: '🐶' },
+  { value: 'Me llevo bien con gatos', label: 'Me llevo bien con gatos', emoji: '🐱' },
+  { value: 'Indiferente total', label: 'Indiferente total', emoji: '😐' },
+  { value: 'Drama garantizado', label: 'Drama garantizado', emoji: '🎭' },
+  { value: 'Lobo solitario', label: 'Lobo solitario', emoji: '🌲' }
+]
+
+// ── Fondos nuevos con nombres divertidos ──
+export const backgroundExtras = [
+  { value: 'mint', label: 'Menta de Bigotes', color: '#e0f7f1' },
+  { value: 'peach', label: 'Durazno Mimoso', color: '#ffe9dc' },
+  { value: 'lavender', label: 'Siesta Lavanda', color: '#eee6fb' },
+  { value: 'butter', label: 'Mantequilla de Lujo', color: '#fff6d6' }
+]
+
+// ── Raza por especie (el usuario también puede escribir la suya) ──
+export const breedOptions = {
+  gato: [
+    'Común Europeo', 'Siamés', 'Persa', 'Maine Coon', 'Bengal', 'Scottish Fold',
+    'Ragdoll', 'Azul Ruso', 'Sphynx', 'Naranja de barrio', 'Gato de azotea', 'Tricolor legendario'
+  ],
+  perro: [
+    'Mestizo', 'Labrador', 'Golden Retriever', 'Caniche', 'Bulldog Francés', 'Beagle',
+    'Pastor Alemán', 'Border Collie', 'Salchicha', 'Chihuahua', 'Setter Irlandés', 'Perro de la calle con estilo'
+  ],
+  ave: [
+    'Loro Amazónico', 'Cotorra Argentina', 'Periquito Australiano', 'Ninfa', 'Agapornis',
+    'Guacamayo', 'Canario', 'Loro gris africano', 'Loro charlatán', 'Ave de patio con carácter'
+  ],
+  otro: [
+    'Conejo Enano', 'Conejo Belier', 'Cobaya', 'Hámster Sirio', 'Hurón',
+    'Chinchilla', 'Erizo', 'Conejo de Angora', 'Cobaya de pelo largo', 'Conejo doméstico'
+  ]
+}
+
+// ── Alimento preferido ──
+export const favoriteFoodOptions = [
+  'Croquetas de gourmet', 'Latita de atún', 'Pollo hervido', 'Zanahoria crocante',
+  'Semillas de girasol', 'Yogur natural', 'Sobras de la mesa', 'Hierba fresca',
+  'Galletitas mágicas', 'Heno tostado', 'Nuggets de pollo', 'Salchicha escondida'
+]
+
+// ── Nivel de cazador ──
+export const hunterLevelOptions = [
+  { value: 'sedentario', label: '🛋️ Sedentario profesional', stars: 1 },
+  { value: 'aprendiz', label: '🐾 Aprendiz de caza', stars: 2 },
+  { value: 'experto', label: '🎯 Experto de emboscada', stars: 3 },
+  { value: 'maestro', label: '🏆 Maestro del acecho', stars: 4 },
+  { value: 'legendario', label: '👑 Legendario: no vista, no oído', stars: 5 }
+]
+
+// ── Regalos que trae a casa ──
+export const giftOptions = [
+  { value: 'pajaros', label: 'Pájaros', emoji: '🐦' },
+  { value: 'ratones', label: 'Ratones', emoji: '🐭' },
+  { value: 'lagartijos', label: 'Lagartijos', emoji: '🦎' },
+  { value: 'polillas', label: 'Polillas', emoji: '🦋' },
+  { value: 'medias', label: 'Medias', emoji: '🧦' },
+  { value: 'juguetes', label: 'Juguetes robados', emoji: '🧸' },
+  { value: 'hojas', label: 'Hojas secas', emoji: '🍂' },
+  { value: 'piedras', label: 'Piedras', emoji: '🪨' },
+  { value: 'palos', label: 'Palos', emoji: '🪵' },
+  { value: 'tela', label: 'Tela del sofá', emoji: '🧶' }
+]

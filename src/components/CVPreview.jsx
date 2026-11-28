@@ -2,8 +2,8 @@ import React, { useState, useRef, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
-import { professionCombos, schedules, getSpeciesData } from '../data/catOptions.js'
-import { crearPublicacion, uploadCatPhoto } from '../lib/supabaseClient.js'
+import { professionCombos, schedules, getSpeciesData, hunterLevelOptions } from '../data/catOptions.js'
+import { crearPublicacion, uploadCatPhoto, isTestUserId } from '../lib/supabaseClient.js'
 import { getSponsor, SPONSOR_SLOTS } from '../data/sponsors.js'
 
 // ------------------------------------------------------------
@@ -190,7 +190,8 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const credentialLabel = speciesData.credentialLabel
 
   // Tono pastel de la lámina A4, tomado del fondo elegido para el CV
-  const pdfTone = ['pastel-blue', 'warm', 'meadow', 'sunset'].includes(formData.background)
+  const TONOS_VALIDOS = ['pastel-blue', 'warm', 'meadow', 'sunset', 'mint', 'peach', 'lavender', 'butter']
+  const pdfTone = TONOS_VALIDOS.includes(formData.background)
     ? formData.background
     : 'pastel-blue'
 
@@ -525,53 +526,52 @@ creado por @Jacinto.Cards`
       return
     }
 
+    // Modo prueba: se comprueba ANTES de capturar y subir nada
+    if (isTestUserId(user.id)) {
+      notifySafe('🧪 Modo PRUEBA: publicar en el Muro Social requiere una cuenta real.', 'info')
+      return
+    }
+
     if (!cvListo()) return
 
     setIsSharing(true)
 
     try {
-      const image = await captureCard()
+      // Se publica la credencial ilustrada (lámina A4), no la tira vertical
+      const image = await capturePdfSheet()
 
       // Subir imagen a Supabase Storage
       let fotoUrl = ''
       try {
         const blob = await (await fetch(image)).blob()
-        const file = new File([blob], `cv_share_${formData.name || 'gatito'}_${Date.now()}.png`, { type: 'image/png' })
+        const file = new File([blob], `cv_credencial_${formData.name || 'mascota'}_${Date.now()}.png`, { type: 'image/png' })
         const result = await uploadCatPhoto(file, user.id)
         if (result.url) {
           fotoUrl = result.url
         } else if (result.error) {
-          notifySafe(`⚠️ No se pudo subir la imagen del CV: ${result.error}. Se publicará sin foto.`, 'warning')
+          notifySafe(`⚠️ No se pudo subir la credencial: ${result.error}. Se publicará sin imagen.`, 'warning')
         }
       } catch (err) {
-        console.warn('No se pudo subir la imagen, publicando sin foto:', err)
-        notifySafe('⚠️ Error al subir imagen del CV. Se publicará sin foto.', 'warning')
+        console.warn('No se pudo subir la credencial, publicando sin imagen:', err)
+        notifySafe('⚠️ No se pudo subir la credencial. Se publicará sin imagen.', 'warning')
       }
 
-      // Crear texto de la publicación (usa datos actuales de formData)
-      const texto = `¡Acabo de crear mi CV gatuno con MiauCV! 🐱
-
-${formData.name} - ${formData.alias}
-Edad: ${formData.age} años
-📍 ${formData.location} ${formData.flag}
-🐾 ${formData.furPattern} ${formData.furColor ? getColorName(formData.furColor) : ''}
-
-Profesiones:
-${Array.isArray(formData.professional) ? formData.professional?.map(p => `  • ${p.icon} ${getLevelEmoji(p.level)} ${p.name}`).join('\n') : ''}
-
-Skills:
-${Array.isArray(formData.skills) ? formData.skills?.map(s => `  • ${s.icon} ${s.name} (${s.level}/4)`).join('\n') : ''}
-
-Horas de sueño: ${formData.sleepHours}h
-Compatibilidad: ${formData.compatibility}
-
-creado por @Jacinto.Cards`
+      // Texto breve y cálido
+      const nivel = catLevel?.level || 'Gatito Novato'
+      const profesion = formData.professional?.[0]?.name
+      const texto = [
+        `¡${formData.name || 'Mi mascota'} ya tiene su ${credentialLabel.toLowerCase()} en MiauCV! ${speciesData.emoji}`,
+        profesion ? `Hoy trabaja de ${profesion}.` : '',
+        `Nivel: ${nivel}.`,
+        '',
+        'creado por @Jacinto.Cards'
+      ].filter(Boolean).join('\n')
 
       // Crear publicación en el Muro Social
       const result = await crearPublicacion(user.id, {
         foto_url: fotoUrl,
         texto: texto,
-        etiqueta_profesion: formData.professional?.[0]?.name || ''
+        etiqueta_profesion: profesion || ''
       })
 
       if (result.error) {
@@ -580,7 +580,7 @@ creado por @Jacinto.Cards`
       }
 
       // Éxito
-      notifySafe('✅ ¡CV compartido en el Muro Social!', 'success')
+      notifySafe('✅ ¡Credencial compartida en el Muro Social!', 'success')
       setShowShareModal(false)
       
     } catch (error) {
@@ -810,6 +810,40 @@ creado por @Jacinto.Cards`
                       boxShadow: 'inset 0 0 0 1px rgba(0, 0, 0, 0.18)'
                     }}
                   />
+                )}
+              </div>
+            )}
+
+            {/* Raza · Alimento · Cazador · Regalos (Capa B) */}
+            {(formData.breed || formData.favoriteFood || formData.hunterLevel || (formData.gifts && formData.gifts.length > 0)) && (
+              <div className="cv-card__extras">
+                {formData.breed && (
+                  <div className="cv-card__extra">
+                    <span className="cv-card__extra-label">🧬 Raza</span>
+                    <span className="cv-card__extra-value">{formData.breed}</span>
+                  </div>
+                )}
+                {formData.favoriteFood && (
+                  <div className="cv-card__extra">
+                    <span className="cv-card__extra-label">🍽️ Alimento favorito</span>
+                    <span className="cv-card__extra-value">{formData.favoriteFood}</span>
+                  </div>
+                )}
+                {formData.hunterLevel && (
+                  <div className="cv-card__extra">
+                    <span className="cv-card__extra-label">🎯 Nivel de cazador</span>
+                    <span className="cv-card__extra-value">
+                      {(hunterLevelOptions.find(n => n.value === formData.hunterLevel)?.label) || formData.hunterLevel}
+                    </span>
+                  </div>
+                )}
+                {Array.isArray(formData.gifts) && formData.gifts.length > 0 && (
+                  <div className="cv-card__extra cv-card__extra--wide">
+                    <span className="cv-card__extra-label">🎁 Regalos que trae a casa</span>
+                    <span className="cv-card__extra-value">
+                      {formData.gifts.map(g => `${g.emoji || '🎁'} ${g.label}`).join(' · ')}
+                    </span>
+                  </div>
                 )}
               </div>
             )}
@@ -1516,7 +1550,50 @@ creado por @Jacinto.Cards`
               ))}
             </section>
 
-            {/* Declaración de certificación */}
+            {/* ── Sabores: raza, alimento, cazador y regalos ── */}
+            {(formData.breed || formData.favoriteFood || formData.hunterLevel || (formData.gifts && formData.gifts.length > 0)) && (
+              <section className="pdf-sheet__extras">
+                {formData.breed && (
+                  <div className="pdf-sheet__capsule pdf-sheet__capsule--slim">
+                    <span className="pdf-sheet__capsule-icon" aria-hidden="true">🧬</span>
+                    <span className="pdf-sheet__capsule-text">
+                      <small>Raza</small>
+                      <strong>{formData.breed}</strong>
+                    </span>
+                  </div>
+                )}
+                {formData.favoriteFood && (
+                  <div className="pdf-sheet__capsule pdf-sheet__capsule--slim">
+                    <span className="pdf-sheet__capsule-icon" aria-hidden="true">🍽️</span>
+                    <span className="pdf-sheet__capsule-text">
+                      <small>Alimento</small>
+                      <strong>{formData.favoriteFood}</strong>
+                    </span>
+                  </div>
+                )}
+                {formData.hunterLevel && (
+                  <div className="pdf-sheet__capsule pdf-sheet__capsule--slim">
+                    <span className="pdf-sheet__capsule-icon" aria-hidden="true">🎯</span>
+                    <span className="pdf-sheet__capsule-text">
+                      <small>Cazador</small>
+                      <strong>
+                        {(hunterLevelOptions.find(n => n.value === formData.hunterLevel)?.label?.replace(/^\S+\s/, '')) || formData.hunterLevel}
+                      </strong>
+                    </span>
+                  </div>
+                )}
+                {Array.isArray(formData.gifts) && formData.gifts.length > 0 && (
+                  <div className="pdf-sheet__capsule pdf-sheet__capsule--slim">
+                    <span className="pdf-sheet__capsule-icon" aria-hidden="true">🎁</span>
+                    <span className="pdf-sheet__capsule-text">
+                      <small>Regalos</small>
+                      <strong>{formData.gifts.map(g => `${g.emoji || '🎁'} ${g.label}`).join(' · ')}</strong>
+                    </span>
+                  </div>
+                )}
+              </section>
+            )}
+
             <p className="pdf-sheet__statement">
               Se certifica que <strong>{formData.name || 'este gatito'}</strong> acredita{' '}
               {Array.isArray(formData.professional) ? formData.professional.length : 0} especialidades felinas

@@ -1,4 +1,4 @@
-﻿/* ==================== */
+/* ==================== */
 /*   RESET & BASE       */
 /* ==================== */
 * {
@@ -2881,4 +2881,324 @@ label span {
   .color-swatch:active {
     transform: translateY(-50%);
   }
+}
+
+/* ============================================================
+   FONDOS NUEVOS · Tarjeta web (.cv-card)
+   Degradados sólidos: sin color-mix() ni backdrop-filter
+   ============================================================ */
+.cv-card.bg-mint {
+  background: linear-gradient(135deg, #e9f9f3 0%, #d8f3e9 100%);
+}
+
+.cv-card.bg-peach {
+  background: linear-gradient(135deg, #fff4ec 0%, #ffe7da 100%);
+}
+
+.cv-card.bg-lavender {
+  background: linear-gradient(135deg, #f4efff 0%, #e9e0fb 100%);
+}
+
+.cv-card.bg-butter {
+  background: linear-gradient(135deg, #fffbeb 0%, #fff3cc 100%);
+}
+
+/* ============================================================
+   FONDOS NUEVOS · Lámina A4 (.pdf-sheet)
+   ============================================================ */
+.pdf-sheet--mint {
+  --ps-page-1: #e9f9f3;
+  --ps-page-2: #d8f3e9;
+  --ps-page-3: #eefaf6;
+  --ps-frame: #a8ded0;
+  --ps-frame-2: #d4f0e8;
+  --ps-accent: #2f8f7a;
+  --ps-accent-2: #4fb39b;
+  --ps-ink: #1c3b34;
+  --ps-muted: #4f7a70;
+  --ps-card-border: #cdece2;
+  --ps-ribbon-1: #4fb39b;
+  --ps-ribbon-2: #74cbaf;
+}
+
+.pdf-sheet--peach {
+  --ps-page-1: #fff4ec;
+  --ps-page-2: #ffe7da;
+  --ps-page-3: #fff6ef;
+  --ps-frame: #f0c4a8;
+  --ps-frame-2: #f9e0d0;
+  --ps-accent: #c06a3f;
+  --ps-accent-2: #e08a5c;
+  --ps-ink: #43301f;
+  --ps-muted: #8a6a52;
+  --ps-card-border: #f6dccb;
+  --ps-ribbon-1: #e08a5c;
+  --ps-ribbon-2: #eda87f;
+}
+
+.pdf-sheet--lavender {
+  --ps-page-1: #f4efff;
+  --ps-page-2: #e9e0fb;
+  --ps-page-3: #f7f2ff;
+  --ps-frame: #c4b0e8;
+  --ps-frame-2: #ddd0f5;
+  --ps-accent: #6a4fa8;
+  --ps-accent-2: #8a6fc4;
+  --ps-ink: #2f2347;
+  --ps-muted: #6a5c85;
+  --ps-card-border: #ddd0f5;
+  --ps-ribbon-1: #8a6fc4;
+  --ps-ribbon-2: #a58ad6;
+}
+
+.pdf-sheet--butter {
+  --ps-page-1: #fffbeb;
+  --ps-page-2: #fff3cc;
+  --ps-page-3: #fffdf2;
+  --ps-frame: #ecd9a0;
+  --ps-frame-2: #f8ecc4;
+  --ps-accent: #a8821c;
+  --ps-accent-2: #d4a92f;
+  --ps-ink: #3d3216;
+  --ps-muted: #7a6a3a;
+  --ps-card-border: #f2e4b8;
+  --ps-ribbon-1: #d4a92f;
+  --ps-ribbon-2: #e3bf5c;
+}
+
+/* ============================================================
+   AUTOCOMPLETADO DE UBICACIÓN
+   ============================================================ */
+.location-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 20;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface-0);
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+.location-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-1);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+}
+
+.location-suggestion:hover,
+.location-suggestion:focus-visible {
+  background: var(--surface-3);
+}
+
+.location-suggestion__flag {
+  flex: 0 0 auto;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.location-suggestion__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.location-suggestion__text strong {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.location-suggestion__text small {
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.location-flag-badge {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.3rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.location-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Bandera visible junto al país */
+.flag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.flag-chip__emoji {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+/* ============================================================
+   DESPLEGABLE DE COLORES (scroll completo)
+   ============================================================ */
+.color-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  z-index: 20;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface-0);
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+.color-dropdown button {
+  border-radius: var(--radius-sm) !important;
+}
+
+/* Botón de texto tipo enlace */
+.link-btn {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  color: var(--accent-hover);
+}
+
+/* Grupo de píldoras (regalos) */
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+/* ============================================================
+   CAPA B · extras en la tarjeta del CV
+   Paleta fija: no usa tokens de tema
+   ============================================================ */
+.cv-card__extras {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: var(--spacing-md);
+}
+
+.cv-card__extra {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.cv-card__extra--wide {
+  grid-column: span 2;
+}
+
+.cv-card__extra-label {
+  font-family: var(--font-family-heading);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #6b6b6b;
+}
+
+.cv-card__extra-value {
+  font-family: var(--font-family-base);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  line-height: 1.25;
+}
+
+/* ============================================================
+   CAPA C · extras en la lámina A4
+   ============================================================ */
+.pdf-sheet__extras {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.pdf-sheet__capsule--slim {
+  padding: 7px 10px;
+  border-radius: 13px;
+}
+
+.pdf-sheet__capsule--slim .pdf-sheet__capsule-text strong {
+  font-size: 10.5px;
+}
+
+.pdf-sheet__capsule--slim .pdf-sheet__capsule-icon {
+  font-size: 14px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__extras {
+  gap: 6px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__capsule--slim {
+  padding: 5px 8px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__capsule--slim .pdf-sheet__capsule-text strong {
+  font-size: 9.5px;
 }

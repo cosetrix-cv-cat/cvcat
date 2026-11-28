@@ -1,6 +1,5 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect, useRef } from 'react'
 import {
-  locationOptions,
   flagOptions,
   furPatternOptions,
   skills,
@@ -10,8 +9,38 @@ import {
   levels,
   furColorOptions,
   species,
-  getSpeciesData
+  getSpeciesData,
+  salaryPresets,
+  breedOptions,
+  favoriteFoodOptions,
+  hunterLevelOptions,
+  giftOptions
 } from '../data/catOptions.js'
+
+const CUSTOM_COLORS_KEY = 'miaucv_custom_colors'
+
+// Convierte un código ISO-3166 alfa-2 (AR) en su bandera emoji (🇦🇷)
+const flagFromCountryCode = (iso2) => {
+  if (typeof iso2 !== 'string' || iso2.length !== 2) return ''
+  try {
+    return iso2.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
+  } catch {
+    return ''
+  }
+}
+
+// Lee los colores personalizados guardados en este dispositivo
+const leerColoresGuardados = () => {
+  try {
+    const raw = localStorage.getItem(CUSTOM_COLORS_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed)
+      ? parsed.filter(c => c && typeof c.value === 'string' && typeof c.label === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
 
 function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onSave, onNotify, photoUploadError, setPhotoUploadError }) {
   // Estados locales para selectores con búsqueda
@@ -20,6 +49,18 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   const [showCustomColor, setShowCustomColor] = useState(false)
   const [customColorValue, setCustomColorValue] = useState('')
   const [customColorLabel, setCustomColorLabel] = useState('')
+
+  // Colores personalizados persistidos en este dispositivo
+  const [customColors, setCustomColors] = useState(leerColoresGuardados)
+
+  // Autocompletado de ubicación (Photon · gratis, sin clave)
+  const [locationSuggestions, setLocationSuggestions] = useState([])
+  const [locationLoading, setLocationLoading] = useState(false)
+  const [showLocationList, setShowLocationList] = useState(false)
+  const locationAbortRef = useRef(null)
+
+  // Regalo personalizado
+  const [customGift, setCustomGift] = useState('')
 
   // ¿El valor actual es un hex utilizable por <input type="color">?
   const esHexValido = (value) =>
@@ -34,17 +75,30 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   const speciesCombos = speciesData.combos
 
 
-  // Colores de pelaje filtrados y ordenados
+  // Colores de pelaje: catálogo base + personalizados, ordenados y filtrados
+  const allColors = useMemo(() => {
+    const base = [...furColorOptions, ...customColors]
+    const unicos = []
+    const vistos = new Set()
+    for (const c of base) {
+      const key = (c.value || '').toUpperCase()
+      if (!key || vistos.has(key)) continue
+      vistos.add(key)
+      unicos.push(c)
+    }
+    return unicos.sort((a, b) => a.label.localeCompare(b.label))
+  }, [customColors])
+
   const filteredColors = useMemo(() => {
-    let colors = [...furColorOptions].sort((a, b) => a.label.localeCompare(b.label))
+    let colors = allColors
     if (colorSearch) {
-      colors = colors.filter(c => 
+      colors = colors.filter(c =>
         c.label.toLowerCase().includes(colorSearch.toLowerCase()) ||
         c.value.toLowerCase().includes(colorSearch.toLowerCase())
       )
     }
     return colors
-  }, [colorSearch])
+  }, [colorSearch, allColors])
 
   // Banderas filtradas
   const filteredFlags = useMemo(() => {
@@ -58,6 +112,98 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
     }
     return flags
   }, [flagSearch])
+
+  // ── Autocompletado de ubicación (Photon · gratis, sin API key) ──
+  // Debounce 400 ms + AbortController. Fallback silencioso a escritura libre.
+  useEffect(() => {
+    const consulta = (formData.location || '').trim()
+
+    if (!showLocationList || consulta.length < 3) {
+      setLocationSuggestions([])
+      setLocationLoading(false)
+      return
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        if (locationAbortRef.current) locationAbortRef.current.abort()
+        const controller = new AbortController()
+        locationAbortRef.current = controller
+        setLocationLoading(true)
+
+        const res = await fetch(
+          `https://photon.komoot.io/api/?q=${encodeURIComponent(consulta)}&limit=5&lang=es`,
+          { signal: controller.signal }
+        )
+        if (!res.ok) throw new Error('Respuesta no válida')
+
+        const data = await res.json()
+        const items = (data.features || [])
+          .map((f) => {
+            const p = f.properties || {}
+            const ciudad = p.city || p.name || p.county || p.district || ''
+            const region = p.state || ''
+            const pais = p.country || ''
+            const partes = [ciudad, region && region !== ciudad ? region : '', pais].filter(Boolean)
+            return {
+              id: `${p.osm_type || 'n'}-${p.osm_id || Math.random()}`,
+              label: partes.join(', '),
+              city: ciudad,
+              country: pais,
+              countryCode: (p.countrycode || '').toUpperCase(),
+              flag: flagFromCountryCode(p.countrycode || '')
+            }
+          })
+          .filter(item => item.label)
+
+        setLocationSuggestions(items)
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          // Sin conexión o límite alcanzado: seguimos con escritura libre
+          setLocationSuggestions([])
+        }
+      } finally {
+        setLocationLoading(false)
+      }
+    }, 400)
+
+    return () => clearTimeout(timer)
+  }, [formData.location, showLocationList])
+
+  // Al desmontar, cancelar cualquier petición pendiente
+  useEffect(() => () => {
+    if (locationAbortRef.current) locationAbortRef.current.abort()
+  }, [])
+
+  const elegirUbicacion = (item) => {
+    updateField('location', item.city || item.label)
+    if (item.flag) updateField('flag', item.flag)
+    if (item.country) setFlagSearch(item.country)
+    setLocationSuggestions([])
+    setShowLocationList(false)
+  }
+
+  // ¿Horario / compatibilidad actuales son un valor libre?
+  const horarioPersonalizado = !schedules.some(s => s.value === formData.schedule)
+  const compatibilidadPersonalizada = !compatibilityOptions.some(c => c.value === formData.compatibility)
+
+  // Regalos: toggle + agregar uno personalizado
+  const toggleRegalo = (gift) => {
+    const actuales = Array.isArray(formData.gifts) ? formData.gifts : []
+    const existe = actuales.some(g => g.value === gift.value)
+    updateField('gifts', existe ? actuales.filter(g => g.value !== gift.value) : [...actuales, gift])
+  }
+
+  const agregarRegaloLibre = () => {
+    const texto = customGift.trim()
+    if (!texto) return
+    const actuales = Array.isArray(formData.gifts) ? formData.gifts : []
+    const value = `libre-${texto.toLowerCase().replace(/\s+/g, '-')}`
+    if (!actuales.some(g => g.value === value)) {
+      updateField('gifts', [...actuales, { value, label: texto, emoji: '🎁' }])
+    }
+    setCustomGift('')
+  }
 
 
   // Cambio de especie: limpia los catálogos que ya no aplican
@@ -82,54 +228,58 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   // Helper para formatear salario en USD
   const formatSalary = (value) => {
     if (!value) return ''
-    // Si ya tiene formato 🐱 X.K, devolverlo
-    if (value.includes('🐱')) return value
-    // Si es solo número, formatear
+    // Si ya tiene formato con emoji, devolverlo
+    if (value.includes(speciesData.emoji)) return value
+    // Si es solo número, formatear con el emoji de la especie
     const num = parseFloat(value.replace(/[^0-9.]/g, ''))
     if (!isNaN(num)) {
-      return `🐱 $${num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}K`
+      return `${speciesData.emoji} $${num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}K`
     }
     return value
   }
 
   const handleSalaryChange = (e) => {
     const value = e.target.value
-    // Permitir escribir libremente pero mantener el ícono 🐱
-    if (value.startsWith('🐱')) {
-      updateField('desiredSalary', value)
-    } else if (value === '') {
-      updateField('desiredSalary', '')
-    } else {
-      // Formatear en vivo preservando 🐱
-      const num = value.replace(/[^0-9.]/g, '')
-      if (num) {
-        updateField('desiredSalary', `🐱 $${num}K`)
-      } else {
-        updateField('desiredSalary', '🐱 ')
-      }
-    }
+    // Escritura libre: se conserva tal cual mientras el usuario escribe
+    updateField('desiredSalary', value)
   }
 
   const handleBlurSalary = () => {
-    // Formatear al perder foco
+    // Al perder foco: si solo escribió un número, lo formateamos con el emoji de la especie
     const value = formData.desiredSalary
-    if (value && !value.includes('$')) {
-      const num = parseFloat(value.replace(/[^0-9.]/g, ''))
-      if (!isNaN(num)) {
-        updateField('desiredSalary', `🐱 $${num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}K`)
-      }
+    if (!value) return
+    if (value.includes('$') || /[a-zA-Z]/.test(value)) return
+    const num = parseFloat(value.replace(/[^0-9.]/g, ''))
+    if (!isNaN(num)) {
+      updateField('desiredSalary', `${speciesData.emoji} $${num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}K`)
     }
+  }
+
+  // Sugerencia de salario: aplica el monto con el emoji de la especie elegida
+  const aplicarSalarioSugerido = (presetValue) => {
+    updateField('desiredSalary', presetValue.replace('🐾', speciesData.emoji))
   }
 
   const addCustomColor = () => {
     if (customColorValue && customColorLabel) {
       const newColor = {
-        value: customColorValue.startsWith('#') ? customColorValue : `#${customColorValue}`,
-        label: customColorLabel
+        value: (customColorValue.startsWith('#') ? customColorValue : `#${customColorValue}`).toUpperCase(),
+        label: customColorLabel.trim()
       }
-      // En un entorno real, esto se guardaría en Supabase
-      // Por ahora lo agregamos al estado local
+
+      // Persistencia local del dispositivo (compartida para este navegador)
+      setCustomColors(prev => {
+        const siguientes = [...prev.filter(c => c.value.toUpperCase() !== newColor.value), newColor]
+        try {
+          localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(siguientes))
+        } catch {
+          // modo privado / cuota llena: seguimos solo en memoria
+        }
+        return siguientes
+      })
+
       updateField('furColor', newColor.value)
+      setColorSearch(newColor.label)
       setShowCustomColor(false)
       setCustomColorValue('')
       setCustomColorLabel('')
@@ -279,17 +429,63 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
           </label>
         </div>
 
-        {/* Ubicación */}
+        {/* Ubicación con autocompletado (Photon) */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Ubicación <span className="req-mark" aria-hidden="true">*</span></span>
-            <input
-              type="text"
-              className="input"
-              value={formData.location}
-              onChange={e => updateField('location', e.target.value)}
-              placeholder="Ciudad"
-            />
+            <div style={{ position: 'relative' }}>
+              <input
+                type="text"
+                className="input"
+                value={formData.location}
+                onChange={e => {
+                  updateField('location', e.target.value)
+                  setShowLocationList(true)
+                }}
+                onFocus={() => setShowLocationList(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setShowLocationList(false)
+                }}
+                placeholder="Ciudad (ej: Buenos Aires)"
+                autoComplete="off"
+                aria-required="true"
+                aria-autocomplete="list"
+                aria-expanded={showLocationList && locationSuggestions.length > 0}
+                aria-controls="location-suggestions"
+                role="combobox"
+                style={{ paddingRight: '40px' }}
+              />
+
+              {(formData.flag || locationLoading) && (
+                <span className="location-flag-badge" aria-hidden="true">
+                  {locationLoading ? <span className="location-spinner" /> : formData.flag}
+                </span>
+              )}
+
+              {showLocationList && locationSuggestions.length > 0 && (
+                <div className="location-suggestions" id="location-suggestions" role="listbox">
+                  {locationSuggestions.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="option"
+                      aria-selected="false"
+                      className="location-suggestion"
+                      onClick={() => elegirUbicacion(item)}
+                    >
+                      <span className="location-suggestion__flag" aria-hidden="true">{item.flag || '📍'}</span>
+                      <span className="location-suggestion__text">
+                        <strong>{item.city || item.label}</strong>
+                        <small>{item.label}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <small style={{ color: 'var(--text-3)', fontSize: 'var(--font-size-xs)' }}>
+              Escribe al menos 3 letras y elige una sugerencia (o escribe libremente)
+            </small>
           </label>
         </div>
 
@@ -363,6 +559,16 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
                 </div>
               )}
             </div>
+
+            {/* Bandera visible junto al país elegido */}
+            <div className="flag-chip">
+              <span className="flag-chip__emoji" aria-hidden="true">{formData.flag || '🏳️'}</span>
+              <span className="flag-chip__text">
+                {flagSearch
+                  || flagOptions.find(f => f.flag === formData.flag)?.country
+                  || 'Elige un país'}
+              </span>
+            </div>
           </label>
         </div>
 
@@ -408,21 +614,8 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
                 </label>
               </div>
               {(colorSearch || showCustomColor) && (
-                <div style={{
-                  position: 'absolute',
-                  top: '100%',
-                  left: 0,
-                  right: 0,
-                  background: 'var(--surface-0)',
-                  border: '2px solid var(--color-border-medium)',
-                  borderRadius: 'var(--radius-md)',
-                  marginTop: '4px',
-                  maxHeight: '200px',
-                  overflowY: 'auto',
-                  zIndex: 10,
-                  boxShadow: 'var(--shadow-md)'
-                }}>
-                  {filteredColors.slice(0, 12).map((color) => (
+                <div className="color-dropdown" role="listbox" aria-label="Colores de pelaje disponibles">
+                  {filteredColors.map((color) => (
                     <button
                       key={color.value}
                       type="button"
@@ -524,16 +717,32 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Salario Deseado (USD) 💰 <span className="req-mark" aria-hidden="true">*</span></span>
+            <select
+              className="select"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) aplicarSalarioSugerido(e.target.value)
+              }}
+              aria-label="Sugerencias divertidas de salario"
+            >
+              <option value="">💡 Sugerencia divertida…</option>
+              {salaryPresets.map((preset) => (
+                <option key={preset.value} value={preset.value}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
             <input
               type="text"
               className="input"
               value={formData.desiredSalary}
               onChange={handleSalaryChange}
               onBlur={handleBlurSalary}
-              placeholder="🐱 $2.5K"
+              placeholder={`${speciesData.emoji} $2.5K`}
+              aria-required="true"
             />
             <small style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--font-size-xs)' }}>
-              Formato: 🐱 $2.5K (se formatea automáticamente en USD)
+              Elige una sugerencia o escribe libremente (ej: {speciesData.emoji} $2.5K o “3 latitas al día”)
             </small>
           </label>
         </div>
@@ -542,19 +751,45 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Horario de Trabajo ⏰ <span className="req-mark" aria-hidden="true">*</span></span>
-            <select
-              className="select"
-              value={formData.schedule}
-              onChange={e => updateField('schedule', e.target.value)}
+            {horarioPersonalizado ? (
+              <input
+                type="text"
+                className="input"
+                value={formData.schedule}
+                onChange={e => updateField('schedule', e.target.value)}
+                placeholder="Ej: Solo cuando hay visitas"
+                aria-required="true"
+              />
+            ) : (
+              <select
+                className="select"
+                value={formData.schedule}
+                onChange={e => {
+                  if (e.target.value === '__libre__') {
+                    updateField('schedule', '')
+                  } else {
+                    updateField('schedule', e.target.value)
+                  }
+                }}
+                aria-required="true"
+              >
+                {schedules.map((schedule) => (
+                  <option key={schedule.value} value={schedule.value}>
+                    {schedule.emoji} {schedule.label}
+                  </option>
+                ))}
+                <option value="__libre__">✍️ Otro (escribir el mío)</option>
+              </select>
+            )}
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => updateField('schedule', horarioPersonalizado ? schedules[0].value : '')}
             >
-              {schedules.map((schedule) => (
-                <option key={schedule.value} value={schedule.value}>
-                  {schedule.emoji} {schedule.label}
-                </option>
-              ))}
-            </select>
+              {horarioPersonalizado ? '← Volver a la lista' : '✍️ Escribir mi propio horario'}
+            </button>
             <small style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--font-size-xs)' }}>
-              Diferente a "Horas de Sueño" abajo: esto es cuándo trabajas, no cuándo duermes 😴
+              Cuándo trabajas (distinto de las horas de sueño 😴)
             </small>
           </label>
         </div>
@@ -580,20 +815,44 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* Compatibilidad - Con ayuda contextual */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Compatibilidad con otros gatos 🐱‍👤</span>
-            <select
-              className="select"
-              value={formData.compatibility}
-              onChange={e => updateField('compatibility', e.target.value)}
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Compatibilidad con otros animales 🐾</span>
+            {compatibilidadPersonalizada ? (
+              <input
+                type="text"
+                className="input"
+                value={formData.compatibility}
+                onChange={e => updateField('compatibility', e.target.value)}
+                placeholder="Ej: Solo tolero al gato del vecino"
+              />
+            ) : (
+              <select
+                className="select"
+                value={formData.compatibility}
+                onChange={e => {
+                  if (e.target.value === '__libre__') {
+                    updateField('compatibility', '')
+                  } else {
+                    updateField('compatibility', e.target.value)
+                  }
+                }}
+              >
+                {compatibilityOptions.map((comp) => (
+                  <option key={comp.value} value={comp.value}>
+                    {comp.emoji} {comp.label}
+                  </option>
+                ))}
+                <option value="__libre__">✍️ Otro (escribir el mío)</option>
+              </select>
+            )}
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => updateField('compatibility', compatibilidadPersonalizada ? compatibilityOptions[0].value : '')}
             >
-              {compatibilityOptions.map((comp) => (
-                <option key={comp.value} value={comp.value}>
-                  {comp.emoji} {comp.label}
-                </option>
-              ))}
-            </select>
+              {compatibilidadPersonalizada ? '← Volver a la lista' : '✍️ Escribir mi propia compatibilidad'}
+            </button>
             <small style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--font-size-xs)' }}>
-              Qué tan bien te llevas con otros gatos (se usa en Match Felino 💘)
+              Cómo te llevas con otros animales
             </small>
           </label>
         </div>
@@ -617,6 +876,130 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
               Estilo visual de tu CV (se ve en la vista previa a la derecha)
             </small>
           </label>
+        </div>
+
+        {/* ── Raza ── */}
+        <div>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Raza 🧬 <span className="req-mark" aria-hidden="true">*</span></span>
+            <input
+              type="text"
+              className="input"
+              list="razas-disponibles"
+              value={formData.breed || ''}
+              onChange={e => updateField('breed', e.target.value)}
+              placeholder={`Ej: ${(breedOptions[currentSpecies] || breedOptions.gato)[0]}`}
+              aria-required="true"
+            />
+            <datalist id="razas-disponibles">
+              {(breedOptions[currentSpecies] || breedOptions.gato).map((raza) => (
+                <option key={raza} value={raza} />
+              ))}
+            </datalist>
+            <small style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--font-size-xs)' }}>
+              Elige una sugerencia o escribe la raza
+            </small>
+          </label>
+        </div>
+
+        {/* ── Alimento preferido ── */}
+        <div>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Alimento preferido 🍽️ <span className="req-mark" aria-hidden="true">*</span></span>
+            <input
+              type="text"
+              className="input"
+              list="alimentos-disponibles"
+              value={formData.favoriteFood || ''}
+              onChange={e => updateField('favoriteFood', e.target.value)}
+              placeholder="Ej: Latita de atún"
+              aria-required="true"
+            />
+            <datalist id="alimentos-disponibles">
+              {favoriteFoodOptions.map((comida) => (
+                <option key={comida} value={comida} />
+              ))}
+            </datalist>
+          </label>
+        </div>
+
+        {/* ── Nivel de cazador ── */}
+        <div>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Nivel de cazador 🎯 <span className="req-mark" aria-hidden="true">*</span></span>
+            <select
+              className="select"
+              value={formData.hunterLevel || ''}
+              onChange={e => updateField('hunterLevel', e.target.value)}
+              aria-required="true"
+            >
+              <option value="">Elige un nivel…</option>
+              {hunterLevelOptions.map((nivel) => (
+                <option key={nivel.value} value={nivel.value}>
+                  {nivel.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {/* ── Regalos que trae a casa ── */}
+        <div style={{ gridColumn: 'span 2' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--spacing-xs)' }}>
+              <span style={{ fontWeight: 600, color: 'var(--color-accent-primary)', fontFamily: 'var(--font-family-heading)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: 'var(--font-size-xs)' }}>
+                Regalos que trae a casa <span className="req-mark" aria-hidden="true">*</span> ({formData.gifts?.length || 0})
+              </span>
+              <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-tertiary)' }}>
+                Haz clic para seleccionar/deseleccionar
+              </span>
+            </div>
+            <div
+              className="pill-group"
+              role="group"
+              aria-label="Regalos que trae a casa"
+            >
+              {giftOptions.map((gift) => {
+                const activo = (formData.gifts || []).some(g => g.value === gift.value)
+                return (
+                  <button
+                    key={gift.value}
+                    type="button"
+                    className={`pill-checkbox${activo ? ' active' : ''}`}
+                    aria-pressed={activo}
+                    onClick={() => toggleRegalo(gift)}
+                  >
+                    <span aria-hidden="true">{gift.emoji}</span> {gift.label}
+                  </button>
+                )
+              })}
+              {(formData.gifts || []).filter(g => g.value.startsWith('libre-')).map((gift) => (
+                <button
+                  key={gift.value}
+                  type="button"
+                  className="pill-checkbox active"
+                  aria-pressed="true"
+                  onClick={() => toggleRegalo(gift)}
+                >
+                  <span aria-hidden="true">{gift.emoji}</span> {gift.label}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: 'var(--spacing-sm)', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="input"
+                value={customGift}
+                onChange={e => setCustomGift(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); agregarRegaloLibre() } }}
+                placeholder="Otro regalo (ej: piedra favorita)"
+                style={{ flex: 1, minWidth: '160px' }}
+              />
+              <button type="button" className="btn btn-secondary" onClick={agregarRegaloLibre}>
+                ➕ Agregar
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Medallas con pills - Mejor visibilidad */}
