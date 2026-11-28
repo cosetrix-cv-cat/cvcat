@@ -4,7 +4,7 @@ import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
 import { professionCombos, schedules, getSpeciesData, speciesSpecialtyWord } from '../data/catOptions.js'
 import { crearPublicacion, uploadCatPhoto, isTestUserId } from '../lib/supabaseClient.js'
-import { getSponsor, SPONSOR_SLOTS } from '../data/sponsors.js'
+import { getSponsor, SPONSOR_SLOTS, sponsorExample, getApprovedPartners } from '../data/sponsors.js'
 
 // ------------------------------------------------------------
 // <SponsorSlot /> · espacio para patrocinadores
@@ -427,6 +427,189 @@ function construirBatalla(activa, rival, categoriaId) {
 }
 
 // ============================================================
+// EMPLEADO DEL MES · distinción mensual y podio
+// ============================================================
+const MESES_ES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+]
+
+function puntajeMascota(datos = {}) {
+  let score = 0
+
+  if (Array.isArray(datos.professional)) {
+    score += datos.professional.reduce((acc, prof) => acc + (Number(prof?.level) || 1) * 10, 0)
+  }
+  if (Array.isArray(datos.medals)) {
+    score += Math.min(40, datos.medals.length * 15)
+  }
+  if (datos.sleepHours) {
+    score += Math.min(20, Math.round(Number(datos.sleepHours) / 2))
+  }
+  if (datos.favoriteFood) score += 5
+  if (datos.photoPreview || datos.foto_url) score += 10
+  if (datos.combo) score += 30
+
+  return Math.round(score)
+}
+
+function distincionDelMes(score) {
+  if (score >= 120) {
+    return {
+      rango: 'oro',
+      titulo: 'Empleado del Mes',
+      motivo: 'Se lleva la taza con su cara y el sofá de premio.'
+    }
+  }
+  if (score >= 60) {
+    return {
+      rango: 'plata',
+      titulo: 'Mención de honor',
+      motivo: 'Casi se lleva la taza: la gerencia pide repetir el mes.'
+    }
+  }
+  return {
+    rango: 'bronce',
+    titulo: 'Promesa del mes',
+    motivo: 'La taza está en camino. Es cuestión de siestas.'
+  }
+}
+
+function construirEmpleado(activa, otras, mes) {
+  const todos = [activa, ...otras].map((pet) => ({
+    ...pet,
+    score: puntajeMascota(pet.data || {})
+  }))
+
+  const podio = [...todos].sort((a, b) => b.score - a.score).slice(0, 3)
+  const propio = todos.find((p) => p.id === activa.id) || todos[0]
+  const posicion = podio.findIndex((p) => p.id === activa.id)
+
+  return {
+    mes,
+    podio,
+    score: propio.score,
+    posicion: posicion >= 0 ? posicion + 1 : null,
+    ...distincionDelMes(propio.score)
+  }
+}
+
+// ============================================================
+// BENEFICIOS DE ALIADOS · cupones canjeables
+// Usa las alianzas aprobadas de sponsors.js; si el sistema de
+// patrocinios está apagado muestra la vitrina de muestra.
+// ============================================================
+const BENEFICIOS_MUESTRA = [
+  { id: 'ben-vetpatitas', marca: 'VetPatitas', emoji: '🩺', rubro: 'Veterinaria', beneficio: 'Control anual sin cargo', codigo: 'PATITAS-VET' },
+  { id: 'ben-spabigotes', marca: 'Spa Bigotes', emoji: '🛁', rubro: 'Peluquería', beneficio: 'Baño + cepillado 2x1', codigo: 'BIGOTE2X1' },
+  { id: 'ben-paseoexpress', marca: 'Paseo Express', emoji: '🐕', rubro: 'Paseadores', beneficio: 'Primer paseo de prueba gratis', codigo: 'PASEO-GRATIS' }
+]
+
+function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, onLockedAction }) {
+  const [copiado, setCopiado] = useState('')
+
+  const alianzas = (() => {
+    try {
+      const aprobadas = getApprovedPartners()
+      if (aprobadas.length > 0) {
+        return {
+          reales: true,
+          items: aprobadas.slice(0, 4).map((p) => ({
+            id: p.id || p.nombre,
+            marca: p.nombre,
+            emoji: p.emoji || '🤝',
+            rubro: p.rubro,
+            beneficio: p.beneficio || p.tagline || 'Beneficio exclusivo para la comunidad PatitasCV',
+            codigo: p.cupon || p.coupon || 'PATITAS'
+          }))
+        }
+      }
+    } catch {
+      // sponsors.js nunca debería lanzar: si pasa, seguimos con la muestra
+    }
+
+    const ejemplo = sponsorExample
+    const conEjemplo = ejemplo?.coupon
+      ? [{
+          id: ejemplo.id,
+          marca: ejemplo.name,
+          emoji: ejemplo.emoji || '🐟',
+          rubro: 'Ejemplo de alianza',
+          beneficio: ejemplo.tagline || 'Beneficio de bienvenida',
+          codigo: ejemplo.coupon
+        }]
+      : []
+
+    return { reales: false, items: [...conEjemplo, ...BENEFICIOS_MUESTRA] }
+  })()
+
+  const copiarCodigo = async (item) => {
+    if (readOnly) {
+      if (typeof onLockedAction === 'function') onLockedAction('compartir')
+      return
+    }
+
+    try {
+      if (!navigator?.clipboard?.writeText) throw new Error('sin portapapeles')
+      await navigator.clipboard.writeText(item.codigo)
+      setCopiado(item.codigo)
+      if (typeof onNotify === 'function') {
+        onNotify(`📋 Código ${item.codigo} de ${item.marca} copiado.`, 'success')
+      }
+      setTimeout(() => setCopiado(''), 2500)
+    } catch {
+      if (typeof onNotify === 'function') {
+        onNotify(`⚠️ No se pudo copiar. El código es ${item.codigo}.`, 'warning')
+      }
+    }
+  }
+
+  return (
+    <section className="beneficios" aria-label="Beneficios de aliados">
+      <header className="beneficios__head">
+        <h3 className="beneficios__title">🎟️ Beneficios de aliados</h3>
+        <span className="beneficios__badge">
+          {alianzas.reales ? 'Canjeables' : 'Muestra'}
+        </span>
+      </header>
+
+      <div className="beneficios__grid">
+        {alianzas.items.map((item) => (
+          <article className="beneficio" key={item.id}>
+            <span className="beneficio__emoji" aria-hidden="true">{item.emoji}</span>
+            <div className="beneficio__body">
+              <p className="beneficio__marca">{item.marca}</p>
+              <p className="beneficio__rubro">{item.rubro}</p>
+              <p className="beneficio__texto">{item.beneficio}</p>
+            </div>
+            <button
+              type="button"
+              className="beneficio__codigo"
+              onClick={() => copiarCodigo(item)}
+              aria-label={`Copiar código ${item.codigo} de ${item.marca}`}
+            >
+              <span className="beneficio__codigo-valor">{copiado === item.codigo ? '¡Copiado!' : item.codigo}</span>
+              <span className="beneficio__codigo-icon" aria-hidden="true">{copiado === item.codigo ? '✓' : '⧉'}</span>
+            </button>
+          </article>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        className="beneficios__cta"
+        onClick={() => {
+          if (typeof onOpenPartnerRegister === 'function') onOpenPartnerRegister()
+          else if (typeof onNotify === 'function') onNotify('El registro de aliados no está disponible ahora.', 'info')
+        }}
+      >
+        🤝 Sumar mi negocio a los beneficios
+      </button>
+    </section>
+  )
+}
+
+// ============================================================
 // DNI DE MASCOTA · caras frente y dorso
 // Solo colores planos (sin color-mix ni backdrop-filter) para
 // que html2canvas y jsPDF capturen exactamente lo que se ve.
@@ -559,6 +742,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const [dniSide, setDniSide] = useState('front')  // 'front' | 'back'
   const realidadCardRef = useRef(null)
   const batallaCardRef = useRef(null)
+  const empleadoCardRef = useRef(null)
   const [semillaRealidad, setSemillaRealidad] = useState(0)
   const [catBatalla, setCatBatalla] = useState('siesta')
   const [rivalId, setRivalId] = useState('rival-michifuz')
@@ -816,6 +1000,22 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     }
   }
 
+  // Descarga el diploma de "Empleado del Mes"
+  const descargarEmpleado = async () => {
+    if (readOnly) { candado('compartir'); return }
+    try {
+      const imagen = await capturarNodo(empleadoCardRef.current, '#ffffff', 'El diploma')
+      const link = document.createElement('a')
+      link.download = `PatitasCV_EmpleadoDelMes_${formData.name || 'mascota'}.png`
+      link.href = imagen
+      link.click()
+      notifySafe('🏆 Diploma del Empleado del Mes descargado.', 'success')
+    } catch (error) {
+      console.error('Error al descargar el diploma:', error)
+      notifySafe(`❌ No se pudo descargar: ${error.message || 'error desconocido'}`, 'error')
+    }
+  }
+
   // Copia el veredicto en texto plano
   const copiarVeredicto = async () => {
     if (readOnly) { candado('compartir'); return }
@@ -1036,6 +1236,27 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     ),
     [formData, speciesData, rival, catBatalla]
   )
+
+  // ── Empleado del Mes: distinción de la mascota activa + podio ──
+  const empleado = useMemo(() => {
+    const activa = {
+      id: activePetId || 'mascota-activa',
+      name: formData.name || 'Tu mascota',
+      emoji: speciesData.emoji,
+      data: formData
+    }
+    const otras = (Array.isArray(pets) ? pets : [])
+      .filter((p) => p && p.id !== activePetId && p.name)
+      .map((p) => ({ id: p.id, name: p.name, emoji: p.emoji || '🐾', data: p.data || {} }))
+
+    const muestra = RIVALES_MUESTRA.map((r) => ({ id: r.id, name: r.name, emoji: r.emoji, data: r.data }))
+    const hoy = new Date()
+
+    return construirEmpleado(activa, [...otras, ...muestra], {
+      nombre: MESES_ES[hoy.getMonth()],
+      anio: hoy.getFullYear()
+    })
+  }, [formData, speciesData, pets, activePetId])
 
   // ============================================================
   // CELEBRACIONES: combo de profesiones y subida de Nivel Gatuno
@@ -1401,6 +1622,14 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
           >
             ⚔️ Batalla
           </button>
+          <button
+            type="button"
+            className={`preview-switch__btn${vistaPanel === 'empleado' ? ' is-active' : ''}`}
+            aria-pressed={vistaPanel === 'empleado'}
+            onClick={() => setVistaPanel('empleado')}
+          >
+            🏆 Empleado
+          </button>
         </div>
 
         {/* Vista del DNI: frente / dorso */}
@@ -1559,6 +1788,56 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
           </div>
         )}
 
+        {/* ── Empleado del Mes ── */}
+        {vistaPanel === 'empleado' && (
+          <div className="empleado-panel">
+            <article className={`empleado-card empleado-card--${empleado.rango}`}>
+              <p className="empleado-card__kicker">EMPLEADO DEL MES</p>
+              <p className="empleado-card__mes">{empleado.mes.nombre} {empleado.mes.anio}</p>
+
+              <div className="empleado-card__medal" aria-hidden="true">🏆</div>
+
+              <h3 className="empleado-card__name">
+                <span aria-hidden="true">{formData.species ? speciesData.emoji : '🐾'}</span>{' '}
+                {formData.name || 'Tu mascota'}
+              </h3>
+
+              <p className="empleado-card__title">{empleado.titulo}</p>
+              <p className="empleado-card__reason">{empleado.motivo}</p>
+
+              <div className="empleado-card__stats">
+                <span><strong>{empleado.score}</strong> pts</span>
+                <span><strong>{Array.isArray(formData.medals) ? formData.medals.length : 0}</strong> medallas</span>
+                <span><strong>{Array.isArray(formData.professional) ? formData.professional.length : 0}</strong> profesiones</span>
+              </div>
+
+              <p className="empleado-card__sign">creado por <strong>@Jacinto.Cards</strong></p>
+            </article>
+
+            <div className="empleado-podio">
+              <p className="empleado-podio__title">🏅 Podio del mes</p>
+              <ol className="empleado-podio__list">
+                {empleado.podio.map((pet, i) => (
+                  <li key={`podio-${pet.id}`} className={pet.id === (activePetId || 'mascota-activa') ? 'is-self' : ''}>
+                    <span className="empleado-podio__pos">{['🥇', '🥈', '🥉'][i]}</span>
+                    <span className="empleado-podio__emoji" aria-hidden="true">{pet.emoji}</span>
+                    <span className="empleado-podio__name">{pet.name}</span>
+                    <span className="empleado-podio__score">{pet.score} pts</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={descargarEmpleado}
+            >
+              {readOnly ? '🔒' : '📥'} Descargar diploma
+            </button>
+          </div>
+        )}
+
         <div
           ref={cardRef}
           className={`cv-card bg-${formData.background} relative${vistaPanel !== 'card' ? ' cv-card--offscreen' : ''}`}
@@ -1615,6 +1894,17 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               }}>
                 {formData.alias}
               </p>
+            )}
+
+            {/* ── Modo regalo: dedicatoria dentro de la credencial ── */}
+            {formData.giftMode && (
+              <div className="gift-ribbon">
+                <span className="gift-ribbon__icon" aria-hidden="true">🎁</span>
+                <span className="gift-ribbon__text">
+                  {formData.giftTo ? <><strong>Para {formData.giftTo}</strong> · </> : null}
+                  {formData.giftFrom || 'Un regalo con bigotes'}
+                </span>
+              </div>
             )}
           </div>
 
@@ -2360,6 +2650,14 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </button>
             </div>
 
+            {/* Vitrina de beneficios y cupones de aliados */}
+            <BeneficiosAliados
+              onNotify={notifySafe}
+              onOpenPartnerRegister={onOpenPartnerRegister}
+              readOnly={readOnly}
+              onLockedAction={onLockedAction}
+            />
+
             {/* Espacio reservado para alianzas ya aprobadas (apagado por defecto) */}
             <SponsorSlot slot={SPONSOR_SLOTS.APP_FOOTER} variant="inline" />
 
@@ -2722,6 +3020,14 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </div>
             </header>
 
+            {formData.giftMode && (
+              <p className="sc-gift">
+                <span aria-hidden="true">🎁</span>
+                {formData.giftTo ? <> Para <strong>{formData.giftTo}</strong></> : ' Un regalo con bigotes'}
+                {formData.giftFrom ? <> · {formData.giftFrom}</> : null}
+              </p>
+            )}
+
             {/* ── Grilla de datos ── */}
             <section className="share-card__grid">
               {[
@@ -2926,6 +3232,64 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
             <p className="sc-bat__verdict">{batalla.veredicto}</p>
 
             <footer className="share-card__foot sc-bat__foot">
+              <span className="share-card__stamp">
+                <span aria-hidden="true">🐾</span> PATITASCV
+              </span>
+              <span className="share-card__sign">
+                creado por <strong>@Jacinto.Cards</strong>
+              </span>
+            </footer>
+          </div>
+        </div>
+      </Portal>
+
+      {/* ═══════════════════════════════════════════════════════
+          EMPLEADO DEL MES · diploma para compartir
+          ═══════════════════════════════════════════════════════ */}
+      <Portal>
+        <div
+          ref={empleadoCardRef}
+          aria-hidden="true"
+          className={`share-card share-card--4x5 share-card--empleado share-card--empleado-${empleado.rango}`}
+          style={{
+            '--sc-bg': shareTone.bg,
+            '--sc-bg2': shareTone.bg2,
+            '--sc-accent': shareTone.accent,
+            '--sc-ink': shareTone.ink,
+            '--sc-soft': shareTone.soft
+          }}
+        >
+          <div className="share-card__inner sc-emp__inner">
+            <header className="sc-emp__head">
+              <p className="sc-emp__kicker">PATITASCV · DIPLOMA</p>
+              <h2 className="sc-emp__title">EMPLEADO DEL MES</h2>
+              <p className="sc-emp__month">{empleado.mes.nombre} {empleado.mes.anio}</p>
+            </header>
+
+            <div className="sc-emp__medal" aria-hidden="true">🏆</div>
+
+            <p className="sc-emp__name">
+              <span aria-hidden="true">{speciesData.emoji}</span> {formData.name || 'Tu mascota'}
+            </p>
+
+            <p className="sc-emp__rank">{empleado.titulo}</p>
+            <p className="sc-emp__reason">{empleado.motivo}</p>
+
+            <div className="sc-emp__stats">
+              <span><strong>{empleado.score}</strong> pts</span>
+              <span><strong>{Array.isArray(formData.medals) ? formData.medals.length : 0}</strong> medallas</span>
+              <span><strong>{Array.isArray(formData.professional) ? formData.professional.length : 0}</strong> profesiones</span>
+            </div>
+
+            {formData.giftMode && (
+              <p className="sc-gift">
+                <span aria-hidden="true">🎁</span>
+                {formData.giftTo ? <> Para <strong>{formData.giftTo}</strong></> : ' Un regalo con bigotes'}
+                {formData.giftFrom ? <> · {formData.giftFrom}</> : null}
+              </p>
+            )}
+
+            <footer className="share-card__foot sc-emp__foot">
               <span className="share-card__stamp">
                 <span aria-hidden="true">🐾</span> PATITASCV
               </span>

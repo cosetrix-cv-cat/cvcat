@@ -502,7 +502,11 @@ const FORM_VACIO = {
   birthDate: '',
   registryId: '',
   guardian: '',
-  emergencyContact: ''
+  emergencyContact: '',
+  // ── Modo regalo (dedicatoria) ──
+  giftMode: false,
+  giftTo: '',
+  giftFrom: ''
 }
 
 // Número de registro del DNI de mascota (editable por el usuario)
@@ -747,7 +751,11 @@ function App() {
     birthDate: '',
     registryId: generarRegistro(),
     guardian: '',
-    emergencyContact: ''
+    emergencyContact: '',
+    // ── Modo regalo (dedicatoria) ──
+    giftMode: false,
+    giftTo: '',
+    giftFrom: ''
   })
 
   // Errores de validación (claves de campos faltantes) para marcar en rojo

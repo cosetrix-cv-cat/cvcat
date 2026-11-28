@@ -1342,6 +1342,56 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
           </div>
         </div>
       </div>
+
+      {/* ── Modo regalo: dedicatoria opcional ── */}
+      <div className="gift-mode" style={{ gridColumn: 'span 2' }}>
+        <div className="gift-mode__head">
+          <label className="gift-mode__toggle" htmlFor="gift-mode-input">
+            <input
+              id="gift-mode-input"
+              type="checkbox"
+              checked={Boolean(formData.giftMode)}
+              onChange={(e) => updateField('giftMode', e.target.checked)}
+              disabled={readOnly}
+            />
+            <span className="gift-mode__switch" aria-hidden="true" />
+            <span className="gift-mode__label">🎁 Es para regalo</span>
+          </label>
+          <span className="gift-mode__hint">
+            Suma una dedicatoria a la credencial y a la tarjeta para compartir.
+          </span>
+        </div>
+
+        {formData.giftMode && (
+          <div className="gift-mode__fields">
+            <label className="dni-field" htmlFor="gift-to">
+              <span>Para</span>
+              <input
+                id="gift-to"
+                type="text"
+                className="input"
+                value={formData.giftTo || ''}
+                onChange={(e) => updateField('giftTo', e.target.value)}
+                placeholder="Ej: Abuela Marta"
+                maxLength={60}
+              />
+            </label>
+
+            <label className="dni-field" htmlFor="gift-from">
+              <span>De parte de / Dedicatoria</span>
+              <input
+                id="gift-from"
+                type="text"
+                className="input"
+                value={formData.giftFrom || ''}
+                onChange={(e) => updateField('giftFrom', e.target.value)}
+                placeholder="Ej: con amor, Jacinto 🐾"
+                maxLength={80}
+              />
+            </label>
+          </div>
+        )}
+      </div>
       </div>
       {/* ── fin del bloque bloqueable en la vitrina ── */}
 
