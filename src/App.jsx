@@ -174,7 +174,7 @@ const PWANotification = ({ showUpdate, onUpdate }) => {
         <div>
           <strong>¡Actualización disponible!</strong>
           <div style={{ fontSize: '0.85rem', opacity: 0.9 }}>
-            Hay una nueva versión de MiauCV
+            Hay una nueva versión de PatitasCV
           </div>
         </div>
       </div>
@@ -212,7 +212,7 @@ const TOAST_TITLES = {
   success: 'Listo',
   error: 'Ups',
   warning: 'Atención',
-  info: 'MiauCV'
+  info: 'PatitasCV'
 }
 
 function ToastHost({ toasts, onDismiss }) {
@@ -1177,7 +1177,7 @@ function App() {
         alignItems: 'center',
         padding: '1rem'
       }}>
-        <h1 style={{ margin: 0, fontSize: 'var(--font-size-xxxl)', fontWeight: 700 }}>🐱 MiauCV</h1>
+        <h1 style={{ margin: 0, fontSize: 'var(--font-size-xxxl)', fontWeight: 700 }}>🐾 PatitasCV</h1>
       </header>
 
       <div style={{
@@ -1198,7 +1198,7 @@ function App() {
           border: '1px solid var(--color-border-light)'
         }}>
           <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-            <h1 style={{ margin: 0, fontSize: 'var(--font-size-xxxl)', fontWeight: 700, fontFamily: 'var(--font-family-heading)' }}>🐱 MiauCV</h1>
+            <h1 style={{ margin: 0, fontSize: 'var(--font-size-xxxl)', fontWeight: 700, fontFamily: 'var(--font-family-heading)' }}>🐾 PatitasCV</h1>
             <p style={{ color: 'var(--text-soft)', margin: '0.5rem 0', fontSize: 'var(--font-size-base)' }}>Inicia sesión o regístrate</p>
           </div>
 
@@ -1404,7 +1404,10 @@ function App() {
             fontSize: 'var(--font-size-xs)',
             color: 'var(--text-soft)'
           }}>
-            <p style={{ margin: '0.25rem 0' }}>🐱 MiauCV - Generador de Currículum Gatuno</p>
+            <p style={{ margin: '0.25rem 0' }}>🐾 PatitasCV - Credenciales para mascotas</p>
+            <p style={{ margin: '0.25rem 0', fontSize: '10px', opacity: 0.85 }}>
+              con 🐱 Jacinto como gato fundador
+            </p>
             <p style={{ margin: 0, color: 'var(--accent)' }}>creado por <strong style={{ fontWeight: 600 }}>@Jacinto.Cards</strong></p>
           </div>
         </div>
@@ -1422,7 +1425,7 @@ function App() {
         background: 'var(--gradient-cats-cafe)'
       }}>
         <div style={{ textAlign: 'center' }}>
-          <h1 style={{ fontSize: 'var(--font-size-xxxl)', fontWeight: 700, fontFamily: 'var(--font-family-heading)' }}>🐱 MiauCV</h1>
+          <h1 style={{ fontSize: 'var(--font-size-xxxl)', fontWeight: 700, fontFamily: 'var(--font-family-heading)' }}>🐾 PatitasCV</h1>
           <p style={{ color: 'var(--text-soft)' }}>Cargando...</p>
         </div>
       </div>
@@ -1629,7 +1632,7 @@ function App() {
               minHeight: '44px'
             }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: 'var(--font-size-xl)', fontWeight: 700, fontFamily: 'var(--font-family-heading)' }}>🐱 MiauCV</h2>
+                <h2 style={{ margin: 0, fontSize: 'var(--font-size-xl)', fontWeight: 700, fontFamily: 'var(--font-family-heading)' }}>🐾 PatitasCV</h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-sm)', marginTop: '2px', flexWrap: 'wrap' }}>
                   <p style={{ margin: 0, fontSize: 'var(--font-size-sm)', opacity: 0.8 }}>
                     {user?.email || 'Usuario'}

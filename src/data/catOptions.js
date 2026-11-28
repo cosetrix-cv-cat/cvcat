@@ -442,49 +442,6 @@ export const furColorOptions = [
 // siendo el catálogo del GATO (retrocompatible). Cada especie
 // añade sus propios catálogos y textos.
 // ============================================================
-export const species = [
-  {
-    value: 'gato',
-    label: 'Gato',
-    emoji: '🐱',
-    credentialLabel: 'Credencial Gatuna',
-    levelWord: 'Gatuno',
-    funText: 'listo para el sueño de 8 horas',
-    defaultAlias: '🐱 Michi',
-    salaryHint: 'Ej: 🐱 $2.5K — entre siestas y latitas'
-  },
-  {
-    value: 'perro',
-    label: 'Perro',
-    emoji: '🐶',
-    credentialLabel: 'Credencial Perruna',
-    levelWord: 'Perruno',
-    funText: 'listo para el paseo de las 7',
-    defaultAlias: '🐶 Firulais',
-    salaryHint: 'Ej: 🐶 $3.0K — entre paseos y premios'
-  },
-  {
-    value: 'ave',
-    label: 'Ave / Loro',
-    emoji: '🦜',
-    credentialLabel: 'Credencial Plumífera',
-    levelWord: 'Plumífero',
-    funText: 'listo para repetir tu nombre 40 veces',
-    defaultAlias: '🦜 Kiwi',
-    salaryHint: 'Ej: 🦜 $2.2K — entre semillas y siestas'
-  },
-  {
-    value: 'otro',
-    label: 'Conejo / Otra mascota',
-    emoji: '🐰',
-    credentialLabel: 'Credencial de Mascota',
-    levelWord: 'Mascota',
-    funText: 'listo para mordisquear la merienda',
-    defaultAlias: '🐰 Buni',
-    salaryHint: 'Ej: 🐰 $2.0K — entre zanahorias y siestas'
-  }
-]
-
 // Catálogos por especie
 const professionsPerro = [
   { id: 'perro-paseador', name: 'Paseador Profesional de Sí Mismo', level: 3, description: 'Sabe exactamente qué esquina huele mejor', icon: '🦴' },
@@ -630,7 +587,13 @@ export const getSpeciesData = (value) => {
     id,
     professions: speciesProfessions[id],
     medals: speciesMedals[id],
-    combos: speciesCombos[id]
+    combos: speciesCombos[id],
+    // Motor dinámico por especie (con fallback a gato)
+    talentOptions: speciesTalentOptions[id] || speciesTalentOptions.gato,
+    giftOptions: speciesGiftOptions[id] || speciesGiftOptions.gato,
+    breedOptions: (breedOptions && breedOptions[id]) || (breedOptions && breedOptions.gato) || [],
+    foodOptions: speciesFoodOptions[id] || speciesFoodOptions.gato,
+    levelTitles: speciesLevelTitles[id] || speciesLevelTitles.gato
   }
 }
 
@@ -733,3 +696,260 @@ export const giftOptions = [
   { value: 'palos', label: 'Palos', emoji: '🪵' },
   { value: 'tela', label: 'Tela del sofá', emoji: '🧶' }
 ]
+
+
+// ── Etiquetas y opciones dinámicas por especie ──────────────
+export const speciesLabels = {
+  gato: {
+    credentialLabel: 'Credencial Felina',
+    credentialSubtitle: 'Credencial Felina de Alta Exigencia',
+    levelWord: 'Gatuno',
+    funText: 'listo para el sueño de 8 horas',
+    defaultAlias: '🐱 Michi',
+    salaryHint: 'Ej: 🐱 $2.5K — entre siestas y latitas',
+    talentLabel: 'Nivel de cazador',
+    talentShort: 'Cazador',
+    talentIcon: '🎯',
+    giftsLabel: 'Regalos que trae a casa',
+    giftsShort: 'Regalos',
+    giftsIcon: '🎁',
+    placeholders: {
+      name: 'Nombre del gato',
+      alias: 'Ej: Pelusa, Minino',
+      breed: 'Ej: Siamés',
+      food: 'Ej: Latita de atún',
+      location: 'Ciudad (ej: Buenos Aires)'
+    }
+  },
+  perro: {
+    credentialLabel: 'Credencial Perruna',
+    credentialSubtitle: 'Credencial Perruna de Servicio Activo',
+    levelWord: 'Perruno',
+    funText: 'listo para el paseo de las 7',
+    defaultAlias: '🐶 Firulais',
+    salaryHint: 'Ej: 🐶 $3.0K — entre paseos y premios',
+    talentLabel: 'Nivel de guardián/rastreador',
+    talentShort: 'Guardián',
+    talentIcon: '🛡️',
+    giftsLabel: 'Trofeos que trae del paseo',
+    giftsShort: 'Trofeos',
+    giftsIcon: '🦴',
+    placeholders: {
+      name: 'Nombre del perro',
+      alias: 'Ej: Firulais, Toby',
+      breed: 'Ej: Labrador',
+      food: 'Ej: Croquetas de gourmet',
+      location: 'Ciudad (ej: Rosario)'
+    }
+  },
+  ave: {
+    credentialLabel: 'Credencial Plumífera',
+    credentialSubtitle: 'Credencial Plumífera de Alta Fidelidad',
+    levelWord: 'Plumífero',
+    funText: 'listo para repetir tu nombre 40 veces',
+    defaultAlias: '🦜 Kiwi',
+    salaryHint: 'Ej: 🦜 $2.2K — entre semillas y siestas',
+    talentLabel: 'Nivel de cantor/imitador',
+    talentShort: 'Cantor',
+    talentIcon: '🎵',
+    giftsLabel: 'Travesuras que hace',
+    giftsShort: 'Travesuras',
+    giftsIcon: '🔥',
+    placeholders: {
+      name: 'Nombre del ave',
+      alias: 'Ej: Kiwi, Pico',
+      breed: 'Ej: Cotorra Argentina',
+      food: 'Ej: Semillas de girasol',
+      location: 'Ciudad (ej: Córdoba)'
+    }
+  },
+  otro: {
+    credentialLabel: 'Credencial de Mascota',
+    credentialSubtitle: 'Credencial de Mascota con Carácter',
+    levelWord: 'Mascota',
+    funText: 'listo para mordisquear la merienda',
+    defaultAlias: '🐰 Buni',
+    salaryHint: 'Ej: 🐰 $2.0K — entre zanahorias y siestas',
+    talentLabel: 'Nivel de explorador/saltador',
+    talentShort: 'Explorador',
+    talentIcon: '🐇',
+    giftsLabel: 'Cosas que esconde',
+    giftsShort: 'Tesoros',
+    giftsIcon: '🧺',
+    placeholders: {
+      name: 'Nombre de tu mascota',
+      alias: 'Ej: Buni, Copito',
+      breed: 'Ej: Conejo Enano',
+      food: 'Ej: Zanahoria crocante',
+      location: 'Ciudad (ej: La Plata)'
+    }
+  }
+}
+
+// ── Niveles de talento por especie ──────────────────────────
+export const speciesTalentOptions = {
+  gato: [
+    { value: 'sedentario', label: '🛋️ Sedentario profesional', stars: 1 },
+    { value: 'aprendiz', label: '🐾 Aprendiz de caza', stars: 2 },
+    { value: 'experto', label: '🎯 Experto de emboscada', stars: 3 },
+    { value: 'maestro', label: '🏆 Maestro del acecho', stars: 4 },
+    { value: 'legendario', label: '👑 Legendario: no visto, no oído', stars: 5 }
+  ],
+  perro: [
+    { value: 'dormilon', label: '🛋️ Guardián de sofá', stars: 1 },
+    { value: 'cachorro', label: '🐶 Cachorro curioso', stars: 2 },
+    { value: 'vigilante', label: '👂 Vigilante del timbre', stars: 3 },
+    { value: 'rastreador', label: '👃 Rastreador experto', stars: 4 },
+    { value: 'legendario', label: '🏅 Leyenda del barrio', stars: 5 }
+  ],
+  ave: [
+    { value: 'silencioso', label: '🤫 Silencioso total', stars: 1 },
+    { value: 'balbuceo', label: '🐣 Balbuceo inicial', stars: 2 },
+    { value: 'cantor', label: '🎶 Cantor del barrio', stars: 3 },
+    { value: 'imitador', label: '🗣️ Imitador de risas', stars: 4 },
+    { value: 'legendario', label: '👑 Leyenda del vecindario', stars: 5 }
+  ],
+  otro: [
+    { value: 'timido', label: '🫣 Tímido explorador', stars: 1 },
+    { value: 'curioso', label: '🔍 Curioso de turno', stars: 2 },
+    { value: 'saltarin', label: '⛹️ Saltarín ágil', stars: 3 },
+    { value: 'tunelador', label: '🕳️ Tunelador experto', stars: 4 },
+    { value: 'legendario', label: '👑 Leyenda del jardín', stars: 5 }
+  ]
+}
+
+// ── Regalos / travesuras por especie ────────────────────────
+export const speciesGiftOptions = {
+  gato: [
+    { value: 'pajaros', label: 'Pájaros', emoji: '🐦' },
+    { value: 'ratones', label: 'Ratones', emoji: '🐭' },
+    { value: 'lagartijos', label: 'Lagartijos', emoji: '🦎' },
+    { value: 'polillas', label: 'Polillas', emoji: '🦋' },
+    { value: 'medias', label: 'Medias', emoji: '🧦' },
+    { value: 'juguetes', label: 'Juguetes robados', emoji: '🧸' },
+    { value: 'hojas', label: 'Hojas secas', emoji: '🍂' },
+    { value: 'piedras', label: 'Piedras', emoji: '🪨' },
+    { value: 'palos', label: 'Palos', emoji: '🪵' },
+    { value: 'tela', label: 'Tela del sofá', emoji: '🧶' }
+  ],
+  perro: [
+    { value: 'palos', label: 'Palos legendarios', emoji: '🪵' },
+    { value: 'pelotas', label: 'Pelotas mordidas', emoji: '🎾' },
+    { value: 'zapatillas', label: 'Zapatillas ajenas', emoji: '👟' },
+    { value: 'calcetines', label: 'Calcetines', emoji: '🧦' },
+    { value: 'huesos', label: 'Huesos enterrados', emoji: '🦴' },
+    { value: 'piedras', label: 'Piedras del parque', emoji: '🪨' },
+    { value: 'ramas', label: 'Ramas enormes', emoji: '🌿' },
+    { value: 'juguetes', label: 'Juguetes destrozados', emoji: '🧸' },
+    { value: 'comida', label: 'Comida del vecino', emoji: '🍖' },
+    { value: 'barro', label: 'Barro de calidad', emoji: '🪣' }
+  ],
+  ave: [
+    { value: 'semillas', label: 'Semillas caídas', emoji: '🌰' },
+    { value: 'plumas', label: 'Plumas ajenas', emoji: '🪶' },
+    { value: 'tapas', label: 'Tapas de botella', emoji: '🍾' },
+    { value: 'migas', label: 'Migas de galleta', emoji: '🍪' },
+    { value: 'papelitos', label: 'Papelitos rotos', emoji: '📄' },
+    { value: 'clips', label: 'Clips y tornillos', emoji: '📎' },
+    { value: 'cables', label: 'Cables mordisqueados', emoji: '🔌' },
+    { value: 'anillos', label: 'Anillos brillantes', emoji: '💍' },
+    { value: 'sonidos', label: 'Sonidos imitados', emoji: '🔔' },
+    { value: 'frutas', label: 'Trozos de fruta', emoji: '🍎' }
+  ],
+  otro: [
+    { value: 'zanahorias', label: 'Zanahorias robadas', emoji: '🥕' },
+    { value: 'hojas', label: 'Hojas favoritas', emoji: '🍃' },
+    { value: 'ramitas', label: 'Ramitas', emoji: '🌿' },
+    { value: 'carton', label: 'Cartón mordido', emoji: '📦' },
+    { value: 'heno', label: 'Heno escondido', emoji: '🌾' },
+    { value: 'medias', label: 'Medias arrastradas', emoji: '🧦' },
+    { value: 'flores', label: 'Flores del jardín', emoji: '🌸' },
+    { value: 'piedritas', label: 'Piedritas', emoji: '🪨' },
+    { value: 'papel', label: 'Papel arrugado', emoji: '📜' },
+    { value: 'tuneles', label: 'Túneles secretos', emoji: '🕳️' }
+  ]
+}
+
+// ── Razas y alimentos por especie ───────────────────────────
+export const speciesBreedOptions = breedOptions
+
+export const speciesFoodOptions = {
+  gato: favoriteFoodOptions,
+  perro: ['Croquetas de gourmet', 'Hueso de juguete', 'Pollo hervido', 'Salchicha escondida', 'Sobras de la mesa', 'Premios de entrenamiento', 'Yogur natural', 'Zanahoria crocante', 'Arroz con pollo', 'Helado robado'],
+  ave: ['Semillas de girasol', 'Trocitos de fruta', 'Mijo', 'Pan integral', 'Nueces', 'Zanahoria rallada', 'Huevo cocido', 'Galleta de ave', 'Brotes frescos', 'Manzana picada'],
+  otro: ['Zanahoria crocante', 'Heno tostado', 'Lechuga fresca', 'Manzana picada', 'Hojas de diente de león', 'Pepino', 'Perejil', 'Avena', 'Frambuesas', 'Apio']
+}
+
+// ── Especies (metadatos completos) ──────────────────────────
+export const DEFAULT_SPECIES_ID = 'gato'
+
+export const species = [
+  {
+    value: 'gato',
+    label: 'Gato',
+    emoji: '🐱',
+    ...speciesLabels.gato
+  },
+  {
+    value: 'perro',
+    label: 'Perro',
+    emoji: '🐶',
+    ...speciesLabels.perro
+  },
+  {
+    value: 'ave',
+    label: 'Ave / Loro',
+    emoji: '🦜',
+    ...speciesLabels.ave
+  },
+  {
+    value: 'otro',
+    label: 'Conejo / Otra mascota',
+    emoji: '🐰',
+    ...speciesLabels.otro
+  }
+]
+
+
+// ── Títulos del nivel de logros por especie ─────────────────
+export const speciesLevelTitles = {
+  gato: {
+    base: 'Gatito Novato',
+    curious: 'Gatito Curioso',
+    apprentice: 'Aprendiz de Bigotes',
+    pro: 'Profesional Ronroneante',
+    expert: 'Experto Felino',
+    master: 'Gran Maestro Gatuno'
+  },
+  perro: {
+    base: 'Cachorro Novato',
+    curious: 'Cachorro Curioso',
+    apprentice: 'Aprendiz de Correa',
+    pro: 'Profesional Ladrador',
+    expert: 'Experto Canino',
+    master: 'Gran Maestro Perruno'
+  },
+  ave: {
+    base: 'Pichón Novato',
+    curious: 'Pichón Curioso',
+    apprentice: 'Aprendiz de Pico',
+    pro: 'Profesional Cantor',
+    expert: 'Experto Plumífero',
+    master: 'Gran Maestro Alado'
+  },
+  otro: {
+    base: 'Bebé Novato',
+    curious: 'Explorador Curioso',
+    apprentice: 'Aprendiz de Saltos',
+    pro: 'Profesional Curioso',
+    expert: 'Experto Saltarín',
+    master: 'Gran Maestro del Jardín'
+  }
+}
+// ── Adjetivo de especialidades por especie ──────────────────
+export const speciesSpecialtyWord = {
+  gato: 'felinas',
+  perro: 'caninas',
+  ave: 'aladas',
+  otro: 'de mascota'
+}

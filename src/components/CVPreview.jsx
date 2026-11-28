@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
-import { professionCombos, schedules, getSpeciesData, hunterLevelOptions } from '../data/catOptions.js'
+import { professionCombos, schedules, getSpeciesData, speciesSpecialtyWord } from '../data/catOptions.js'
 import { crearPublicacion, uploadCatPhoto, isTestUserId } from '../lib/supabaseClient.js'
 import { getSponsor, SPONSOR_SLOTS } from '../data/sponsors.js'
 
@@ -241,38 +241,39 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     }
 
     // Determinar nivel y título
-    let level = 'Gatito Novato'
+    const títulos = speciesData.levelTitles || {}
+    let level = títulos.base || 'Novato'
     let levelIcon = '🐣'
     let levelColor = 'var(--color-accent-secondary)'
     let levelBg = 'rgba(139, 195, 74, 0.15)'
     let nextThreshold = 50
 
     if (score >= 200) {
-      level = 'Gran Maestro Gatuno'
+      level = títulos.master || 'Gran Maestro'
       levelIcon = '👑'
       levelColor = '#DAA520'
       levelBg = 'rgba(218, 165, 32, 0.2)'
       nextThreshold = null
     } else if (score >= 150) {
-      level = 'Experto Felino'
+      level = títulos.expert || 'Experto'
       levelIcon = '🦁'
       levelColor = '#FF8C00'
       levelBg = 'rgba(255, 140, 0, 0.2)'
       nextThreshold = 200
     } else if (score >= 100) {
-      level = 'Profesional Ronroneante'
+      level = títulos.pro || 'Profesional'
       levelIcon = '🦚'
       levelColor = '#FF6B6B'
       levelBg = 'rgba(255, 107, 107, 0.2)'
       nextThreshold = 150
     } else if (score >= 70) {
-      level = 'Aprendiz de Bigotes'
+      level = títulos.apprentice || 'Aprendiz'
       levelIcon = '🐔'
       levelColor = '#5775D0'
       levelBg = 'rgba(87, 117, 208, 0.2)'
       nextThreshold = 100
     } else if (score >= 40) {
-      level = 'Gatito Curioso'
+      level = títulos.curious || 'Curioso'
       levelIcon = '🐱'
       levelColor = '#8bc34a'
       levelBg = 'rgba(139, 195, 74, 0.15)'
@@ -293,7 +294,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       nextThreshold,
       breakdown
     }
-  }, [formData.professional, formData.skills, formData.medals, activeCombo])
+  }, [formData.professional, formData.skills, formData.medals, activeCombo, speciesData.id])
 
   // ============================================================
   // CELEBRACIONES: combo de profesiones y subida de Nivel Gatuno
@@ -379,25 +380,32 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
 
   // Generar texto de compartir
   useEffect(() => {
-    const text = `¡Acabo de crear mi CV gatuno con MiauCV! 🐱
-
-${formData.name} - ${formData.alias}
-Edad: ${formData.age} años
-📍 ${formData.location} ${formData.flag}
-🐾 ${formData.furPattern} ${formData.furColor ? getColorName(formData.furColor) : ''}
-
-Profesiones:
-${Array.isArray(formData.professional) ? formData.professional?.map(p => `  • ${p.icon} ${getLevelEmoji(p.level)} ${p.name}`).join('\n') : ''}
-
-Skills:
-${Array.isArray(formData.skills) ? formData.skills?.map(s => `  • ${s.icon} ${s.name} (${s.level}/4)`).join('\n') : ''}
-
-Horas de sueño: ${formData.sleepHours}h
-Compatibilidad: ${formData.compatibility}
-
-creado por @Jacinto.Cards`
+    const textoEspecie = speciesData.label.toLowerCase()
+    const lineas = [
+      `¡Así quedó la ${speciesData.credentialLabel.toLowerCase()} de ${formData.name} en PatitasCV! ${speciesData.emoji}`,      '',
+      `${formData.name} - ${formData.alias}`,
+      `Edad: ${formData.age} años`,
+      `📍 ${formData.location} ${formData.flag}`,
+      `🐾 ${formData.furPattern} ${formData.furColor ? getColorName(formData.furColor) : ''}`,
+      formData.breed ? `🧬 Raza: ${formData.breed}` : '',
+      formData.favoriteFood ? `🍽️ Alimento favorito: ${formData.favoriteFood}` : '',
+      '',
+      'Profesiones:',
+      Array.isArray(formData.professional) ? formData.professional.map(p => `  • ${p.icon} ${getLevelEmoji(p.level)} ${p.name}`).join('\n') : '',
+      '',
+      'Skills:',
+      Array.isArray(formData.skills) ? formData.skills.map(s => `  • ${s.icon} ${s.name} (${s.level}/4)`).join('\n') : '',
+      '',
+      `Horas de sueño: ${formData.sleepHours}h`,
+      `Compatibilidad: ${formData.compatibility}`,
+      '',
+      `creado por @Jacinto.Cards · ${textoEspecie}`
+    ]
+    const text = lineas.filter(l => l !== undefined && l !== null).join('\n')
 
     setShareText(text)
+    // speciesData se deriva de formData.species: con formData basta
+    // (incluirlo provocaría un bucle, porque cambia de identidad en cada render)
   }, [formData])
 
   const getColorName = (color) => {
@@ -451,14 +459,14 @@ creado por @Jacinto.Cards`
         const pageHeight = orientation === 'p' ? 297 : 210
 
         pdf.addImage(image, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST')
-        pdf.save(`MiauCV_${formData.name || 'gatito'}.pdf`)
+        pdf.save(`PatitasCV_${formData.name || 'mascota'}.pdf`)
       } else {
         // ── PNG / JPG: siguen usando la tarjeta interactiva (Capa B) ──
         const image = await captureCard()
 
         // PNG o JPG con relación de aspecto
         const link = document.createElement('a')
-        const fileName = `MiauCV_${formData.name || 'gatito'}.${selectedFormat.toLowerCase()}`
+        const fileName = `PatitasCV_${formData.name || 'mascota'}.${selectedFormat.toLowerCase()}`
         link.download = fileName
 
         if (selectedAspect === 'natural') {
@@ -557,10 +565,10 @@ creado por @Jacinto.Cards`
       }
 
       // Texto breve y cálido
-      const nivel = catLevel?.level || 'Gatito Novato'
+      const nivel = catLevel?.level || 'Novato'
       const profesion = formData.professional?.[0]?.name
       const texto = [
-        `¡${formData.name || 'Mi mascota'} ya tiene su ${credentialLabel.toLowerCase()} en MiauCV! ${speciesData.emoji}`,
+        `¡${formData.name || 'Mi mascota'} ya tiene su ${credentialLabel.toLowerCase()} en PatitasCV! ${speciesData.emoji}`,
         profesion ? `Hoy trabaja de ${profesion}.` : '',
         `Nivel: ${nivel}.`,
         '',
@@ -619,7 +627,7 @@ creado por @Jacinto.Cards`
   const downloadImage = () => {
     if (previewImage) {
       const link = document.createElement('a')
-      link.download = `MiauCV_${formData.name || 'gatito'}_share.png`
+      link.download = `PatitasCV_${formData.name || 'mascota'}_share.png`
       link.href = previewImage
       link.click()
     }
@@ -652,7 +660,7 @@ creado por @Jacinto.Cards`
           }}
         >
           {/* Watermark diagonal */}
-          <div className="watermark">MIAUCV APPROVED</div>
+          <div className="watermark">PATITASCV APPROVED</div>
 
           {/* Foto de fondo opcional */}
           {formData.photoPreview && formData.background === 'pastel-blue' && (
@@ -680,8 +688,9 @@ creado por @Jacinto.Cards`
               letterSpacing: -0.5,
               textShadow: '0 1px 2px rgba(0, 0, 0, 0.1)'
             }}>
-              {formData.name || 'Gatito'}
+              {formData.name || speciesData.label}
             </h2>
+            <p className="cv-card__subtitle">{speciesData.credentialSubtitle}</p>
             {formData.alias && (
               <p style={{
                 fontFamily: 'var(--font-family-heading)',
@@ -730,7 +739,7 @@ creado por @Jacinto.Cards`
               boxShadow: 'var(--shadow-avatar)',
               transition: 'transform 0.3s ease'
             }}>
-              🐱
+              {speciesData.emoji}
             </div>
           )}
 
@@ -833,7 +842,7 @@ creado por @Jacinto.Cards`
                   <div className="cv-card__extra">
                     <span className="cv-card__extra-label">🎯 Nivel de cazador</span>
                     <span className="cv-card__extra-value">
-                      {(hunterLevelOptions.find(n => n.value === formData.hunterLevel)?.label) || formData.hunterLevel}
+                      {(speciesData.talentOptions.find(n => n.value === formData.hunterLevel)?.label) || formData.hunterLevel}
                     </span>
                   </div>
                 )}
@@ -1061,7 +1070,7 @@ creado por @Jacinto.Cards`
                   fontSize: 'var(--font-size-base)',
                   fontWeight: 500
                 }}>
-                  {formData.desiredSalary.includes('$') ? formData.desiredSalary : `🐱 $${formData.desiredSalary.replace(/[^0-9.]/g, '')}K`}
+                  {formData.desiredSalary.includes('$') ? formData.desiredSalary : `${speciesData.emoji} $${formData.desiredSalary.replace(/[^0-9.]/g, '')}K`}
                 </span>
               </div>
             )}
@@ -1156,7 +1165,7 @@ creado por @Jacinto.Cards`
                       letterSpacing: '1px',
                       marginTop: '2px'
                     }}>
-                      Nivel Gatuno: {catLevel.score} pts
+                      Nivel {speciesData.levelWord}: {catLevel.score} pts
                     </div>
                   </div>
                 </div>
@@ -1291,7 +1300,7 @@ creado por @Jacinto.Cards`
                   fontWeight: 600,
                   color: 'var(--color-accent-pink)'
                 }}>
-                  {showDonationCard ? 'Gracias por tu apoyo ❤️' : '🐟 Invítanos una latita de atún (Mecenas Gatuno)'}
+                  {showDonationCard ? 'Gracias por tu apoyo ❤️' : `🐟 Invítanos ${speciesData.id === 'gato' ? 'una latita de atún' : 'un premio'} (Mecenas PatitasCV)`}
                 </span>
                 <span style={{
                   fontSize: '1rem',
@@ -1320,7 +1329,7 @@ creado por @Jacinto.Cards`
                       color: 'var(--color-accent-pink-dark)',
                       margin: 'var(--spacing-sm) 0'
                     }}>
-                      ¡Gracias por considerar apoyar MiauCV!
+                      ¡Gracias por considerar apoyar PatitasCV!
                     </h4>
                     <p style={{
                       color: 'var(--color-text-secondary)',
@@ -1486,8 +1495,8 @@ creado por @Jacinto.Cards`
                   <span className="pdf-sheet__ribbon-tail pdf-sheet__ribbon-tail--l" aria-hidden="true" />
                   <span className="pdf-sheet__ribbon-tail pdf-sheet__ribbon-tail--r" aria-hidden="true" />
                   <div className="pdf-sheet__ribbon-body">
-                    <p className="pdf-sheet__kicker">MiauCV · {credentialLabel}</p>
-                    <h1 className="pdf-sheet__name">{formData.name || 'Gatito Sin Nombre'}</h1>
+                    <p className="pdf-sheet__kicker">PatitasCV · {speciesData.credentialSubtitle}</p>
+                    <h1 className="pdf-sheet__name">{formData.name || `Sin nombre`}</h1>
                     {formData.alias && <p className="pdf-sheet__alias">{formData.alias}</p>}
                   </div>
                 </div>
@@ -1577,7 +1586,7 @@ creado por @Jacinto.Cards`
                     <span className="pdf-sheet__capsule-text">
                       <small>Cazador</small>
                       <strong>
-                        {(hunterLevelOptions.find(n => n.value === formData.hunterLevel)?.label?.replace(/^\S+\s/, '')) || formData.hunterLevel}
+                        {(speciesData.talentOptions.find(n => n.value === formData.hunterLevel)?.label?.replace(/^\S+\s/, '')) || formData.hunterLevel}
                       </strong>
                     </span>
                   </div>
@@ -1595,8 +1604,8 @@ creado por @Jacinto.Cards`
             )}
 
             <p className="pdf-sheet__statement">
-              Se certifica que <strong>{formData.name || 'este gatito'}</strong> acredita{' '}
-              {Array.isArray(formData.professional) ? formData.professional.length : 0} especialidades felinas
+              Se certifica que <strong>{formData.name || `esta mascota`}</strong> acredita{' '}
+              {Array.isArray(formData.professional) ? formData.professional.length : 0} especialidades {speciesSpecialtyWord[speciesData.id] || ''}
               {' '}y {Array.isArray(formData.medals) ? formData.medals.length : 0} medallas,
               alcanzando el rango de <em>{catLevel.level}</em>.
             </p>
@@ -1619,7 +1628,7 @@ creado por @Jacinto.Cards`
                   {Array.isArray(formData.professional) && formData.professional.length > 0 ? (
                     formData.professional.map((p, idx) => (
                       <div key={`pdf-prof-${p.id || idx}`} className="pdf-sheet__prof">
-                        <span className="pdf-sheet__prof-icon" aria-hidden="true">{p.icon || '🐱'}</span>
+                        <span className="pdf-sheet__prof-icon" aria-hidden="true">{p.icon || speciesData.emoji}</span>
                         <span className="pdf-sheet__prof-name">{p.name}</span>
                         <span className="pdf-sheet__prof-lvl" aria-hidden="true">{getLevelEmoji(p.level || 1)}</span>
                       </div>
@@ -1703,7 +1712,7 @@ creado por @Jacinto.Cards`
             <footer className="pdf-sheet__foot">
               <div className="pdf-sheet__stamp">
                 <span className="pdf-sheet__stamp-icon" aria-hidden="true">🐾</span>
-                <span className="pdf-sheet__stamp-text">MIAUCV<br />APPROVED</span>
+                <span className="pdf-sheet__stamp-text">PATITASCV<br />APPROVED</span>
               </div>
               <div className="pdf-sheet__signature">
                 <span className="pdf-sheet__sign-paw" aria-hidden="true">🐾</span>
@@ -1790,7 +1799,7 @@ creado por @Jacinto.Cards`
                   color: 'var(--on-accent)'
                 }}
               >
-                🐱 Compartir en Muro Social
+                {speciesData.emoji} Compartir en Muro Social
               </button>
 
               <button
@@ -1832,7 +1841,7 @@ creado por @Jacinto.Cards`
               fontSize: 'var(--font-size-xs)',
               color: 'var(--color-text-secondary)'
             }}>
-              <p style={{ margin: '0.25rem 0' }}>Comparte tu CV gatuno con el mundo 🐾</p>
+              <p style={{ margin: '0.25rem 0' }}>Comparte su credencial con el mundo 🐾</p>
             </div>
           </div>
           </div>

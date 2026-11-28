@@ -3202,3 +3202,14 @@ label span {
 .pdf-sheet--landscape .pdf-sheet__capsule--slim .pdf-sheet__capsule-text strong {
   font-size: 9.5px;
 }
+
+/* Identidad multi-mascota: subtítulo vivo de la credencial */
+.cv-card__subtitle {
+  margin: 6px 0 0;
+  font-family: var(--font-family-heading);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.9);
+}

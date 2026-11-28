@@ -10,11 +10,7 @@ import {
   furColorOptions,
   species,
   getSpeciesData,
-  salaryPresets,
-  breedOptions,
-  favoriteFoodOptions,
-  hunterLevelOptions,
-  giftOptions
+  salaryPresets
 } from '../data/catOptions.js'
 
 const CUSTOM_COLORS_KEY = 'miaucv_custom_colors'
@@ -394,7 +390,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
               className="input"
               value={formData.name}
               onChange={e => updateField('name', e.target.value)}
-              placeholder="Nombre del gato"
+              placeholder={speciesData.placeholders.name}
             />
           </label>
         </div>
@@ -408,7 +404,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
               className="input"
               value={formData.alias}
               onChange={e => updateField('alias', e.target.value)}
-              placeholder="Ej: Pelusa, Minino"
+              placeholder={speciesData.placeholders.alias}
             />
           </label>
         </div>
@@ -446,7 +442,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setShowLocationList(false)
                 }}
-                placeholder="Ciudad (ej: Buenos Aires)"
+                placeholder={speciesData.placeholders.location}
                 autoComplete="off"
                 aria-required="true"
                 aria-autocomplete="list"
@@ -888,11 +884,11 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
               list="razas-disponibles"
               value={formData.breed || ''}
               onChange={e => updateField('breed', e.target.value)}
-              placeholder={`Ej: ${(breedOptions[currentSpecies] || breedOptions.gato)[0]}`}
+              placeholder={`Ej: ${speciesData.breedOptions[0] || speciesData.placeholders.breed}`}
               aria-required="true"
             />
             <datalist id="razas-disponibles">
-              {(breedOptions[currentSpecies] || breedOptions.gato).map((raza) => (
+              {speciesData.breedOptions.map((raza) => (
                 <option key={raza} value={raza} />
               ))}
             </datalist>
@@ -912,11 +908,11 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
               list="alimentos-disponibles"
               value={formData.favoriteFood || ''}
               onChange={e => updateField('favoriteFood', e.target.value)}
-              placeholder="Ej: Latita de atún"
+              placeholder={speciesData.placeholders.food}
               aria-required="true"
             />
             <datalist id="alimentos-disponibles">
-              {favoriteFoodOptions.map((comida) => (
+              {speciesData.foodOptions.map((comida) => (
                 <option key={comida} value={comida} />
               ))}
             </datalist>
@@ -926,7 +922,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* ── Nivel de cazador ── */}
         <div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Nivel de cazador 🎯 <span className="req-mark" aria-hidden="true">*</span></span>
+            <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>{speciesData.talentLabel} {speciesData.talentIcon} <span className="req-mark" aria-hidden="true">*</span></span>
             <select
               className="select"
               value={formData.hunterLevel || ''}
@@ -934,7 +930,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
               aria-required="true"
             >
               <option value="">Elige un nivel…</option>
-              {hunterLevelOptions.map((nivel) => (
+              {speciesData.talentOptions.map((nivel) => (
                 <option key={nivel.value} value={nivel.value}>
                   {nivel.label}
                 </option>
@@ -948,7 +944,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--spacing-xs)' }}>
               <span style={{ fontWeight: 600, color: 'var(--color-accent-primary)', fontFamily: 'var(--font-family-heading)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: 'var(--font-size-xs)' }}>
-                Regalos que trae a casa <span className="req-mark" aria-hidden="true">*</span> ({formData.gifts?.length || 0})
+                {speciesData.giftsLabel} <span className="req-mark" aria-hidden="true">*</span> ({formData.gifts?.length || 0})
               </span>
               <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-tertiary)' }}>
                 Haz clic para seleccionar/deseleccionar
@@ -957,9 +953,9 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
             <div
               className="pill-group"
               role="group"
-              aria-label="Regalos que trae a casa"
+              aria-label={speciesData.giftsLabel}
             >
-              {giftOptions.map((gift) => {
+              {speciesData.giftOptions.map((gift) => {
                 const activo = (formData.gifts || []).some(g => g.value === gift.value)
                 return (
                   <button
@@ -1086,7 +1082,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         borderTop: '1px dashed var(--color-border-light)',
         marginTop: 'var(--spacing-xl)'
       }}>
-        <p style={{ margin: '0.25rem 0', fontSize: 'var(--font-size-xs)' }}>🐱 MiauCV - Currículum Gatuno Interactivo</p>
+        <p style={{ margin: '0.25rem 0', fontSize: 'var(--font-size-xs)' }}>🐾 PatitasCV - Credenciales para mascotas</p>
         <p style={{ fontSize: 'var(--font-size-xs)', marginTop: '0.25rem', color: 'var(--text-soft)' }}>Hecho con amor y muchas galletas 🐾</p>
         <p style={{ margin: '0.5rem 0', color: 'var(--accent)', fontWeight: 600, fontSize: 'var(--font-size-xs)' }}>
           creado por <strong style={{ fontWeight: 700 }}>@Jacinto.Cards</strong>
