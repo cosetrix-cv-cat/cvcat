@@ -2,8 +2,39 @@ import React, { useState, useRef, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
-import { professionCombos, schedules } from '../data/catOptions.js'
+import { professionCombos, schedules, getSpeciesData } from '../data/catOptions.js'
 import { crearPublicacion, uploadCatPhoto } from '../lib/supabaseClient.js'
+import { getSponsor, SPONSOR_SLOTS } from '../data/sponsors.js'
+
+// ------------------------------------------------------------
+// <SponsorSlot /> · espacio para patrocinadores
+// Desactivado por defecto: si `sponsorsConfig.enabled` es false
+// devuelve `null` y no altera en absoluto el layout ni la captura
+// de html2canvas. Para activarlo, edita src/data/sponsors.js.
+// ------------------------------------------------------------
+function SponsorSlot({ slot, variant = 'inline' }) {
+  const sponsor = getSponsor(slot)
+  if (!sponsor) return null
+
+  return (
+    <a
+      className={`sponsor-slot sponsor-slot--${variant}`}
+      href={sponsor.url}
+      target="_blank"
+      rel="noopener noreferrer sponsored"
+      aria-label={`Patrocinador: ${sponsor.name}`}
+      style={sponsor.accent ? { borderColor: sponsor.accent } : undefined}
+    >
+      <span className="sponsor-slot__emoji" aria-hidden="true">{sponsor.emoji || '🐾'}</span>
+      <span className="sponsor-slot__text">
+        <strong>{sponsor.name}</strong>
+        {sponsor.tagline && <small>{sponsor.tagline}</small>}
+        {sponsor.coupon && <em className="sponsor-slot__coupon">Cupón: {sponsor.coupon}</em>}
+      </span>
+      <span className="sponsor-slot__badge">Patrocinado</span>
+    </a>
+  )
+}
 
 // ------------------------------------------------------------
 // Portal: los modales deben vivir en <body> para que ningún
@@ -151,6 +182,10 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   }
 
   const activeCombo = getActiveCombo()
+
+  // Especie de la mascota (retrocompatible: sin `species` => gato)
+  const speciesData = getSpeciesData(formData.species)
+  const credentialLabel = speciesData.credentialLabel
 
   // Tono pastel de la lámina A4, tomado del fondo elegido para el CV
   const pdfTone = ['pastel-blue', 'warm', 'meadow', 'sunset'].includes(formData.background)
@@ -629,6 +664,7 @@ creado por @Jacinto.Cards`
             textAlign: 'center',
             position: 'relative'
           }}>
+            <p className="cv-card__kicker">{credentialLabel}</p>
             <h2 style={{
               fontFamily: 'var(--font-family-heading)',
               fontSize: 'var(--font-size-xxxl)',
@@ -1401,7 +1437,7 @@ creado por @Jacinto.Cards`
                   <span className="pdf-sheet__ribbon-tail pdf-sheet__ribbon-tail--l" aria-hidden="true" />
                   <span className="pdf-sheet__ribbon-tail pdf-sheet__ribbon-tail--r" aria-hidden="true" />
                   <div className="pdf-sheet__ribbon-body">
-                    <p className="pdf-sheet__kicker">MiauCV · Credencial Gatuna</p>
+                    <p className="pdf-sheet__kicker">MiauCV · {credentialLabel}</p>
                     <h1 className="pdf-sheet__name">{formData.name || 'Gatito Sin Nombre'}</h1>
                     {formData.alias && <p className="pdf-sheet__alias">{formData.alias}</p>}
                   </div>
@@ -1584,6 +1620,9 @@ creado por @Jacinto.Cards`
                 </span>
               </div>
             </footer>
+
+            {/* Patrocinador en la lámina (oculto mientras esté desactivado) */}
+            <SponsorSlot slot={SPONSOR_SLOTS.PDF_FOOTER} variant="sheet" />
             </div>
 
           </div>
@@ -1868,6 +1907,9 @@ creado por @Jacinto.Cards`
             >
               📥 Descargar CV
             </button>
+
+            {/* Patrocinador del modal (oculto mientras esté desactivado) */}
+            <SponsorSlot slot={SPONSOR_SLOTS.DOWNLOAD_MODAL} variant="modal" />
           </div>
         </div>
         </Portal>

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import CVForm from './components/CVForm.jsx'
 import CVPreview from './components/CVPreview.jsx'
 import SocialFeed from './components/SocialFeed.jsx'
@@ -431,6 +431,7 @@ function App() {
     age: '',
     location: '',
     flag: '🇺🇸',
+    species: 'gato', // multi-mascota: 'gato' | 'perro' | 'ave' | 'otro'
     furColor: '',
     furPattern: 'Regular',
     professional: [],
@@ -677,6 +678,7 @@ function App() {
             flag: savedCV.bandera || '🇺🇸',
             furColor: savedCV.color_pelaje || '',
             furPattern: savedCV.patron || 'Regular',
+            species: savedCV.especie || 'gato', // CVs antiguos => gato
             professional: savedCV.profesiones || [],
             skills: savedCV.habilidades || {},
             schedule: savedCV.horas_sueño ? 'flexible' : 'Mañana (7-14h)',
@@ -1032,6 +1034,7 @@ function App() {
       flag: saved.bandera || testUserData.bandera,
       furColor: saved.color_pelaje || testUserData.color_pelaje,
       furPattern: saved.patron || testUserData.patron,
+      species: saved.especie || testUserData.especie || 'gato',
       professional: saved.profesiones || testUserData.profesiones,
       skills: saved.habilidades || testUserData.habilidades,
       schedule: saved.horas_sueño ? 'flexible' : 'Mañana (7-14h)',

@@ -2704,3 +2704,174 @@ label span {
   padding: 7px 13px;
 }
 
+
+/* ============================================================
+   MULTI-MASCOTA · Selector de especie (CVForm)
+   ============================================================ */
+.species-picker {
+  margin: 0 0 var(--spacing-lg);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-0);
+  border: 1px solid var(--border-strong);
+}
+
+.species-picker__label {
+  display: block;
+  margin-bottom: var(--spacing-sm);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.species-picker__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.species-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-full);
+  border: 2px solid var(--border-strong);
+  background: var(--surface-0);
+  color: var(--text-1);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.species-chip:hover {
+  border-color: var(--accent);
+}
+
+.species-chip:active {
+  transform: scale(0.97);
+}
+
+.species-chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.species-chip__emoji {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.species-picker__hint {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+}
+
+/* Kicker de la tarjeta CV (Credencial Gatuna / Perruna / …) */
+.cv-card__kicker {
+  margin: 0 0 6px;
+  font-family: var(--font-family-heading);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+/* ============================================================
+   PATROCINADORES · <SponsorSlot />
+   Solo se pinta si sponsorsConfig.enabled === true.
+   ============================================================ */
+.sponsor-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: var(--spacing-md);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--border-strong);
+  background: var(--surface-0);
+  color: var(--text-1);
+  text-decoration: none;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.sponsor-slot:hover {
+  border-color: var(--accent);
+}
+
+.sponsor-slot:active {
+  transform: scale(0.99);
+}
+
+.sponsor-slot__emoji {
+  flex: 0 0 auto;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.sponsor-slot__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sponsor-slot__text strong {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.sponsor-slot__text small {
+  font-size: var(--font-size-xs);
+  color: var(--text-3);
+}
+
+.sponsor-slot__coupon {
+  font-style: normal;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.sponsor-slot__badge {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* Variante para la lámina A4: paleta fija, sin tokens de tema */
+.sponsor-slot--sheet {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.7);
+  border-color: var(--ps-frame, #a9c8ef);
+  color: var(--ps-ink, #1e2b45);
+}
+
+.sponsor-slot--sheet .sponsor-slot__text small {
+  color: var(--ps-muted, #5b6b88);
+}
+
+.sponsor-slot--sheet .sponsor-slot__badge {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--ps-muted, #5b6b88);
+}

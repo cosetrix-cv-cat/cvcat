@@ -419,3 +419,207 @@ export const furColorOptions = [
   { value: '#DC143C', label: 'Carmesí' },
   { value: '#20B2AA', label: 'Turquesa' },
 ]
+// ============================================================
+// MULTI-MASCOTA · Especies soportadas
+// ------------------------------------------------------------
+// `professions`, `medals` y `professionCombos` de arriba siguen
+// siendo el catálogo del GATO (retrocompatible). Cada especie
+// añade sus propios catálogos y textos.
+// ============================================================
+export const species = [
+  {
+    value: 'gato',
+    label: 'Gato',
+    emoji: '🐱',
+    credentialLabel: 'Credencial Gatuna',
+    levelWord: 'Gatuno',
+    funText: 'listo para el sueño de 8 horas',
+    defaultAlias: '🐱 Michi',
+    salaryHint: 'Ej: 🐱 $2.5K — entre siestas y latitas'
+  },
+  {
+    value: 'perro',
+    label: 'Perro',
+    emoji: '🐶',
+    credentialLabel: 'Credencial Perruna',
+    levelWord: 'Perruno',
+    funText: 'listo para el paseo de las 7',
+    defaultAlias: '🐶 Firulais',
+    salaryHint: 'Ej: 🐶 $3.0K — entre paseos y premios'
+  },
+  {
+    value: 'ave',
+    label: 'Ave / Loro',
+    emoji: '🦜',
+    credentialLabel: 'Credencial Plumífera',
+    levelWord: 'Plumífero',
+    funText: 'listo para repetir tu nombre 40 veces',
+    defaultAlias: '🦜 Kiwi',
+    salaryHint: 'Ej: 🦜 $2.2K — entre semillas y siestas'
+  },
+  {
+    value: 'otro',
+    label: 'Conejo / Otra mascota',
+    emoji: '🐰',
+    credentialLabel: 'Credencial de Mascota',
+    levelWord: 'Mascota',
+    funText: 'listo para mordisquear la merienda',
+    defaultAlias: '🐰 Buni',
+    salaryHint: 'Ej: 🐰 $2.0K — entre zanahorias y siestas'
+  }
+]
+
+// Catálogos por especie
+const professionsPerro = [
+  { id: 'perro-paseador', name: 'Paseador Profesional de Sí Mismo', level: 3, description: 'Sabe exactamente qué esquina huele mejor', icon: '🦴' },
+  { id: 'perro-guardian-timbre', name: 'Guardia de Timbre y Cartero', level: 4, description: 'Detecta al cartero a dos cuadras', icon: '🔔' },
+  { id: 'perro-cazador-pelota', name: 'Cazador de Pelotas Incansable', level: 3, description: 'Nunca se cansa, nunca se rinde', icon: '🎾' },
+  { id: 'perro-chef-sobras', name: 'Chef de Sobras Autorizadas', level: 2, description: 'Especialista en bordes de mesa', icon: '🍖' },
+  { id: 'perro-terapeuta-humano', name: 'Terapeuta de Humanos Tristes', level: 4, description: 'Cura con hocico y cola', icon: '💛' },
+  { id: 'perro-buzo-multiuso', name: 'Buzo Multiuso de Bajo Presupuesto', level: 2, description: 'Saca de cualquier hueco lo que sea', icon: '🛟' },
+  { id: 'perro-sommelier-charco', name: 'Sommelier de Charcos', level: 2, description: 'Cata aguas de toda la cuadra', icon: '💧' },
+  { id: 'perro-influencer-parque', name: 'Influencer del Parque', level: 3, description: 'Todos los perros lo saludan', icon: '📸' },
+  { id: 'perro-guardian-sofa', name: 'Guardián del Sofá Familiar', level: 2, description: 'Cede asiento solo por premio', icon: '🛋️' },
+  { id: 'perro-recolector-palos', name: 'Recolector de Palos Legendarios', level: 1, description: 'Colecciona palos de valor incalculable', icon: '🪵' },
+  { id: 'perro-alarma-terremoto', name: 'Alarma Anticipada de Terremotos', level: 3, description: 'Avisa tres segundos antes', icon: '🚨' },
+  { id: 'perro-nadador-rescate', name: 'Nadador Rescatista de Juguetes', level: 2, description: 'Rescata todo lo que cae al agua', icon: '🏊' }
+]
+
+const professionsAve = [
+  { id: 'ave-repetidor-oficial', name: 'Repetidor Oficial de Malas Palabras', level: 3, description: 'Copia lo que no debería', icon: '🗣️' },
+  { id: 'ave-guardian-cristal', name: 'Guardia de Ventanas y Cristales', level: 2, description: 'Choca con elegancia', icon: '🪟' },
+  { id: 'ave-afinador-melodias', name: 'Afinador de Melodías Prohibidas', level: 4, description: 'Silba el himno equivocado', icon: '🎵' },
+  { id: 'ave-sommelier-semillas', name: 'Sommelier de Semillas', level: 2, description: 'Separa semillas por cosecha', icon: '🌰' },
+  { id: 'ave-arquitecto-nido', name: 'Arquitecto de Nidos Básicos', level: 3, description: 'Construye con palitos de la cocina', icon: '🪹' },
+  { id: 'ave-reloj-alarma', name: 'Reloj Despertador con Plumas', level: 4, description: 'Puntual desde las 5 AM', icon: '⏰' },
+  { id: 'ave-despeinador', name: 'Despeinador Profesional de Visitantes', level: 2, description: 'Posado sobre hombros ajenos', icon: '💇' },
+  { id: 'ave-publicista', name: 'Publicista de la Ventana', level: 3, description: 'Atrae palomas al vecindario', icon: '📣' },
+  { id: 'ave-guardia-jaula', name: 'Guardián de la Puerta de la Jaula', level: 1, description: 'Espera la oportunidad de salir', icon: '🚪' },
+  { id: 'ave-critico-cine', name: 'Crítico de Cine para Loros', level: 2, description: 'Opina de todo a todo volumen', icon: '🎬' }
+]
+
+const professionsOtro = [
+  { id: 'otro-zanahoria', name: 'Catador Oficial de Zanahorias', level: 3, description: 'Distingue cosechas con los bigotes', icon: '🥕' },
+  { id: 'otro-tunel', name: 'Excavador de Túneles Definitivos', level: 4, description: 'Reordena el hábitat del jardín', icon: '🕳️' },
+  { id: 'otro-saltador', name: 'Saltador de Obstáculos Imaginarios', level: 3, description: 'Hace parkour de la nada', icon: '🐇' },
+  { id: 'otro-chef-heno', name: 'Chef de Ensaladas Mínimas', level: 2, description: 'Alta cocina de hoja verde', icon: '🥬' },
+  { id: 'otro-mimos', name: 'Especialista en Mimos Silenciosos', level: 4, description: 'Se enamora de todos los humanos', icon: '💛' },
+  { id: 'otro-roedor-muebles', name: 'Roedor Certificado de Muebles', level: 2, description: 'Rediseño de sofás en tiempo récord', icon: '🪑' },
+  { id: 'otro-brincador-noche', name: 'Brincador Nocturno de Jaula', level: 3, description: 'Jamás duerme cuando se debe', icon: '🌙' },
+  { id: 'otro-guardia-gato', name: 'Guardia Personal Contra el Gato', level: 3, description: 'Convive en tensión diplomática', icon: '🐱' },
+  { id: 'otro-peinador', name: 'Estilista de Tazones de Agua', level: 1, description: 'Tira el agua, la reordena', icon: '💧' },
+  { id: 'otro-investigador', name: 'Investigador de Cajas Misteriosas', level: 2, description: 'Nada se cierra del todo', icon: '📦' }
+]
+
+const medalsPerro = [
+  { id: 'perro-lealtad', name: 'Lealtad Incondicional', emoji: '❤️', color: 'gold' },
+  { id: 'perro-olfato', name: 'Olfato Legendario', emoji: '👃', color: 'bronze' },
+  { id: 'perro-cola', name: 'Cola Incansable', emoji: '🌀', color: 'silver' },
+  { id: 'perro-guardia', name: 'Guardián del Hogar', emoji: '🛡️', color: 'gold' },
+  { id: 'perro-premio', name: 'Mejor de la Clase', emoji: '🏅', color: 'silver' },
+  { id: 'perro-comida', name: 'Devorador de Croquetas', emoji: '🍖', color: 'bronze' },
+  { id: 'perro-paseo', name: 'Rey del Paseo', emoji: '🦮', color: 'gold' },
+  { id: 'perro-carino', name: 'Lamida Maestra', emoji: '💋', color: 'silver' },
+  { id: 'perro-valor', name: 'Valor Canino', emoji: '⚔️', color: 'bronze' },
+  { id: 'perro-corona', name: 'Rey/Reina del Parque', emoji: '👑', color: 'gold' }
+]
+
+const medalsAve = [
+  { id: 'ave-melodia', name: 'Melodía Perfecta', emoji: '🎶', color: 'gold' },
+  { id: 'ave-plumaje', name: 'Plumaje de Ensueño', emoji: '🪶', color: 'silver' },
+  { id: 'ave-mimico', name: 'Mímico Sobresaliente', emoji: '🗣️', color: 'bronze' },
+  { id: 'ave-vuelo', name: 'Vuelo Acrobático', emoji: '🕊️', color: 'gold' },
+  { id: 'ave-prodigio', name: 'Prodigio de la Ventana', emoji: '⭐', color: 'silver' },
+  { id: 'ave-semillas', name: 'Coleccionista de Semillas', emoji: '🌰', color: 'bronze' },
+  { id: 'ave-dominante', name: 'Dominante del Comedor', emoji: '👑', color: 'gold' },
+  { id: 'ave-gratitud', name: 'Gratitud Plumífera', emoji: '🙏', color: 'silver' }
+]
+
+const medalsOtro = [
+  { id: 'otro-suavidad', name: 'Suavidad Suprema', emoji: '☁️', color: 'gold' },
+  { id: 'otro-tunel', name: 'Tunelador Maestro', emoji: '🕳️', color: 'bronze' },
+  { id: 'otro-zanahoria', name: 'Zanahoria de Oro', emoji: '🥕', color: 'gold' },
+  { id: 'otro-saltos', name: 'Saltador Estrella', emoji: '⭐', color: 'silver' },
+  { id: 'otro-caja', name: 'Amigo de las Cajas', emoji: '📦', color: 'bronze' },
+  { id: 'otro-corazon', name: 'Corazón de Mantequilla', emoji: '💙', color: 'gold' },
+  { id: 'otro-rey', name: 'Rey/Reina de la Casa', emoji: '👑', color: 'gold' }
+]
+
+const combosPerro = [
+  {
+    condition: ['perro-cazador-pelota', 'perro-paseador'],
+    result: { id: 'perro-combo-atleta', name: 'Combo: Atleta del Parque', icon: '🏆', level: 4 }
+  },
+  {
+    condition: ['perro-terapeuta-humano', 'perro-guardian-timbre'],
+    result: { id: 'perro-combo-heroe', name: 'Combo: Héroe de Dos Patas', icon: '🦸', level: 4 }
+  }
+]
+
+const combosAve = [
+  {
+    condition: ['ave-repetidor-oficial', 'ave-afinador-melodias'],
+    result: { id: 'ave-combo-cantante', name: 'Combo: Cantante Controversial', icon: '🎤', level: 4 }
+  },
+  {
+    condition: ['ave-arquitecto-nido', 'ave-sommelier-semillas'],
+    result: { id: 'ave-combo-chef-nido', name: 'Combo: Chef con Nido Propio', icon: '🍽️', level: 4 }
+  }
+]
+
+const combosOtro = [
+  {
+    condition: ['otro-tunel', 'otro-saltador'],
+    result: { id: 'otro-combo-parkour', name: 'Combo: Parkour de Jardín', icon: '🏅', level: 4 }
+  },
+  {
+    condition: ['otro-chef-heno', 'otro-zanahoria'],
+    result: { id: 'otro-combo-gourmet', name: 'Combo: Gourmet Vegano', icon: '🥗', level: 4 }
+  }
+]
+
+// Accesos por especie
+export const speciesProfessions = {
+  gato: professions,
+  perro: professionsPerro,
+  ave: professionsAve,
+  otro: professionsOtro
+}
+
+export const speciesMedals = {
+  gato: medals,
+  perro: medalsPerro,
+  ave: medalsAve,
+  otro: medalsOtro
+}
+
+export const speciesCombos = {
+  gato: professionCombos,
+  perro: combosPerro,
+  ave: combosAve,
+  otro: combosOtro
+}
+
+export const DEFAULT_SPECIES = 'gato'
+
+export const isValidSpecies = (value) =>
+  species.some(s => s.value === value)
+
+// Devuelve metadatos + catálogos de una especie (con fallback a gato)
+export const getSpeciesData = (value) => {
+  const id = isValidSpecies(value) ? value : DEFAULT_SPECIES
+  const meta = species.find(s => s.value === id) || species[0]
+  return {
+    ...meta,
+    id,
+    professions: speciesProfessions[id],
+    medals: speciesMedals[id],
+    combos: speciesCombos[id]
+  }
+}
+
+// Obtiene el emoji representativo de la especie (para badges)
+export const getSpeciesEmoji = (value) => getSpeciesData(value).emoji
+
+// Obtiene la etiqueta de credencial por especie
+export const getCredentialLabel = (value) => getSpeciesData(value).credentialLabel

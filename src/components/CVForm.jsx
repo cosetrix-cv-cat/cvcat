@@ -1,17 +1,16 @@
-﻿import React, { useState, useMemo, useEffect, useRef } from 'react'
+import React, { useState, useMemo, useEffect, useRef } from 'react'
 import {
   locationOptions,
   flagOptions,
   furPatternOptions,
-  professions,
-  professionCombos,
   skills,
   schedules,
   compatibilityOptions,
   backgrounds,
-  medals,
   levels,
-  furColorOptions
+  furColorOptions,
+  species,
+  getSpeciesData
 } from '../data/catOptions.js'
 
 function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onSave, onNotify, photoUploadError, setPhotoUploadError }) {
@@ -21,6 +20,14 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   const [showCustomColor, setShowCustomColor] = useState(false)
   const [customColorValue, setCustomColorValue] = useState('')
   const [customColorLabel, setCustomColorLabel] = useState('')
+
+  // ---- Especie seleccionada (multi-mascota) ----
+  // Retrocompatible: los CV guardados sin `species` se tratan como 'gato'.
+  const speciesData = getSpeciesData(formData.species)
+  const currentSpecies = speciesData.id
+  const speciesProfessions = speciesData.professions
+  const speciesMedals = speciesData.medals
+  const speciesCombos = speciesData.combos
 
   // ---- "Roll" del generador aleatorio ----
   const [isRolling, setIsRolling] = useState(false)
@@ -34,7 +41,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   const getRandomValue = (arr) => arr[Math.floor(Math.random() * arr.length)]
 
   const getRandomProfession = () => {
-    const pro = getRandomValue(professions)
+    const pro = getRandomValue(speciesProfessions)
     const level = getRandomValue(levels)
     return {
       id: pro.id,
@@ -113,21 +120,21 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
     const randomBackground = getRandomValue(backgrounds)
     const randomMedals = []
     const medalCount = Math.floor(Math.random() * 5) + 2
-    const shuffledMedals = [...medals].sort(() => 0.5 - Math.random())
+    const shuffledMedals = [...speciesMedals].sort(() => 0.5 - Math.random())
 
-    for (let i = 0; i < medalCount; i++) {
+    for (let i = 0; i < Math.min(medalCount, shuffledMedals.length); i++) {
       randomMedals.push(shuffledMedals[i])
     }
 
     const randomProfessions = []
     const profCount = Math.floor(Math.random() * 3) + 2
-    const shuffledPros = [...professions].sort(() => 0.5 - Math.random())
 
     for (let i = 0; i < profCount; i++) {
       randomProfessions.push(getRandomProfession())
     }
 
-    const combo = professionCombos.find(c =>
+    // Combo propio de la especie
+    const combo = speciesCombos.find(c =>
       c.condition.every(id => randomProfessions.some(p => p.id === id))
     )
 
@@ -135,11 +142,26 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
       randomProfessions.push(combo.result)
     }
 
-    const aliases = ['Pelusa', 'Minino', 'Tigre', 'Nube', 'Firulais', 'Michi', 'Gordo', 'Siamés']
+    // Nombre y alias con sabor por especie
+    const nombreBase = {
+      gato: 'Gatito',
+      perro: 'Perrito',
+      ave: 'Piolín',
+      otro: 'Bunny'
+    }[currentSpecies] || 'Mascota'
+
+    const aliasesPorEspecie = {
+      gato: ['Pelusa', 'Minino', 'Tigre', 'Nube', 'Michi', 'Gordo', 'Siamés', 'Bigotes'],
+      perro: ['Firulais', 'Toby', 'Rex', 'Canela', 'Bombón', 'Rocky', 'Luna', 'Trufa'],
+      ave: ['Kiwi', 'Loro', 'Perico', 'Pico', 'Plumas', 'Coco', 'Tweety', 'Chirlo'],
+      otro: ['Buni', 'Copito', 'Nube', 'Algodón', 'Conejín', 'Pompón', 'Suave', 'Tomillo']
+    }
+
+    const aliasLista = aliasesPorEspecie[currentSpecies] || aliasesPorEspecie.gato
 
     return {
-      name: `Gatito ${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
-      alias: `🐱 ${aliases[Math.floor(Math.random() * aliases.length)]}`,
+      name: `${nombreBase} ${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
+      alias: `${speciesData.emoji} ${aliasLista[Math.floor(Math.random() * aliasLista.length)]}`,
       age: Math.floor(Math.random() * 15) + 2,
       location: randomLocation.city,
       flag: randomLocation.flag,
@@ -149,7 +171,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
       skills: getRandomSkills(),
       schedule: getRandomValue(schedules).value,
       sleepHours: Math.floor(Math.random() * 11) + 12,
-      desiredSalary: `🐱 ${Math.floor(Math.random() * 3) + 1}.${Math.floor(Math.random() * 10)}K`,
+      desiredSalary: `${speciesData.emoji} ${Math.floor(Math.random() * 3) + 1}.${Math.floor(Math.random() * 10)}K`,
       compatibility: getRandomValue(compatibilityOptions).value,
       background: randomBackground.value,
       medals: randomMedals
@@ -157,8 +179,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   }
 
   // Aplica un set de datos al formulario
-  const applyRandomData = (data) => {
-    Object.entries(data).forEach(([field, value]) => updateField(field, value))
+  const applyRandomData = (data) => {    Object.entries(data).forEach(([field, value]) => updateField(field, value))
   }
 
   const notifySuccess = (msg) => {
@@ -166,6 +187,24 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
       onNotify(msg, 'success')
     } else {
       console.info(msg)
+    }
+  }
+
+  // Cambio de especie: limpia los catálogos que ya no aplican
+  const handleSpeciesChange = (nextSpecies) => {
+    if (nextSpecies === currentSpecies) return
+
+    const next = getSpeciesData(nextSpecies)
+
+    updateField('species', next.id)
+    updateField('professional', [])
+    updateField('medals', [])
+
+    const mensaje = `${next.emoji} Modo ${next.label}: cargadas ${next.professions.length} profesiones y ${next.medals.length} medallas de ${next.credentialLabel.toLowerCase()}.`
+    if (typeof onNotify === 'function') {
+      onNotify(mensaje, 'info')
+    } else {
+      console.info(mensaje)
     }
   }
 
@@ -179,7 +218,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
     if (prefiereMenosMovimiento()) {
       applyRandomData(buildRandomData())
       rollingRef.current = false
-      notifySuccess('🎲 ¡Datos generados al azar! ¡Listo para el sueño de 8 horas!')
+      notifySuccess(`🎲 ¡Datos generados al azar! ¡Listo para ${speciesData.funText}!`)
       return
     }
 
@@ -212,7 +251,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         applyRandomData(buildRandomData())
         setIsRolling(false)
         rollingRef.current = false
-        notifySuccess('🎲 ¡Dados tirados! Tu gatito ya tiene currículum.')
+        notifySuccess(`🎲 ¡Dados tirados! Tu ${speciesData.label.toLowerCase()} ya tiene currículum.`)
       }
     }, TICK_MS)
   }
@@ -287,6 +326,32 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
       <div className="form-header">
         <h2 style={{ margin: 0, fontSize: 'var(--font-size-xxl)', fontWeight: 700, fontFamily: 'var(--font-family-heading)' }}>📝 Información del CV</h2>
         <p style={{ color: 'var(--text-soft)', margin: '0.5rem 0', fontSize: 'var(--font-size-base)' }}>Completa los datos o usa el generador aleatorio</p>
+      </div>
+
+      {/* ── Selector de especie (multi-mascota) ── */}
+      <div className="species-picker">
+        <span className="species-picker__label">¿Qué mascota es?</span>
+        <div className="species-picker__row" role="group" aria-label="Especie de la mascota">
+          {species.map(sp => {
+            const active = currentSpecies === sp.value
+            return (
+              <button
+                key={sp.value}
+                type="button"
+                className={`species-chip${active ? ' is-active' : ''}`}
+                aria-pressed={active}
+                onClick={() => handleSpeciesChange(sp.value)}
+                title={`${sp.label} · ${sp.credentialLabel}`}
+              >
+                <span className="species-chip__emoji" aria-hidden="true">{sp.emoji}</span>
+                <span className="species-chip__text">{sp.label}</span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="species-picker__hint">
+          {speciesData.credentialLabel} · {speciesProfessions.length} profesiones y {speciesMedals.length} medallas de {speciesData.label.toLowerCase()}
+        </p>
       </div>
 
       <div className="form-grid">
@@ -738,7 +803,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
               borderRadius: 'var(--radius-md)',
               border: '1px solid var(--color-border-light)'
             }}>
-              {medals.map((medal) => {
+              {speciesMedals.map((medal) => {
                 const isSelected = formData.medals?.some(m => m.id === medal.id) || false
                 return (
                   <label key={medal.id} className={`pill-checkbox ${isSelected ? 'active' : ''}`} style={{ padding: 'var(--spacing-xs) var(--spacing-md)' }}>
