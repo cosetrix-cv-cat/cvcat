@@ -254,6 +254,139 @@ export async function deleteCV(userId) {
 }
 
 // ============================================================
+// MASCOTAS · múltiples mascotas por usuario (tabla public.mascotas)
+// Columnas: id uuid, user_id uuid, nombre text, especie text,
+//           datos jsonb, creado_en timestamptz, actualizado_en timestamptz
+// RLS: auth.uid() = user_id (cada usuario ve solo lo suyo)
+// ============================================================
+
+const ESPECIES_VALIDAS = ['gato', 'perro', 'ave', 'otro']
+
+// Normaliza la especie a los valores permitidos por el CHECK de la tabla
+export function normalizarEspecie(especie) {
+  const valor = String(especie || '').toLowerCase().trim()
+  if (ESPECIES_VALIDAS.includes(valor)) return valor
+  if (valor === 'conejo' || valor === 'otra' || valor === 'otra mascota') return 'otro'
+  return 'gato'
+}
+
+// Los ids locales antiguos (pet-1699...) no son UUID: la tabla necesita un uuid real
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const esUuid = (valor) => typeof valor === 'string' && UUID_REGEX.test(valor)
+
+// Listar las mascotas del usuario (orden cronológico)
+export async function fetchMascotas(userId) {
+  if (!userId || isTestUserId(userId)) return []
+  if (!supabaseConfigurado) return []
+
+  try {
+    const { data, error } = await supabase
+      .from('mascotas')
+      .select('*')
+      .eq('user_id', userId)
+      .order('creado_en', { ascending: true })
+
+    if (error) {
+      // Tabla ausente o RLS bloqueando: no romper la app, seguir con localStorage
+      console.error('Error al cargar mascotas:', error.message || error)
+      return []
+    }
+
+    return Array.isArray(data) ? data : []
+  } catch (err) {
+    console.error('Error de red al cargar mascotas:', err)
+    return []
+  }
+}
+
+// Crear o actualizar una mascota.
+// - Si `pet.id` es un uuid existente → UPDATE (con guarda user_id)
+// - Si no → INSERT y devuelve la fila creada (con su uuid real)
+export async function upsertMascota(userId, pet) {
+  if (!userId || isTestUserId(userId) || !pet) return null
+  if (!supabaseConfigurado) return null
+
+  const fila = {
+    user_id: userId,
+    nombre: String(pet.nombre || pet.name || '').slice(0, 120),
+    especie: normalizarEspecie(pet.especie || pet.data?.species),
+    datos: (pet.datos && typeof pet.datos === 'object') ? pet.datos : (pet.data || {}),
+    actualizado_en: new Date().toISOString()
+  }
+
+  const idRemoto = pet.remoteId && esUuid(pet.remoteId)
+    ? pet.remoteId
+    : (esUuid(pet.id) ? pet.id : null)
+
+  try {
+    if (idRemoto) {
+      const { data, error } = await supabase
+        .from('mascotas')
+        .update(fila)
+        .eq('id', idRemoto)
+        .eq('user_id', userId)
+        .select()
+
+      if (error) {
+        console.error('Error al actualizar mascota:', error.message || error)
+        return null
+      }
+
+      if (Array.isArray(data) && data[0]) return data[0]
+
+      // La fila ya no existe (borrada en otro dispositivo): recrearla
+      const { data: recreada, error: errorRecrear } = await supabase
+        .from('mascotas')
+        .insert([fila])
+        .select()
+
+      if (errorRecrear) {
+        console.error('Error al recrear mascota:', errorRecrear.message || errorRecrear)
+        return null
+      }
+      return Array.isArray(recreada) && recreada[0] ? recreada[0] : null
+    }
+
+    const { data, error } = await supabase
+      .from('mascotas')
+      .insert([fila])
+      .select()
+
+    if (error) {
+      console.error('Error al crear mascota:', error.message || error)
+      return null
+    }
+    return Array.isArray(data) && data[0] ? data[0] : null
+  } catch (err) {
+    console.error('Error de red al guardar mascota:', err)
+    return null
+  }
+}
+
+// Eliminar una mascota (solo si pertenece al usuario)
+export async function deleteMascota(userId, petId) {
+  if (!userId || isTestUserId(userId) || !esUuid(petId)) return false
+  if (!supabaseConfigurado) return false
+
+  try {
+    const { error } = await supabase
+      .from('mascotas')
+      .delete()
+      .eq('id', petId)
+      .eq('user_id', userId)
+
+    if (error) {
+      console.error('Error al eliminar mascota:', error.message || error)
+      return false
+    }
+    return true
+  } catch (err) {
+    console.error('Error de red al eliminar mascota:', err)
+    return false
+  }
+}
+
+// ============================================================
 // Funciones del Muro Social Felino
 // ============================================================
 

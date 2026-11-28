@@ -6,7 +6,7 @@ import SocialFeed from './components/SocialFeed.jsx'
 import CatMatch from './components/CatMatch.jsx'
 import CatProfile from './components/CatProfile.jsx'
 import PartnerRegisterModal from './components/PartnerRegisterModal.jsx'
-import { supabase, uploadCatPhoto, saveCV, loadCV, isTestUserId } from './lib/supabaseClient.js'
+import { supabase, uploadCatPhoto, saveCV, loadCV, isTestUserId, fetchMascotas, upsertMascota, deleteMascota, esUuid, normalizarEspecie } from './lib/supabaseClient.js'
 import {
   THEMES,
   MODES,
@@ -512,6 +512,50 @@ function generarRegistro() {
   return `PT-${año}-${num}`
 }
 
+// Fila de `currículums` (CV legado) → objeto del formulario
+function formDataDesdeCV(savedCV) {
+  if (!savedCV) return { ...FORM_VACIO }
+  return {
+    ...FORM_VACIO,
+    name: savedCV.nombre || '',
+    alias: savedCV.alias || '',
+    age: savedCV.edad ? String(savedCV.edad) : '',
+    location: savedCV.ubicacion || '',
+    flag: savedCV.bandera || '🇺🇸',
+    furColor: savedCV.color_pelaje || '',
+    furPattern: savedCV.patron || 'Regular',
+    species: savedCV.especie || 'gato', // CVs antiguos => gato
+    breed: savedCV.raza || '',
+    favoriteFood: savedCV.alimento_preferido || '',
+    hunterLevel: savedCV.nivel_cazador || '',
+    gifts: Array.isArray(savedCV.regalos) ? savedCV.regalos : [],
+    professional: savedCV.profesiones || [],
+    skills: savedCV.habilidades || {},
+    schedule: savedCV.horas_sueño ? 'flexible' : 'Mañana (7-14h)',
+    sleepHours: savedCV.horas_sueño || 12,
+    desiredSalary: savedCV.salario_deseado || '',
+    compatibility: savedCV.compatibilidad || 'Muy compatible',
+    background: savedCV.fondo || 'pastel-blue',
+    medals: savedCV.medallas || [],
+    photo: null,
+    photoPreview: savedCV.foto_url || '',
+    combo: null
+  }
+}
+
+// Fila de `mascotas` → mascota del selector
+function mascotaDesdeFila(fila) {
+  const datos = (fila && typeof fila.datos === 'object' && fila.datos) ? fila.datos : {}
+  const especie = fila?.especie || datos.species || 'gato'
+  return {
+    id: fila.id,
+    remoteId: fila.id,
+    name: fila.nombre || datos.name || '',
+    emoji: getSpeciesData(especie).emoji,
+    data: { ...FORM_VACIO, ...datos, species: especie }
+  }
+}
+
 const PETS_STORAGE_PREFIX = 'patitascv_pets_'
 
 function cargarMascotasLocales(userId) {
@@ -715,6 +759,9 @@ function App() {
   const [activePetId, setActivePetId] = useState(null)
   const petsRestoredRef = useRef(false)
   const petsInitRef = useRef(false)
+  const petsRef = useRef([])
+  const mascotasNubeRef = useRef(false)
+  const avisoNubeRef = useRef(false)
 
   const [showShareModal, setShowShareModal] = useState(false)
   const [previewImage, setPreviewImage] = useState('')
@@ -1029,22 +1076,162 @@ function App() {
     return () => clearTimeout(timer)
   }, [pets, activePetId, user, testUser])
 
+  // Espejo de `pets` para leerlo dentro de funciones async
+  useEffect(() => {
+    petsRef.current = pets
+  }, [pets])
+
+  // ── Sincronización con public.mascotas (solo sesión real) ──
+  const nubeDisponible = () => Boolean(user?.id) && !testUser && !enVitrina
+
+  // Sube/actualiza una mascota y fija su id remoto en el estado
+  const empujarMascotaANube = async (pet) => {
+    if (!nubeDisponible() || !pet) return null
+    const fila = await upsertMascota(user.id, {
+      ...pet,
+      nombre: pet.name,
+      especie: normalizarEspecie(pet.data?.species),
+      datos: pet.data
+    })
+    if (!fila) {
+      if (!avisoNubeRef.current) {
+        avisoNubeRef.current = true
+        notify('⚠️ No se pudo sincronizar con la nube. Tus mascotas siguen guardadas en este dispositivo.', 'warning', 6000)
+      }
+      return null
+    }
+    setPets(prev => prev.map(p => (p.id === pet.id ? { ...p, remoteId: fila.id } : p)))
+    return fila
+  }
+
+  // Carga inicial: nube → local, con migración en ambos sentidos
+  useEffect(() => {
+    if (!user?.id || testUser || enVitrina) return
+    if (mascotasNubeRef.current) return
+    mascotasNubeRef.current = true
+
+    // A partir de acá las mascotas mandan sobre el CV legado de `currículums`
+    petsRestoredRef.current = true
+
+    let cancelado = false
+
+    const sincronizar = async () => {
+      const filas = await fetchMascotas(user.id)
+      if (cancelado) return
+
+      // Si el estado todavía no se hidrató, leer el caché local para no perder nada
+      const locales = petsRef.current.length > 0
+        ? petsRef.current
+        : (cargarMascotasLocales(user.id)?.pets || [])
+
+      // 1) La nube ya tiene mascotas: son la fuente de verdad
+      if (filas.length > 0) {
+        const deNube = filas.map(mascotaDesdeFila)
+
+        // Recuperar la última mascota usada en este dispositivo (si sigue existiendo)
+        const cache = cargarMascotasLocales(user.id)
+        const previa = cache?.pets?.find(p => p.id === cache.activeId)
+        const objetivo = (previa?.remoteId && deNube.find(p => p.id === previa.remoteId)) || deNube[0]
+
+        setPets(deNube)
+        setActivePetId(objetivo.id)
+        setFormData({ ...FORM_VACIO, ...objetivo.data })
+        setCamposConError([])
+        notify(
+          `☁️ ${deNube.length} mascota${deNube.length === 1 ? '' : 's'} cargada${deNube.length === 1 ? '' : 's'} de la nube.`,
+          'info',
+          3000
+        )
+
+        // Mascotas creadas sin conexión: mantenerlas y subirlas
+        const huerfanas = locales.filter(p => !p.remoteId && !deNube.some(n => n.id === p.id))
+        if (huerfanas.length > 0) {
+          setPets([...deNube, ...huerfanas])
+        }
+        for (const pet of huerfanas) {
+          await empujarMascotaANube(pet)
+        }
+        return
+      }
+
+      // 2) Nube vacía con mascotas locales: migrarlas
+      if (locales.length > 0) {
+        let migradas = 0
+        for (const pet of locales) {
+          const fila = await empujarMascotaANube(pet)
+          if (fila) migradas += 1
+        }
+        if (migradas > 0 && !cancelado) {
+          notify(
+            `☁️ ${migradas} mascota${migradas === 1 ? '' : 's'} sincronizada${migradas === 1 ? '' : 's'} con la nube.`,
+            'success',
+            3500
+          )
+        }
+        return
+      }
+
+      // 3) Cuenta sin mascotas: recuperar el CV legado como primera mascota
+      const legado = await loadCV(user.id)
+      if (cancelado) return
+
+      const datos = legado ? formDataDesdeCV(legado) : { ...FORM_VACIO }
+      if (legado) setCvSaved(true)
+
+      const id = `pet-${Date.now()}`
+      const semilla = {
+        id,
+        remoteId: null,
+        name: datos.name,
+        emoji: getSpeciesData(datos.species).emoji,
+        data: datos
+      }
+
+      setPets([semilla])
+      setActivePetId(id)
+      setFormData(datos)
+
+      const fila = await upsertMascota(user.id, {
+        ...semilla,
+        nombre: datos.name,
+        especie: normalizarEspecie(datos.species),
+        datos
+      })
+      if (fila && !cancelado) {
+        setPets(prev => prev.map(p => (p.id === id ? { ...p, remoteId: fila.id } : p)))
+      }
+    }
+
+    sincronizar()
+    return () => { cancelado = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, testUser, enVitrina])
+
   // ── Acciones de mascotas ──
   const crearMascota = () => {
     if (enVitrina) { pedirCuenta('guardar'); return }
     const id = `pet-${Date.now()}`
-    const nueva = { id, name: '', emoji: '🐱', data: { ...FORM_VACIO, registryId: generarRegistro() } }
+    const datos = { ...FORM_VACIO, registryId: generarRegistro() }
+    const nueva = { id, remoteId: null, name: '', emoji: '🐱', data: datos }
     setPets(prev => [...prev, nueva])
     setActivePetId(id)
-    setFormData({ ...FORM_VACIO, registryId: generarRegistro() })
+    setFormData(datos)
     setCamposConError([])
     notify('🐾 Nueva mascota creada. Completá sus datos.', 'success', 3500)
+
+    // Sincronizar con la nube (si falla, queda el respaldo local)
+    empujarMascotaANube(nueva)
   }
 
   const cambiarMascota = (id) => {
     if (!id || id === activePetId) return
     const pet = pets.find(p => p.id === id)
     if (!pet) return
+
+    // Guardar en la nube la mascota que dejamos, con los cambios recién hechos
+    const saliente = pets.find(p => p.id === activePetId)
+    if (saliente) empujarMascotaANube(saliente)
+
     setActivePetId(id)
     setFormData({ ...FORM_VACIO, ...(pet.data || {}) })
     setCamposConError([])
@@ -1057,6 +1244,12 @@ function App() {
       notify('Necesitás al menos una mascota en tu cuenta.', 'warning')
       return
     }
+    const eliminada = pets.find(p => p.id === id)
+    const idRemoto = eliminada?.remoteId || (esUuid(eliminada?.id) ? eliminada.id : null)
+    if (idRemoto && nubeDisponible()) {
+      deleteMascota(user.id, idRemoto)
+    }
+
     const restantes = pets.filter(p => p.id !== id)
     setPets(restantes)
     if (id === activePetId && restantes.length > 0) {
@@ -1065,7 +1258,7 @@ function App() {
       setFormData({ ...FORM_VACIO, ...(siguiente.data || {}) })
       setCamposConError([])
     }
-    notify('🗑️ Mascota eliminada de este dispositivo.', 'info', 3000)
+    notify(nubeDisponible() ? '🗑️ Mascota eliminada de la nube y de este dispositivo.' : '🗑️ Mascota eliminada de este dispositivo.', 'info', 3000)
   }
 
   // Cargar CV del usuario - Efecto separado que depende de user
@@ -1082,31 +1275,7 @@ function App() {
       try {
         const savedCV = await loadCV(user.id)
         if (savedCV) {
-          setFormData({
-            name: savedCV.nombre || '',
-            alias: savedCV.alias || '',
-            age: savedCV.edad ? String(savedCV.edad) : '',
-            location: savedCV.ubicacion || '',
-            flag: savedCV.bandera || '🇺🇸',
-            furColor: savedCV.color_pelaje || '',
-            furPattern: savedCV.patron || 'Regular',
-            species: savedCV.especie || 'gato', // CVs antiguos => gato
-            breed: savedCV.raza || '',
-            favoriteFood: savedCV.alimento_preferido || '',
-            hunterLevel: savedCV.nivel_cazador || '',
-            gifts: Array.isArray(savedCV.regalos) ? savedCV.regalos : [],
-            professional: savedCV.profesiones || [],
-            skills: savedCV.habilidades || {},
-            schedule: savedCV.horas_sueño ? 'flexible' : 'Mañana (7-14h)',
-            sleepHours: savedCV.horas_sueño || 12,
-            desiredSalary: savedCV.salario_deseado || '',
-            compatibility: savedCV.compatibilidad || 'Muy compatible',
-            background: savedCV.fondo || 'pastel-blue',
-            medals: savedCV.medallas || [],
-            photo: null,
-            photoPreview: savedCV.foto_url || '',
-            combo: null
-          })
+          setFormData(formDataDesdeCV(savedCV))
           setCvSaved(true)
         }
         cvLoadedRef.current.add(user.id)
@@ -1425,9 +1594,21 @@ function App() {
       }
 
       const result = await saveCV(user.id, formData, photoUrl)
-      if (result && result.id) {
+
+      // Sincronizar la mascota activa (incluye los datos del DNI frente/dorso)
+      const activa = petsRef.current.find(p => p.id === activePetId)
+      const filaMascota = activePetId
+        ? await empujarMascotaANube({ ...(activa || { id: activePetId }), name: formData.name, data: formData })
+        : null
+
+      if ((result && result.id) || filaMascota) {
         setCvSaved(true)
-        notify('¡CV guardado en la nube!', 'success')
+        notify(
+          filaMascota
+            ? '☁️ CV y mascota guardados en la nube.'
+            : '¡CV guardado en la nube!',
+          'success'
+        )
       } else {
         notify('No se pudo guardar el CV. Verifica tu sesión y los datos del formulario.', 'error')
       }
