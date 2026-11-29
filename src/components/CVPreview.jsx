@@ -1067,6 +1067,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const [semillaRealidad, setSemillaRealidad] = useState(0)
   const [catBatalla, setCatBatalla] = useState('siesta')
   const [rivalId, setRivalId] = useState('rival-michifuz')
+  const [reto, setReto] = useState(null)
 
   // Simulador de pack impreso + envío
   const [showPackModal, setShowPackModal] = useState(false)
@@ -1546,7 +1547,66 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     'Lo que realmente hace'
   )
 
-  const compartirVeredicto = () => compartirTexto(batalla.veredicto, 'Batalla de Patitas')
+  // Enlace de revancha: lleva el nombre, la especie y la categoría del retador
+  const enlaceReto = () => {
+    try {
+      const url = new URL(window.location.href)
+      url.hash = ''
+      const params = new URLSearchParams()
+      params.set('reto', formData.name || 'Mi mascota')
+      if (formData.species) params.set('especie', formData.species)
+      params.set('cat', catBatalla)
+      url.search = params.toString()
+      return url.toString()
+    } catch {
+      return ''
+    }
+  }
+
+  // ── ¿Qué tan parecido sos a tu mascota? (determinista, sin random) ──
+  const afinidadHumano = useMemo(() => {
+    const horas = Number(formData.sleepHours) || 0
+    const profesiones = Array.isArray(formData.professional) ? formData.professional.length : 0
+    const manas = Array.isArray(formData.quirks) ? formData.quirks.length : 0
+    const regalos = Array.isArray(formData.gifts) ? formData.gifts.length : 0
+    const horario = String(formData.schedule || '')
+    const salario = String(formData.desiredSalary || '')
+
+    let puntos = 38
+    puntos += Math.min(20, Math.max(0, horas)) * 0.9
+    puntos += Math.min(6, profesiones) * 2.2
+    puntos += Math.min(6, manas) * 1.6
+    puntos += Math.min(6, regalos) * 1.1
+    if (/mañana|manana/i.test(horario)) puntos += 4
+    if (/tarde/i.test(horario)) puntos += 2
+    if (/noche/i.test(horario)) puntos -= 3
+    if (/latita|atún|atun|pescado/i.test(salario)) puntos += 5
+    if (/\$/.test(salario)) puntos += 2
+
+    const pct = Math.max(12, Math.min(99, Math.round(puntos)))
+
+    const tramo = pct >= 85
+      ? { titulo: 'Almas gemelas felinas', frase: 'Piensan a la misma hora y duermen la misma siesta. Un solo cerebro, dos cuerpos.' }
+      : pct >= 65
+        ? { titulo: 'Muy compatibles', frase: 'Se entienden con una mirada… sobre todo cuando suena la lata.' }
+        : pct >= 45
+          ? { titulo: 'Compatibles con acuerdos', frase: 'Relación estable: uno cuida el sofá, el otro paga el alimento.' }
+          : pct >= 25
+            ? { titulo: 'Compatibilidad en terapia', frase: 'Se quieren, pero discuten por la almohada. Recomendado: siestas separadas.' }
+            : { titulo: 'Polos opuestos', frase: 'Ustedes dos son un experimento social. Funciona porque es gracioso.' }
+
+    return { pct, tramo, horas, profesiones, manas }
+  }, [formData])
+
+  const compartirAfinidad = () => compartirTexto(
+    `Mi afinidad con ${formData.name || 'mi mascota'} es ${afinidadHumano.pct}%: ${afinidadHumano.tramo.titulo}.\n${afinidadHumano.tramo.frase}`,
+    'Afinidad humano-mascota'
+  )
+  const compartirVeredicto = () => {
+    const enlace = enlaceReto()
+    const cuerpo = `${batalla.veredicto}\n\n¿Te animás a la revancha de Patitas? 👉 ${enlace}`
+    return compartirTexto(cuerpo, 'Batalla de Patitas')
+  }
 
   const compartirEmpleado = () => compartirTexto(
     `${formData.name || 'Mi mascota'} es Empleado del Mes (${empleado.mes?.nombre || ''} ${empleado.mes?.anio || ''}) con ${empleado.score} pts: ${empleado.motivo}`.replace(/\s+/g, ' ').trim(),
@@ -1752,14 +1812,75 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   )
 
   // ── Batalla de Patitas: rivales del usuario + rivales de muestra ──
+  // Retador externo que llega por enlace (?reto=…&especie=…&cat=…)
+  const retoRival = useMemo(() => {
+    if (!reto || !reto.nombre) return null
+    const emoji = (() => {
+      try {
+        return getSpeciesData(reto.especie || 'gato').emoji
+      } catch {
+        return '🐾'
+      }
+    })()
+    return {
+      id: 'reto-externo',
+      name: reto.nombre,
+      emoji,
+      data: { name: reto.nombre, species: reto.especie || '' }
+    }
+  }, [reto])
+
   const rivalesDisponibles = useMemo(() => {
     const otras = (Array.isArray(pets) ? pets : [])
       .filter((p) => p && p.id !== activePetId && p.name)
       .map((p) => ({ id: p.id, name: p.name, emoji: p.emoji || '🐾', data: p.data || {} }))
-    return [...otras, ...RIVALES_MUESTRA]
-  }, [pets, activePetId])
+    const base = [...otras, ...RIVALES_MUESTRA]
+    if (!retoRival) return base
+
+    // Evita duplicar al retador si ya existe con el mismo nombre
+    const clave = normalizarTexto(retoRival.name)
+    return [retoRival, ...base.filter((r) => normalizarTexto(r.name) !== clave)]
+  }, [pets, activePetId, retoRival])
 
   const rival = rivalesDisponibles.find((r) => r.id === rivalId) || rivalesDisponibles[0]
+
+  // Reto recibido por enlace: se guarda y se abre la pestaña Batalla
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      const nombre = (params.get('reto') || '').trim()
+      const especie = (params.get('especie') || '').trim()
+      const cat = (params.get('cat') || '').trim()
+
+      let entrante = null
+
+      if (nombre) {
+        entrante = { nombre, especie, cat }
+        sessionStorage.setItem('patitascv_reto', JSON.stringify(entrante))
+      } else {
+        const guardado = sessionStorage.getItem('patitascv_reto')
+        if (guardado) {
+          try { entrante = JSON.parse(guardado) } catch { entrante = null }
+        }
+      }
+
+      if (!entrante || !entrante.nombre) return
+
+      setReto(entrante)
+      if (entrante.cat && CATEGORIAS_BATALLA.some((c) => c.id === entrante.cat)) {
+        setCatBatalla(entrante.cat)
+      }
+      // No pisar el flujo de invitación de aliados
+      if (!params.get('aliado')) setVistaPanel('batalla')
+    } catch {
+      // Sin storage o URL rara: la app sigue normal
+    }
+  }, [])
+
+  // Elegir automáticamente al retador como rival del duelo
+  useEffect(() => {
+    if (retoRival) setRivalId(retoRival.id)
+  }, [retoRival])
 
   const batalla = useMemo(
     () => construirBatalla(
@@ -2279,6 +2400,31 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
         {/* ── Batalla de Patitas (duelo) ── */}
         {vistaPanel === 'batalla' && (
           <div className="batalla-panel">
+            {reto && (
+              <aside className="batalla-reto" aria-label="Reto recibido">
+                <span className="batalla-reto__icon" aria-hidden="true">⚔️</span>
+                <div className="batalla-reto__body">
+                  <p className="batalla-reto__kicker">¡Te desafiaron a una Batalla de Patitas!</p>
+                  <p className="batalla-reto__title">
+                    <strong>{reto.nombre}</strong> te espera en el duelo
+                  </p>
+                  <p className="batalla-reto__text">
+                    Categoría: {CATEGORIAS_BATALLA.find((c) => c.id === catBatalla)?.emoji}{' '}
+                    {CATEGORIAS_BATALLA.find((c) => c.id === catBatalla)?.label}
+                    {reto.especie ? ` · ${getSpeciesData(reto.especie).emoji} ${reto.especie}` : ''}
+                  </p>
+                </div>
+                <div className="batalla-reto__actions">
+                  <button type="button" className="btn btn-primary" onClick={compartirVeredicto}>
+                    🔗 Compartir revancha
+                  </button>
+                  <button type="button" className="btn btn-secondary" onClick={() => setReto(null)}>
+                    Entendido
+                  </button>
+                </div>
+              </aside>
+            )}
+
             <div className="batalla-cats" role="group" aria-label="Categoría del duelo">
               {CATEGORIAS_BATALLA.map((cat) => (
                 <button
@@ -4249,6 +4395,21 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               }}>
                 {shareText}
               </div>
+            </div>
+
+            <div className="afinidad" aria-label="Afinidad entre el humano y la mascota">
+              <p className="afinidad__kicker">🐾 ¿Qué tan parecido sos a tu mascota?</p>
+              <div className="afinidad__head">
+                <strong className="afinidad__pct">{afinidadHumano.pct}%</strong>
+                <span className="afinidad__titulo">{afinidadHumano.tramo.titulo}</span>
+              </div>
+              <span className="afinidad__bar" aria-hidden="true">
+                <span className="afinidad__fill" style={{ width: `${afinidadHumano.pct}%` }} />
+              </span>
+              <p className="afinidad__frase">{afinidadHumano.tramo.frase}</p>
+              <button type="button" className="btn btn-secondary afinidad__share" onClick={compartirAfinidad}>
+                🔗 Compartir afinidad
+              </button>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)' }}>

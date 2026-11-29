@@ -8755,3 +8755,153 @@ label span {
     flex: 1 1 auto;
   }
 }
+
+/* ============================================================
+   RETO DE BATALLA + AFINIDAD HUMANO/MASCOTA
+   UI fuera de las piezas exportadas (sin color-mix / backdrop)
+   ============================================================ */
+.batalla-reto {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  margin-bottom: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  border: 2px dashed var(--accent);
+  box-shadow: 0 10px 24px -22px rgba(0, 0, 0, 0.6);
+}
+
+.batalla-reto__icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.batalla-reto__body {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.batalla-reto__kicker {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.batalla-reto__title {
+  margin: 2px 0 4px;
+  font-family: var(--font-family-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.batalla-reto__text {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+
+.batalla-reto__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.batalla-reto__actions .btn {
+  min-height: 40px;
+  font-size: 12.5px;
+  padding: 8px 12px;
+}
+
+/* ── Afinidad ─────────────────────────────────────────────── */
+.afinidad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  margin-bottom: var(--spacing-lg);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+}
+
+.afinidad__kicker {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--text-soft);
+}
+
+.afinidad__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.afinidad__pct {
+  font-family: var(--font-family-heading);
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.afinidad__titulo {
+  font-family: var(--font-family-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.afinidad__bar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-0);
+  border: 1px solid var(--border-soft);
+  overflow: hidden;
+}
+
+.afinidad__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+.afinidad__frase {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.afinidad__share {
+  align-self: flex-start;
+  min-height: 40px;
+  font-size: 12.5px;
+  padding: 8px 12px;
+}
+
+@media (max-width: 480px) {
+  .batalla-reto__actions {
+    width: 100%;
+  }
+
+  .batalla-reto__actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .afinidad__share {
+    align-self: stretch;
+  }
+}
