@@ -580,6 +580,15 @@ const EMOJI_POR_RUBRO = {
   otro: '🤝'
 }
 
+// Normaliza para comparar ciudades y nombres (sin acentos ni mayúsculas)
+function normalizarTexto(valor) {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
 function capitalizar(texto) {
   const valor = String(texto || '').trim()
   if (!valor) return ''
@@ -591,10 +600,32 @@ function emojiDeRubro(rubro) {
   return EMOJI_POR_RUBRO[clave] || '🤝'
 }
 
-function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, onLockedAction }) {
+function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, onLockedAction, ciudadMascota = '' }) {
   const [copiado, setCopiado] = useState('')
   const [beneficiosNube, setBeneficiosNube] = useState(null)
   const [cargandoBeneficios, setCargandoBeneficios] = useState(true)
+  const [filtroCiudad, setFiltroCiudad] = useState('todas')
+  const [refAliado, setRefAliado] = useState('')
+  const [refCiudad, setRefCiudad] = useState('')
+  const preseleccionHecha = useRef(false)
+
+  // ── 1) Enlace de comercio aliado (?aliado= / ?ciudad=) ──────────────
+  // Se guarda en sessionStorage para no perderlo al navegar dentro de la app.
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      const aliado = (params.get('aliado') || '').trim()
+      const ciudad = (params.get('ciudad') || '').trim()
+
+      if (aliado) sessionStorage.setItem('patitascv_ref_aliado', aliado)
+      if (ciudad) sessionStorage.setItem('patitascv_ref_ciudad', ciudad)
+
+      setRefAliado(aliado || sessionStorage.getItem('patitascv_ref_aliado') || '')
+      setRefCiudad(ciudad || sessionStorage.getItem('patitascv_ref_ciudad') || '')
+    } catch {
+      // Storage bloqueado (modo privado estricto): seguimos sin referido
+    }
+  }, [])
 
   // Beneficios activos desde Supabase (si la tabla está vacía o falla → null)
   useEffect(() => {
@@ -615,6 +646,7 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
           id: fila.id || fila.codigo_cupon,
           marca: fila.nombre,
           emoji: emojiDeRubro(fila.rubro),
+          ciudad: (fila.ciudad || '').trim(),
           rubro: fila.ciudad ? `${capitalizar(fila.rubro)} · ${fila.ciudad}` : capitalizar(fila.rubro),
           beneficio: fila.titulo_promo || 'Beneficio exclusivo para la comunidad PatitasCV',
           codigo: fila.codigo_cupon
@@ -631,7 +663,7 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
   const alianzas = (() => {
     // 1) Datos reales de Supabase
     if (beneficiosNube && beneficiosNube.length > 0) {
-      return { reales: true, origen: 'nube', items: beneficiosNube.slice(0, 6) }
+      return { reales: true, origen: 'nube', items: beneficiosNube }
     }
 
     try {
@@ -639,10 +671,11 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
       if (aprobadas.length > 0) {
         return {
           reales: true,
-          items: aprobadas.slice(0, 4).map((p) => ({
+          items: aprobadas.map((p) => ({
             id: p.id || p.nombre,
             marca: p.nombre,
             emoji: p.emoji || '🤝',
+            ciudad: (p.ciudad || '').trim(),
             rubro: p.rubro,
             beneficio: p.beneficio || p.tagline || 'Beneficio exclusivo para la comunidad PatitasCV',
             codigo: p.cupon || p.coupon || 'PATITAS'
@@ -659,6 +692,7 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
           id: ejemplo.id,
           marca: ejemplo.name,
           emoji: ejemplo.emoji || '🐟',
+          ciudad: (ejemplo.ciudad || '').trim(),
           rubro: 'Ejemplo de alianza',
           beneficio: ejemplo.tagline || 'Beneficio de bienvenida',
           codigo: ejemplo.coupon
@@ -667,6 +701,65 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
 
     return { reales: false, items: [...conEjemplo, ...BENEFICIOS_MUESTRA] }
   })()
+
+  const itemsBase = alianzas.items
+
+  // Ciudades disponibles en los beneficios activos
+  const ciudades = (() => {
+    const vistas = new Map()
+    itemsBase.forEach((item) => {
+      const ciudad = (item.ciudad || '').trim()
+      if (!ciudad) return
+      const clave = normalizarTexto(ciudad)
+      if (!vistas.has(clave)) vistas.set(clave, ciudad)
+    })
+    return Array.from(vistas.values()).sort((a, b) => a.localeCompare(b, 'es'))
+  })()
+
+  // Preselección: ciudad del enlace (?ciudad=) y, si no hay, la de la mascota
+  useEffect(() => {
+    if (preseleccionHecha.current) return
+    if (ciudades.length === 0) return
+
+    const candidatas = [normalizarTexto(refCiudad), normalizarTexto(ciudadMascota)].filter(Boolean)
+    const elegida = ciudades.find((ciudad) => candidatas.includes(normalizarTexto(ciudad)))
+
+    if (elegida) setFiltroCiudad(elegida)
+    preseleccionHecha.current = true
+  }, [ciudades, refCiudad, ciudadMascota])
+
+  // Beneficio destacado del enlace de aliado (por id, cupón o nombre)
+  const beneficioRef = (() => {
+    if (!refAliado && !refCiudad) return null
+
+    if (refAliado) {
+      const buscado = normalizarTexto(refAliado)
+      const porAliado = itemsBase.find((item) => {
+        const id = normalizarTexto(item.id)
+        const codigo = normalizarTexto(item.codigo)
+        const marca = normalizarTexto(item.marca)
+        return id === buscado || codigo === buscado || marca === buscado
+          || (marca.length > 0 && (marca.includes(buscado) || buscado.includes(marca)))
+      })
+      if (porAliado) return porAliado
+    }
+
+    if (refCiudad) {
+      const buscada = normalizarTexto(refCiudad)
+      return itemsBase.find((item) => normalizarTexto(item.ciudad) === buscada) || null
+    }
+
+    return null
+  })()
+
+  const visibles = (filtroCiudad === 'todas'
+    ? itemsBase
+    : itemsBase.filter((item) => normalizarTexto(item.ciudad) === normalizarTexto(filtroCiudad))
+  ).slice(0, 6)
+
+  const avisar = (mensaje, tipo = 'info') => {
+    if (typeof onNotify === 'function') onNotify(mensaje, tipo)
+  }
 
   const copiarCodigo = async (item) => {
     if (readOnly) {
@@ -678,14 +771,58 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
       if (!navigator?.clipboard?.writeText) throw new Error('sin portapapeles')
       await navigator.clipboard.writeText(item.codigo)
       setCopiado(item.codigo)
-      if (typeof onNotify === 'function') {
-        onNotify(`📋 Código ${item.codigo} de ${item.marca} copiado.`, 'success')
-      }
+      avisar(`📋 Código ${item.codigo} de ${item.marca} copiado.`, 'success')
       setTimeout(() => setCopiado(''), 2500)
     } catch {
-      if (typeof onNotify === 'function') {
-        onNotify(`⚠️ No se pudo copiar. El código es ${item.codigo}.`, 'warning')
+      avisar(`⚠️ No se pudo copiar. El código es ${item.codigo}.`, 'warning')
+    }
+  }
+
+  // Enlace público del comercio: reutiliza la URL actual con ?aliado= y ?ciudad=
+  const enlacePromo = (item) => {
+    try {
+      const url = new URL(window.location.href)
+      url.hash = ''
+      const params = new URLSearchParams()
+      if (item.id) params.set('aliado', String(item.id))
+      if (item.ciudad) params.set('ciudad', item.ciudad)
+      url.search = params.toString()
+      return url.toString()
+    } catch {
+      return window.location.origin
+    }
+  }
+
+  // Compartir promo: permitido también en la vitrina (es información pública del comercio)
+  const compartirPromo = async (item) => {
+    const enlace = enlacePromo(item)
+    const mensaje = [
+      `${item.marca} te invita a PatitasCV 🐾`,
+      item.beneficio + (item.codigo ? ` (cupón ${item.codigo})` : ''),
+      item.ciudad ? `📍 ${item.ciudad}` : '',
+      enlace,
+      '',
+      'creado por @Jacinto.Cards'
+    ].filter(Boolean).join('\n')
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: `Promo de ${item.marca}`, text: mensaje })
+        avisar('✅ Promo compartida.', 'success')
+        return
+      } catch (error) {
+        // Solo la cancelación explícita del usuario termina el flujo;
+        // cualquier otro fallo (permisos, share sin soporte real) cae al portapapeles.
+        if (error && error.name === 'AbortError') return
       }
+    }
+
+    try {
+      if (!navigator?.clipboard?.writeText) throw new Error('sin portapapeles')
+      await navigator.clipboard.writeText(mensaje)
+      avisar('📋 Promo copiada. Pegala en WhatsApp o redes.', 'success')
+    } catch {
+      avisar('⚠️ No se pudo compartir la promo. Probá copiando el código.', 'warning')
     }
   }
 
@@ -702,8 +839,63 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
         </span>
       </header>
 
+      {/* Invitación de un comercio o de una ciudad (viene en el enlace) */}
+      {beneficioRef && (
+        <aside className="beneficios__banner" aria-label="Invitación de aliado local">
+          <span className="beneficios__banner-icon" aria-hidden="true">🏷️</span>
+          <div className="beneficios__banner-body">
+            <p className="beneficios__banner-kicker">Invitación de aliado local</p>
+            <p className="beneficios__banner-title">
+              <strong>{beneficioRef.marca}</strong> te espera en PatitasCV
+            </p>
+            <p className="beneficios__banner-text">{beneficioRef.beneficio}</p>
+            <p className="beneficios__banner-code">
+              Cupón <code>{beneficioRef.codigo}</code>
+              {beneficioRef.ciudad ? ` · ${beneficioRef.ciudad}` : ''}
+            </p>
+          </div>
+          <div className="beneficios__banner-actions">
+            <button type="button" className="btn btn-primary" onClick={() => copiarCodigo(beneficioRef)}>
+              {readOnly ? '🔒' : '🎟️'} Canjear
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => compartirPromo(beneficioRef)}>
+              🔗 Compartir
+            </button>
+          </div>
+        </aside>
+      )}
+
+      {/* Filtro por ciudad (solo si hay más de una) */}
+      {ciudades.length > 1 && (
+        <div className="beneficios__filtros" role="group" aria-label="Filtrar beneficios por ciudad">
+          <button
+            type="button"
+            className={`beneficios__chip${filtroCiudad === 'todas' ? ' is-active' : ''}`}
+            aria-pressed={filtroCiudad === 'todas'}
+            onClick={() => setFiltroCiudad('todas')}
+          >
+            Todas
+          </button>
+          {ciudades.map((ciudad) => (
+            <button
+              key={ciudad}
+              type="button"
+              className={`beneficios__chip${filtroCiudad === ciudad ? ' is-active' : ''}`}
+              aria-pressed={filtroCiudad === ciudad}
+              onClick={() => setFiltroCiudad(ciudad)}
+            >
+              {ciudad}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="beneficios__grid">
-        {alianzas.items.map((item) => (
+        {visibles.length === 0 ? (
+          <p className="beneficios__empty">
+            Todavía no hay beneficios en {filtroCiudad}. Probá con “Todas”.
+          </p>
+        ) : visibles.map((item) => (
           <article className="beneficio" key={item.id}>
             <span className="beneficio__emoji" aria-hidden="true">{item.emoji}</span>
             <div className="beneficio__body">
@@ -711,24 +903,32 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
               <p className="beneficio__rubro">{item.rubro}</p>
               <p className="beneficio__texto">{item.beneficio}</p>
             </div>
-            <button
-              type="button"
-              className="beneficio__codigo"
-              onClick={() => copiarCodigo(item)}
-              aria-label={`Copiar código ${item.codigo} de ${item.marca}`}
-            >
-              <span className="beneficio__codigo-valor">{copiado === item.codigo ? '¡Copiado!' : item.codigo}</span>
-              <span className="beneficio__codigo-icon" aria-hidden="true">{copiado === item.codigo ? '✓' : '⧉'}</span>
-            </button>
+            <div className="beneficio__acciones">
+              <button
+                type="button"
+                className="beneficio__codigo"
+                onClick={() => copiarCodigo(item)}
+                aria-label={`Copiar código ${item.codigo} de ${item.marca}`}
+              >
+                <span className="beneficio__codigo-valor">{copiado === item.codigo ? '¡Copiado!' : item.codigo}</span>
+                <span className="beneficio__codigo-icon" aria-hidden="true">{copiado === item.codigo ? '✓' : '⧉'}</span>
+              </button>
+              <button
+                type="button"
+                className="beneficio__share"
+                onClick={() => compartirPromo(item)}
+                aria-label={`Compartir promo de ${item.marca}`}
+                title="Compartir promo"
+              >
+                🔗
+              </button>
+            </div>
           </article>
         ))}
       </div>
-
-
     </section>
   )
 }
-
 // ============================================================
 // DNI DE MASCOTA · caras frente y dorso
 // Solo colores planos (sin color-mix ni backdrop-filter) para
@@ -3113,6 +3313,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               onOpenPartnerRegister={onOpenPartnerRegister}
               readOnly={readOnly}
               onLockedAction={onLockedAction}
+              ciudadMascota={formData.location || ''}
             />
 
             {/* Extras: pack impreso + invitación */}

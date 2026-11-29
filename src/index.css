@@ -8594,3 +8594,164 @@ label span {
     min-height: 40px;
   }
 }
+
+/* ============================================================
+   BENEFICIOS · invitación de aliado, filtro por ciudad y promo
+   (UI fuera de las piezas exportadas: sin color-mix ni backdrop)
+   ============================================================ */
+.beneficios__banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  margin-bottom: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  border: 2px dashed var(--accent);
+  box-shadow: 0 8px 20px -18px rgba(0, 0, 0, 0.5);
+}
+
+.beneficios__banner-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.beneficios__banner-body {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.beneficios__banner-kicker {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.beneficios__banner-title {
+  margin: 2px 0 4px;
+  font-family: var(--font-family-heading);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.beneficios__banner-text {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.beneficios__banner-code {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.beneficios__banner-code code {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-0);
+  border: 1px solid var(--border-soft);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.beneficios__banner-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.beneficios__banner-actions .btn {
+  min-height: 40px;
+  font-size: 12.5px;
+  padding: 8px 12px;
+}
+
+/* Chips de ciudad */
+.beneficios__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--spacing-md);
+}
+
+.beneficios__chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-0);
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-heading);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.beneficios__chip:hover {
+  border-color: var(--accent);
+  color: var(--color-text-primary);
+}
+
+.beneficios__chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.beneficios__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px dashed var(--border-soft);
+  font-size: 13px;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+/* Acciones dentro de la tarjeta de beneficio */
+.beneficio__acciones {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.beneficio__acciones .beneficio__codigo {
+  flex: 1 1 auto;
+}
+
+.beneficio__share {
+  flex: 0 0 auto;
+  width: 42px;
+  min-height: 42px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-0);
+  color: var(--color-text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.beneficio__share:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+@media (max-width: 480px) {
+  .beneficios__banner-actions {
+    width: 100%;
+  }
+
+  .beneficios__banner-actions .btn {
+    flex: 1 1 auto;
+  }
+}
