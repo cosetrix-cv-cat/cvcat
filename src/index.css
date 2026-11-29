@@ -1342,6 +1342,50 @@ input[type="color"]:focus-visible {
   align-self: start;
 }
 
+/* En escritorio la columna de vista previa puede ser más alta que el viewport:
+   se le da scroll propio para que Beneficios, Pack impreso e Invitación queden
+   siempre alcanzables. Las piezas de captura (.pdf-sheet / .share-card) son
+   `position: fixed`, así que no generan desborde ni se ven afectadas.
+   Solo DESKTOP: en móvil se desactiva (ver media queries). */
+@media (min-width: 960px) {
+  .preview-sticky {
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-soft) transparent;
+  }
+
+  .preview-sticky::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .preview-sticky::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .preview-sticky::-webkit-scrollbar-thumb {
+    background: var(--border-soft);
+    border-radius: 999px;
+  }
+
+  .preview-sticky::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+  }
+
+  /* La columna deja de crear "containing block" para elementos fixed
+     (backdrop-filter lo hacía). Así las hojas de captura (.pdf-sheet /
+     .share-card, que son position: fixed y viven a -10000px) siguen
+     colgando del viewport y html2canvas las mide igual que antes:
+     el scroll interno de esta columna no puede recortarlas.
+     El fondo, borde y sombra del card se mantienen (Claymorphism intacto). */
+  .preview-sticky.glass-card-light {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 .form-scrollable {
   overflow-y: auto;
 }
@@ -1551,7 +1595,6 @@ input[type="color"]:focus-visible {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--border-soft);
-  display: flex;
   justify-content: space-around;
   padding: var(--spacing-xs) 0;
   z-index: 100;
@@ -1600,6 +1643,8 @@ input[type="color"]:focus-visible {
   .preview-sticky {
     position: static;
     align-self: stretch;
+    max-height: none;
+    overflow: visible;
   }
 }
 
@@ -1619,10 +1664,18 @@ input[type="color"]:focus-visible {
   .preview-sticky {
     position: static;
     align-self: stretch;
+    max-height: none;
+    overflow: visible;
   }
   
   .mobile-bottom-nav {
     display: flex;
+  }
+
+  /* La barra inferior es fija: se compensa con espacio real al final
+     para que nunca tape el último bloque del contenido. */
+  .app-container {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
   
   .desktop-only {

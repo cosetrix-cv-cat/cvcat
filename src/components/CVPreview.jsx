@@ -594,6 +594,7 @@ function emojiDeRubro(rubro) {
 function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, onLockedAction }) {
   const [copiado, setCopiado] = useState('')
   const [beneficiosNube, setBeneficiosNube] = useState(null)
+  const [cargandoBeneficios, setCargandoBeneficios] = useState(true)
 
   // Beneficios activos desde Supabase (si la tabla está vacía o falla → null)
   useEffect(() => {
@@ -620,6 +621,7 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
         }))
 
       setBeneficiosNube(validas.length > 0 ? validas : null)
+      setCargandoBeneficios(false)
     }
 
     cargar()
@@ -691,8 +693,12 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
     <section className="beneficios" aria-label="Beneficios de aliados">
       <header className="beneficios__head">
         <h3 className="beneficios__title">🎟️ Beneficios de aliados</h3>
-        <span className="beneficios__badge">
-          {alianzas.reales ? 'Canjeables' : 'Muestra'}
+        <span className="beneficios__badge" aria-live="polite">
+          {cargandoBeneficios
+            ? 'Cargando…'
+            : alianzas.reales
+              ? 'Canjeables'
+              : 'Muestra'}
         </span>
       </header>
 
