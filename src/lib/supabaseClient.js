@@ -522,8 +522,12 @@ export async function fetchAdminOverview() {
 }
 
 // Borrado administrativo (la RLS decide si el usuario puede hacerlo)
+// Borrado administrativo: solo acepta un UUID v1–v5 bien formado
+const UUID_ADMIN_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
 export async function deleteMascotaAdmin(id) {
-  if (!id) return { ok: false, error: 'ID inválido' }
+  if (!id) return { ok: false, error: 'ID de mascota inválido' }
+  if (!UUID_ADMIN_REGEX.test(String(id))) return { ok: false, error: 'ID de mascota inválido' }
   if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado' }
 
   try {

@@ -156,6 +156,29 @@ function clearTestDataLocally(userId) {
   }
 }
 
+// Limpieza de datos del usuario al cerrar sesión.
+// Evita que queden DNI, contactos o credenciales en equipos compartidos.
+function limpiarDatosLocalesDeUsuario(userId) {
+  try {
+    if (typeof localStorage === 'undefined') return
+
+    if (userId) {
+      localStorage.removeItem(`patitascv_pets_${userId}`)
+    }
+    localStorage.removeItem('patitascv_embajador')
+
+    // Tarjetas y extras guardados con el prefijo de la app
+    const sobrantes = []
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const clave = localStorage.key(i)
+      if (clave && clave.startsWith('PatitasCV_')) sobrantes.push(clave)
+    }
+    sobrantes.forEach((clave) => localStorage.removeItem(clave))
+  } catch (e) {
+    console.warn('No se pudieron limpiar los datos locales del usuario:', e)
+  }
+}
+
 // Componente de recordatorio PWA
 const PWANotification = ({ showUpdate, onUpdate }) => {
   if (!showUpdate) return null
@@ -1741,6 +1764,7 @@ function App() {
     if (testUser) {
       // Salir de modo prueba
       clearTestDataLocally(testUser.id)
+      limpiarDatosLocalesDeUsuario(testUser.id)
       testUserRef.current = null
       setTestUser(null)
       setUser(null)
@@ -1759,7 +1783,9 @@ function App() {
     }
 
     // Cerrar sesión real de Supabase
+    const idQueSale = user?.id
     await supabase.auth.signOut()
+    limpiarDatosLocalesDeUsuario(idQueSale)
     setUser(null)
     setAuthError('')
     setFormData({
