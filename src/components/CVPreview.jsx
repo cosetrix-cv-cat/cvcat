@@ -888,29 +888,106 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const combosCelebradosRef = useRef(new Set())
   const ultimoNivelRef = useRef(null)
 
-  // Helper compartido: captura la tarjeta del CV de forma segura (sin carreras, sin pantalla negra, sin recortes)
-  // Convierte <img> externas (blob:/http:) a dataURL para evitar CORS y
-  // pantalla negra en html2canvas. Compartido por la tarjeta y la hoja A4.
-  const prepararImagenesParaCaptura = async (node) => {
-    const images = node.querySelectorAll('img')
-    for (const img of images) {
-      if (img.src && !img.src.startsWith('data:')) {
-        try {
-          img.setAttribute('crossOrigin', 'anonymous')
-          const response = await fetch(img.src, { mode: 'cors' })
-          const blob = await response.blob()
-          const dataUrl = await new Promise((resolve) => {
-            const reader = new FileReader()
-            reader.onloadend = () => resolve(reader.result)
-            reader.readAsDataURL(blob)
-          })
-          img.src = dataUrl
-        } catch (e) {
-          console.warn('No se pudo convertir imagen a dataURL:', e)
-          img.setAttribute('crossOrigin', 'anonymous')
-        }
+  // ------------------------------------------------------------
+  // Normalización de fotos para la captura (CV, PDF, DNI, tarjetas)
+  //
+  // Tres problemas reales que se resuelven acá:
+  //  1) Fotos rectangulares de celular con EXIF: se "hornean" con
+  //     createImageBitmap({ imageOrientation: 'from-image' }) para que
+  //     no salgan giradas ni deformadas en el exportado.
+  //  2) Fotos de 12 MP: se reescalan a un máximo de 1600 px de lado,
+  //     porque html2canvas a scale 2/3 podía quedarse sin memoria y
+  //     devolver la foto en blanco o romper la captura.
+  //  3) blob:/http: → dataURL + ESPERA REAL de decodificación: antes
+  //     se asignaba img.src y se capturaba al instante, así que si el
+  //     navegador todavía no tenía el bitmap, la foto salía vacía.
+  // ------------------------------------------------------------
+  const MAX_CAPTURA_PX = 1600
+
+  const esperarImagenLista = (img) => new Promise((resolve) => {
+    let resuelto = false
+    const fin = () => {
+      if (resuelto) return
+      resuelto = true
+      resolve()
+    }
+
+    if (img.complete && img.naturalWidth > 0) {
+      if (typeof img.decode === 'function') {
+        img.decode().then(fin).catch(fin)
+      } else {
+        fin()
+      }
+      return
+    }
+
+    img.addEventListener('load', fin, { once: true })
+    img.addEventListener('error', fin, { once: true })
+    setTimeout(fin, 5000) // red lenta: no bloquear el exportado para siempre
+  })
+
+  const imagenADataUrlSegura = async (src) => {
+    const respuesta = await fetch(src, { mode: 'cors' })
+    if (!respuesta.ok) throw new Error(`No se pudo leer la imagen (${respuesta.status})`)
+    const blob = await respuesta.blob()
+
+    // Convierte respetando EXIF y acota el tamaño final
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' })
+        const ladoMayor = Math.max(bitmap.width, bitmap.height) || 1
+        const escala = Math.min(1, MAX_CAPTURA_PX / ladoMayor)
+        const ancho = Math.max(1, Math.round(bitmap.width * escala))
+        const alto = Math.max(1, Math.round(bitmap.height * escala))
+
+        const lienzo = document.createElement('canvas')
+        lienzo.width = ancho
+        lienzo.height = alto
+        const ctx = lienzo.getContext('2d')
+        ctx.imageSmoothingEnabled = true
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(bitmap, 0, 0, ancho, alto)
+        if (typeof bitmap.close === 'function') bitmap.close()
+
+        return lienzo.toDataURL('image/jpeg', 0.92)
+      } catch (e) {
+        // Navegador sin soporte de orientación: seguimos con el fallback
       }
     }
+
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onloadend = () => resolve(reader.result)
+      reader.onerror = () => reject(new Error('No se pudo convertir la imagen'))
+      reader.readAsDataURL(blob)
+    })
+  }
+
+  // Helper compartido: deja todas las <img> del nodo listas para html2canvas
+  const prepararImagenesParaCaptura = async (node) => {
+    const images = Array.from(node.querySelectorAll('img'))
+
+    await Promise.all(images.map(async (img) => {
+      const src = img.currentSrc || img.src || img.getAttribute('src') || ''
+      if (!src) return
+
+      if (!src.startsWith('data:')) {
+        try {
+          img.setAttribute('crossOrigin', 'anonymous')
+          img.src = await imagenADataUrlSegura(src)
+        } catch (e) {
+          console.warn('No se pudo normalizar la imagen para la captura:', e)
+          try {
+            img.setAttribute('crossOrigin', 'anonymous')
+          } catch {
+            // Sin crossOrigin igual intentamos capturar
+          }
+        }
+      }
+
+      // Clave: no devolver el control hasta que el bitmap esté listo
+      await esperarImagenLista(img)
+    }))
   }
 
   const captureCard = async () => {

@@ -8509,3 +8509,40 @@ label span {
 .familia-empty .btn {
   min-height: 46px;
 }
+
+/* ============================================================
+   FOTOS EN PIEZAS EXPORTABLES · robustez de captura
+   - image-orientation: from-image  → fotos de celular (EXIF) no
+     salen giradas al rasterizar con html2canvas.
+   - object-fit/position explícitos → una foto rectangular (vertical
+     u horizontal) se recorta centrada, nunca se estira ni se rompe.
+   Solo aplica a las imágenes de las piezas; no introduce color-mix()
+   ni backdrop-filter() en zonas capturadas.
+   ============================================================ */
+.cv-card img.cat-avatar,
+.cv-card img.bg-photo,
+.pdf-sheet__photo img,
+.share-card__avatar img,
+.share-card img,
+.dni-face__photo img,
+.sc-emp__avatar img,
+.sc-fam__pet img,
+.sc-bat__avatar img {
+  image-orientation: from-image;
+  object-fit: cover;
+  object-position: center top;
+  max-width: 100%;
+}
+
+/* La foto de fondo de la tarjeta cubre todo el lienzo sin deformarse */
+.cv-card img.bg-photo {
+  object-position: center center;
+}
+
+/* Pista visual mientras una foto pesada termina de decodificar */
+.cv-card img.cat-avatar,
+.pdf-sheet__photo img,
+.share-card__avatar img,
+.dni-face__photo img {
+  background-color: var(--surface-2);
+}

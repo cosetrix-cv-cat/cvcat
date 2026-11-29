@@ -220,11 +220,20 @@ function CatProfile({ user, onClose }) {
                 <img 
                   src={profile.fotoPreview} 
                   alt="Perfil" 
+                  decoding="async"
+                  onError={() => {
+                    // Foto ilegible (HEIC sin soporte, archivo dañado, EXIF raro):
+                    // volvemos al placeholder en vez de mostrar el icono roto
+                    setError('No pudimos mostrar esa foto. Probá con un JPG o PNG.')
+                    updateField('fotoPreview', '')
+                    updateField('foto_url', '')
+                  }}
                   style={{ 
                     width: '100%', 
                     height: '100%', 
                     borderRadius: '50%', 
                     objectFit: 'cover',
+                    objectPosition: 'center top',
                     border: '4px solid var(--surface-0)',
                     boxShadow: 'var(--shadow-lg)'
                   }}
