@@ -724,16 +724,7 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
         ))}
       </div>
 
-      <button
-        type="button"
-        className="beneficios__cta"
-        onClick={() => {
-          if (typeof onOpenPartnerRegister === 'function') onOpenPartnerRegister()
-          else if (typeof onNotify === 'function') onNotify('El registro de aliados no está disponible ahora.', 'info')
-        }}
-      >
-        🤝 Sumar mi negocio a los beneficios
-      </button>
+
     </section>
   )
 }
@@ -855,7 +846,7 @@ function DniFace({ side = 'front', formData, speciesData, variante = '' }) {
   )
 }
 
-function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify, onValidate, onOpenPartnerRegister, readOnly = false, onLockedAction, pets = [], activePetId = null }) {
+function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setShowShareModal, previewImage, setPreviewImage, user, onNotify, onValidate, onOpenPartnerRegister, onActivarFamilia, readOnly = false, onLockedAction, pets = [], activePetId = null }) {
   // Candado de la vitrina: bloquea descarga / compartir / publicar
   const candado = (motivo) => {
     if (typeof onLockedAction === 'function') onLockedAction(motivo)
@@ -2076,6 +2067,27 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
         {/* ── Modo Pareja / Familia ── */}
         {vistaPanel === 'familia' && (
           <div className="familia-panel">
+            {!formData.familyMode ? (
+              <div className="familia-empty">
+                <span className="familia-empty__icon" aria-hidden="true">💞</span>
+                <h3 className="familia-empty__title">Tu dupla todavía no existe</h3>
+                <p className="familia-empty__text">
+                  Activá el modo pareja/familia y sumá a su compañero: la credencial y la tarjeta de la dupla se arman solas.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    if (readOnly) { if (typeof onLockedAction === 'function') onLockedAction('editar'); return }
+                    if (typeof onActivarFamilia === 'function') onActivarFamilia()
+                    else if (typeof onNotify === 'function') onNotify('Activá el modo pareja/familia desde el formulario.', 'info')
+                  }}
+                >
+                  💞 Activar modo pareja / familia
+                </button>
+              </div>
+            ) : (
+            <>
             <article className="familia-card">
               <p className="familia-card__kicker">EN DUPLA</p>
 
@@ -2106,15 +2118,11 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               <p className="familia-card__sign">creado por <strong>@Jacinto.Cards</strong></p>
             </article>
 
-            {!formData.familyMode ? (
-              <p className="familia-panel__hint">
-                Activá <strong>💞 Modo Pareja / Familia</strong> en el formulario para completar la dupla.
-              </p>
-            ) : null}
-
             <button type="button" className="btn btn-primary" onClick={descargarFamilia}>
               {readOnly ? '🔒' : '📥'} Descargar tarjeta de la dupla
             </button>
+            </>
+            )}
           </div>
         )}
 

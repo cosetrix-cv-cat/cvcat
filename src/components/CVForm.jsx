@@ -825,6 +825,93 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
     }
   }
 
+  // ── Vitrina de muestra: resumen compacto en lugar del formulario bloqueado ──
+  if (readOnly) {
+    const resumen = [
+      formData.name ? { icono: '🐾', texto: formData.name } : null,
+      formData.alias ? { icono: '🏷️', texto: formData.alias } : null,
+      formData.age ? { icono: '👶', texto: `${formData.age} años` } : null,
+      formData.location ? { icono: '📍', texto: formData.location } : null
+    ].filter(Boolean)
+
+    return (
+      <div
+        className="cv-form-root"
+        style={{
+          background: 'var(--gradient-cats-cafe)',
+          padding: 'var(--spacing-xl)',
+          overflowY: 'auto',
+          flex: 1
+        }}
+      >
+        <div className="form-header">
+          <h2 style={{ margin: 0, fontSize: 'var(--font-size-xxl)', fontWeight: 700, fontFamily: 'var(--font-family-heading)' }}>
+            🐾 Vitrina de muestra
+          </h2>
+          <p style={{ color: 'var(--text-soft)', margin: '0.5rem 0', fontSize: 'var(--font-size-base)' }}>
+            Así se ve una credencial real. Estás en modo solo lectura: mirá, probá fondos y creá la tuya cuando quieras.
+          </p>
+        </div>
+
+        <div className="vitrina-banner" role="status">
+          <span className="vitrina-banner__icon" aria-hidden="true">🔒</span>
+          <div className="vitrina-banner__text">
+            <strong>Los datos son de ejemplo</strong>
+            <span>No se pueden editar ni descargar en la vitrina.</span>
+          </div>
+          <div className="vitrina-banner__fondos">
+            <span className="vitrina-banner__label">Probá fondos:</span>
+            <div className="vitrina-banner__swatches" role="group" aria-label="Cambiar el fondo de la tarjeta">
+              {backgrounds.map((bg) => (
+                <button
+                  key={bg.value}
+                  type="button"
+                  className={`bg-swatch${formData.background === bg.value ? ' is-active' : ''}`}
+                  style={{ background: bg.color }}
+                  onClick={() => updateField('background', bg.value)}
+                  aria-pressed={formData.background === bg.value}
+                  aria-label={`Fondo ${bg.label}`}
+                  title={bg.label}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {resumen.length > 0 && (
+          <ul className="vitrina-resumen" aria-label="Datos de ejemplo de la credencial">
+            {resumen.map((item) => (
+              <li key={item.icono} className="vitrina-resumen__chip">
+                <span aria-hidden="true">{item.icono}</span> {item.texto}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <ul className="vitrina-resumen__list">
+          <li>💼 20 profesiones y 20 medallas para personalizar la credencial</li>
+          <li>🪪 DNI de mascota con frente, dorso y lámina para imprimir</li>
+          <li>📸 Tarjetas para compartir: realidad, batalla, empleado del mes y dupla</li>
+        </ul>
+
+        <div className="vitrina-resumen__cta">
+          <button
+            type="button"
+            className="btn btn-primary vitrina-cta__btn"
+            onClick={() => {
+              if (typeof onLockedAction === 'function') onLockedAction('guardar')
+            }}
+          >
+            <span>✨ Crear mi credencial</span>
+          </button>
+          <p className="vitrina-resumen__sign">
+            creado por <strong>@Jacinto.Cards</strong>
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       className="cv-form-root"

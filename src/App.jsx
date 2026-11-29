@@ -868,6 +868,11 @@ function App() {
   const [showAdminPanel, setShowAdminPanel] = useState(false)
   const [esSuperAdmin, setEsSuperAdmin] = useState(false)
   const abrirRegistroAliado = () => setShowPartnerRegister(true)
+  // Activar el modo pareja/familia desde el estado vacío del preview
+  const activarFamilia = () => {
+    if (enVitrina) { pedirCuenta('editar'); return }
+    setFormData((prev) => ({ ...prev, familyMode: true }))
+  }
   const cerrarRegistroAliado = () => setShowPartnerRegister(false)
 
   // ------------------------------------------------------------
@@ -2293,7 +2298,7 @@ function App() {
                     minHeight: '44px'
                   }}
                 >
-                  🚪 Salir
+                  {enVitrina ? '🚪 Salir de la vitrina' : '🚪 Salir'}
                 </button>
                 <button
                   type="button"
@@ -2363,6 +2368,7 @@ function App() {
                   onNotify={notify}
                   onValidate={validarCV}
                   onOpenPartnerRegister={abrirRegistroAliado}
+                  onActivarFamilia={activarFamilia}
                   readOnly={enVitrina}
                   onLockedAction={pedirCuenta}
                   errors={camposConError}
