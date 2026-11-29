@@ -166,6 +166,8 @@ function limpiarDatosLocalesDeUsuario(userId) {
       localStorage.removeItem(`patitascv_pets_${userId}`)
     }
     localStorage.removeItem('patitascv_embajador')
+    // Postulaciones de aliados: guardan nombre, ciudad y contacto (PII)
+    localStorage.removeItem('patitascv_partner_requests')
 
     // Tarjetas y extras guardados con el prefijo de la app
     const sobrantes = []
@@ -176,6 +178,13 @@ function limpiarDatosLocalesDeUsuario(userId) {
     sobrantes.forEach((clave) => localStorage.removeItem(clave))
   } catch (e) {
     console.warn('No se pudieron limpiar los datos locales del usuario:', e)
+  }
+
+  // Referidos, retos y avisos de la sesión (aliado, ciudad, reto, instalación)
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.clear()
+  } catch (e) {
+    console.warn('No se pudo limpiar el sessionStorage:', e)
   }
 }
 

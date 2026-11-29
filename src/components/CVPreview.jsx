@@ -1,7 +1,25 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import html2canvas from 'html2canvas'
-import jsPDF from 'jspdf'
+// Las librerías de captura/PDF son pesadas (≈1 MB): se cargan sólo al exportar,
+// así el bundle inicial queda liviano y la app abre rápido.
+let html2canvasCache = null
+let jsPDFCache = null
+
+async function cargarHtml2Canvas() {
+  if (!html2canvasCache) {
+    const mod = await import('html2canvas')
+    html2canvasCache = mod.default || mod
+  }
+  return html2canvasCache
+}
+
+async function cargarJsPDF() {
+  if (!jsPDFCache) {
+    const mod = await import('jspdf')
+    jsPDFCache = mod.jsPDF || mod.default || mod
+  }
+  return jsPDFCache
+}
 import { professionCombos, schedules, getSpeciesData, speciesSpecialtyWord } from '../data/catOptions.js'
 import { crearPublicacion, uploadCatPhoto, isTestUserId, fetchBeneficiosActivos } from '../lib/supabaseClient.js'
 import { getSponsor, SPONSOR_SLOTS, sponsorExample, getApprovedPartners } from '../data/sponsors.js'
@@ -1255,7 +1273,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
 
       await prepararImagenesParaCaptura(card)
 
-      const canvas = await html2canvas(card, {
+      const canvas = await (await cargarHtml2Canvas())(card, {
         useCORS: true,
         allowTaint: false,
         backgroundColor: '#ffffff',
@@ -1291,7 +1309,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     const ancho = Math.round(sheet.offsetWidth)
     const alto = Math.round(sheet.offsetHeight)
 
-    const canvas = await html2canvas(sheet, {
+    const canvas = await (await cargarHtml2Canvas())(sheet, {
       useCORS: true,
       allowTaint: false,
       backgroundColor: '#ffffff',
@@ -1330,7 +1348,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     const ancho = Math.round(node.offsetWidth)
     const alto = Math.round(node.offsetHeight)
 
-    const canvas = await html2canvas(node, {
+    const canvas = await (await cargarHtml2Canvas())(node, {
       useCORS: true,
       allowTaint: false,
       backgroundColor: null,
@@ -1365,7 +1383,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     const ancho = Math.round(node.offsetWidth)
     const alto = Math.round(node.offsetHeight)
 
-    const canvas = await html2canvas(node, {
+    const canvas = await (await cargarHtml2Canvas())(node, {
       useCORS: true,
       allowTaint: false,
       backgroundColor: '#ffffff',
@@ -1398,7 +1416,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     const ancho = Math.round(node.offsetWidth)
     const alto = Math.round(node.offsetHeight)
 
-    const canvas = await html2canvas(node, {
+    const canvas = await (await cargarHtml2Canvas())(node, {
       useCORS: true,
       allowTaint: false,
       backgroundColor: fondo,
@@ -1860,7 +1878,8 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       const nombre = `PatitasCV_DNI_${formData.name || 'mascota'}`
 
       if (formato === 'pdf') {
-        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+        const JsPdf = await cargarJsPDF()
+      const pdf = new JsPdf({ orientation: 'portrait', unit: 'mm', format: 'a4' })
         // Lámina 720×920 → 190 mm de ancho (alto proporcional), centrada
         pdf.addImage(image, 'PNG', 10, 22, 190, 190 * (920 / 720), undefined, 'FAST')
         pdf.save(`${nombre}.pdf`)
@@ -2298,7 +2317,8 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
         const image = await capturePdfSheet()
 
         const orientation = selectedAspect === 'Horizontal' ? 'l' : 'p'
-        const pdf = new jsPDF({
+        const JsPdf = await cargarJsPDF()
+      const pdf = new JsPdf({
           orientation,
           unit: 'mm',
           format: 'a4'

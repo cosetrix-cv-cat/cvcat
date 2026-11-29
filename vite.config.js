@@ -1,25 +1,27 @@
-import { defineConfig } from 'vite'
+﻿import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// html2canvas y jspdf (≈1 MB) se importan con `import()` dinámico desde
+// CVPreview al exportar, así que Rollup los separa solos en chunks
+// diferidos. Aquí sólo agrupamos las dependencias que sí van en el
+// arranque (React y Supabase) para cachearlas aparte.
 export default defineConfig({
   plugins: [react()],
   base: './',
   build: {
-    // Asegurar que los recursos se sirvan correctamente en PWA
     rollupOptions: {
       output: {
-        // Asset file names
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-supabase': ['@supabase/supabase-js']
+        },
         assetFileNames: 'assets/[name].[hash][extname]',
-        // Chunk file names
         chunkFileNames: 'assets/[name].[hash].js',
-        // Entry file names
-        entryFileNames: 'assets/[name].[hash].js',
+        entryFileNames: 'assets/[name].[hash].js'
       }
     }
   },
-  // Configuración para PWA
   server: {
-    // Headers para service worker
     headers: {
       'Service-Worker-Allowed': '/'
     }
