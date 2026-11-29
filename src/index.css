@@ -8995,3 +8995,67 @@ label span {
     width: 100%;
   }
 }
+
+/* ============================================================
+   MISIÓN DE LA SEMANA · reto rotativo de la comunidad
+   (fuera de las piezas exportadas: sin color-mix / backdrop)
+   ============================================================ */
+.mision {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  margin-top: var(--spacing-lg);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.mision__emoji {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.mision__body {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.mision__kicker {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.mision__title {
+  margin: 2px 0 4px;
+  font-family: var(--font-family-heading);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.mision__text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.mision__share {
+  min-height: 40px;
+  font-size: 12.5px;
+  padding: 8px 12px;
+  align-self: center;
+}
+
+@media (max-width: 480px) {
+  .mision__share {
+    width: 100%;
+  }
+}

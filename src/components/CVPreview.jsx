@@ -581,6 +581,46 @@ const EMOJI_POR_RUBRO = {
 }
 
 // Normaliza para comparar ciudades y nombres (sin acentos ni mayúsculas)
+// Misión de la semana: rota de forma determinista según la semana del año
+const MISIONES_SEMANA = [
+  {
+    id: 'pose-dramatica',
+    emoji: '🎭',
+    titulo: 'La pose más dramática',
+    detalle: 'Sacale una foto a tu mascota en su momento más teatral: la que gana se lleva el trono de la diva del hogar.'
+  },
+  {
+    id: 'rey-siesta',
+    emoji: '😴',
+    titulo: 'Rey / Reina de la siesta',
+    detalle: 'Demostrá quién duerme más horas al día y en las posiciones más absurdas. Récord a batir: 22 h.'
+  },
+  {
+    id: 'facha-finde',
+    emoji: '😎',
+    titulo: 'Facha de finde',
+    detalle: 'Armá la credencial con el outfit más imbatible del fin de semana y compartila para ver quién tiene más facha.'
+  },
+  {
+    id: 'mirada-mangazo',
+    emoji: '👀',
+    titulo: 'Mirada de mangazo',
+    detalle: 'El pedido más convincente de snacks merece su credencial. Los ojos no se negocian.'
+  },
+  {
+    id: 'cazador-semana',
+    emoji: '🎯',
+    titulo: 'Cazador de la semana',
+    detalle: 'Contá cuántas presas imaginarias cazó tu mascota (medias, moscas y sombras incluidas).'
+  }
+]
+
+function misionDeLaSemana(fecha = new Date()) {
+  const inicio = new Date(fecha.getFullYear(), 0, 1)
+  const diaDelAnio = Math.floor((fecha - inicio) / 86400000)
+  const semana = Math.floor((diaDelAnio + inicio.getDay()) / 7) + 1
+  return MISIONES_SEMANA[semana % MISIONES_SEMANA.length]
+}
 function normalizarTexto(valor) {
   return String(valor || '')
     .normalize('NFD')
@@ -1550,10 +1590,64 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     }
   }
 
-  const compartirRealidad = () => compartirTexto(
-    `«${realidad.titular}» — lo que realmente hace ${formData.name || 'mi mascota'} ${realidad.emoji || ''}`.trim(),
-    'Lo que realmente hace'
-  )
+  // Convierte un dataURL PNG en un File listo para Web Share
+  const dataUrlAFile = (dataUrl, nombre = 'patitascv.png') => {
+    try {
+      const [cabecera, base64] = String(dataUrl).split(',')
+      if (!base64) return null
+      const tipo = /^data:([^;]+);/.exec(cabecera)?.[1] || 'image/png'
+      const binario = atob(base64)
+      const bytes = new Uint8Array(binario.length)
+      for (let i = 0; i < binario.length; i += 1) bytes[i] = binario.charCodeAt(i)
+      return new File([bytes], nombre, { type: tipo })
+    } catch {
+      return null
+    }
+  }
+
+  // Compartir una pieza con imagen adjunta (si el navegador lo soporta).
+  // readOnly corta antes de capturar nada; si no hay soporte de files,
+  // cae al compartir texto / portapapeles de siempre.
+  const compartirConImagen = async ({ capturar, titulo, texto, archivo }) => {
+    if (readOnly) { candado('compartir'); return }
+
+    const mensaje = textoConFirma(texto)
+    let file = null
+
+    try {
+      const dataUrl = await capturar()
+      file = dataUrlAFile(dataUrl, archivo || 'patitascv.png')
+    } catch (error) {
+      console.warn('No se pudo capturar la imagen para compartir:', error)
+      file = null
+    }
+
+    if (
+      file &&
+      typeof navigator !== 'undefined' &&
+      typeof navigator.share === 'function' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [file] })
+    ) {
+      try {
+        await navigator.share({ title: titulo, text: mensaje, files: [file] })
+        notifySafe('✅ Compartido con imagen.', 'success')
+        return
+      } catch (error) {
+        if (error && (error.name === 'AbortError' || error.name === 'NotAllowedError')) return
+        // Otro fallo: seguimos con texto/portapapeles
+      }
+    }
+
+    return compartirTexto(texto, titulo)
+  }
+
+  const compartirRealidad = () => compartirConImagen({
+    capturar: () => capturarNodo(realidadCardRef.current, '#ffffff', 'La tarjeta de realidad'),
+    titulo: 'Lo que realmente hace',
+    texto: `«${realidad.titular}» — lo que realmente hace ${formData.name || 'mi mascota'} ${realidad.emoji || ''}`.trim(),
+    archivo: `PatitasCV_Realidad_${formData.name || 'mascota'}.png`
+  })
 
   // Enlace de revancha: lleva el nombre, la especie y la categoría del retador
   const enlaceReto = () => {
@@ -1698,6 +1792,25 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       'Invitá a PatitasCV'
     )
   }
+  // ── Misión de la semana (reto rotativo de la comunidad) ──────────────
+  const mision = useMemo(() => misionDeLaSemana(), [])
+
+  const compartirMision = () => {
+    let enlace = ''
+    try {
+      const url = new URL(window.location.href)
+      url.search = ''
+      url.hash = ''
+      enlace = url.toString()
+    } catch {
+      enlace = window.location.origin
+    }
+
+    return compartirTexto(
+      `Misión de la semana en PatitasCV: ${mision.titulo} ${mision.emoji}\n${mision.detalle}\nSumate 👉 ${enlace}`,
+      'Misión de la semana'
+    )
+  }
   const compartirAfinidad = () => compartirTexto(
     `Mi afinidad con ${formData.name || 'mi mascota'} es ${afinidadHumano.pct}%: ${afinidadHumano.tramo.titulo}.\n${afinidadHumano.tramo.frase}`,
     'Afinidad humano-mascota'
@@ -1705,18 +1818,27 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const compartirVeredicto = () => {
     const enlace = enlaceReto()
     const cuerpo = `${batalla.veredicto}\n\n¿Te animás a la revancha de Patitas? 👉 ${enlace}`
-    return compartirTexto(cuerpo, 'Batalla de Patitas')
+    return compartirConImagen({
+      capturar: () => capturarNodo(batallaCardRef.current, '#ffffff', 'La tarjeta de batalla'),
+      titulo: 'Batalla de Patitas',
+      texto: cuerpo,
+      archivo: `PatitasCV_Batalla_${formData.name || 'mascota'}.png`
+    })
   }
 
-  const compartirEmpleado = () => compartirTexto(
-    `${formData.name || 'Mi mascota'} es Empleado del Mes (${empleado.mes?.nombre || ''} ${empleado.mes?.anio || ''}) con ${empleado.score} pts: ${empleado.motivo}`.replace(/\s+/g, ' ').trim(),
-    'Empleado del Mes'
-  )
+  const compartirEmpleado = () => compartirConImagen({
+    capturar: () => capturarNodo(empleadoCardRef.current, '#ffffff', 'El diploma'),
+    titulo: 'Empleado del Mes',
+    texto: `${formData.name || 'Mi mascota'} es Empleado del Mes (${empleado.mes?.nombre || ''} ${empleado.mes?.anio || ''}) con ${empleado.score} pts: ${empleado.motivo}`.replace(/\s+/g, ' ').trim(),
+    archivo: `PatitasCV_Empleado_${formData.name || 'mascota'}.png`
+  })
 
-  const compartirFamilia = () => compartirTexto(
-    `${formData.name || 'Mi mascota'} y ${formData.familyPartnerName || 'su compañero'} son pareja de patitas. ${formData.familyNote || 'Socios en siestas y travesuras.'}`,
-    'Pareja de patitas'
-  )
+  const compartirFamilia = () => compartirConImagen({
+    capturar: () => capturarNodo(familiaCardRef.current, '#ffffff', 'La tarjeta de la dupla'),
+    titulo: 'Pareja de patitas',
+    texto: `${formData.name || 'Mi mascota'} y ${formData.familyPartnerName || 'su compañero'} son pareja de patitas. ${formData.familyNote || 'Socios en siestas y travesuras.'}`,
+    archivo: `PatitasCV_Dupla_${formData.name || 'mascota'}.png`
+  })
 
   const copiarVeredicto = async () => {
     await compartirTexto(batalla.veredicto, 'Batalla de Patitas')
@@ -3554,6 +3676,19 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                 Sumar mi negocio
               </button>
             </div>
+
+            {/* Misión de la semana: reto rotativo de la comunidad */}
+            <section className="mision" aria-label="Misión de la semana">
+              <span className="mision__emoji" aria-hidden="true">{mision.emoji}</span>
+              <div className="mision__body">
+                <p className="mision__kicker">Misión de la semana</p>
+                <p className="mision__title">{mision.titulo}</p>
+                <p className="mision__text">{mision.detalle}</p>
+              </div>
+              <button type="button" className="btn btn-secondary mision__share" onClick={compartirMision}>
+                🔗 Compartir reto
+              </button>
+            </section>
 
             {/* Vitrina de beneficios y cupones de aliados */}
             <BeneficiosAliados
