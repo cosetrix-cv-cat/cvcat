@@ -1302,16 +1302,64 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   }
 
   // Copia el veredicto en texto plano
-  const copiarVeredicto = async () => {
+  // ------------------------------------------------------------
+  // Compartir: hoja nativa del sistema y, si no está disponible,
+  // copia al portapapeles. La vitrina siempre cae en el candado.
+  // Nunca se agregan hashtags; la firma queda al pie del mensaje.
+  // ------------------------------------------------------------
+  const FIRMA_COMPARTIR = 'creado por @Jacinto.Cards'
+
+  const textoConFirma = (cuerpo) => {
+    const limpio = String(cuerpo || '').trim()
+    if (limpio.includes(FIRMA_COMPARTIR)) return limpio
+    return `${limpio}\n\nPatitasCV 🐾 · ${FIRMA_COMPARTIR}`
+  }
+
+  const compartirTexto = async (cuerpo, titulo = 'PatitasCV') => {
     if (readOnly) { candado('compartir'); return }
-    const texto = `${batalla.veredicto}\n\nPatitasCV · creado por @Jacinto.Cards`
+
+    const texto = textoConFirma(cuerpo)
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: titulo, text: texto })
+        notifySafe('✅ Compartido.', 'success')
+        return
+      } catch (error) {
+        // El usuario cerró la hoja nativa: no es un error
+        if (error && (error.name === 'AbortError' || error.name === 'NotAllowedError')) return
+        // Si el share falla por otro motivo, seguimos al portapapeles
+      }
+    }
+
     try {
       if (!navigator?.clipboard?.writeText) throw new Error('sin portapapeles')
       await navigator.clipboard.writeText(texto)
-      notifySafe('📋 Veredicto copiado. Pegalo donde quieras.', 'success')
+      notifySafe('📋 Texto copiado. Pegalo en WhatsApp o donde quieras.', 'success')
     } catch {
-      notifySafe('⚠️ No se pudo copiar al portapapeles. Probá descargar la tarjeta.', 'warning')
+      notifySafe('⚠️ No se pudo compartir. Probá descargar la tarjeta.', 'warning')
     }
+  }
+
+  const compartirRealidad = () => compartirTexto(
+    `«${realidad.titular}» — lo que realmente hace ${formData.name || 'mi mascota'} ${realidad.emoji || ''}`.trim(),
+    'Lo que realmente hace'
+  )
+
+  const compartirVeredicto = () => compartirTexto(batalla.veredicto, 'Batalla de Patitas')
+
+  const compartirEmpleado = () => compartirTexto(
+    `${formData.name || 'Mi mascota'} es Empleado del Mes (${empleado.mes?.nombre || ''} ${empleado.mes?.anio || ''}) con ${empleado.score} pts: ${empleado.motivo}`.replace(/\s+/g, ' ').trim(),
+    'Empleado del Mes'
+  )
+
+  const compartirFamilia = () => compartirTexto(
+    `${formData.name || 'Mi mascota'} y ${formData.familyPartnerName || 'su compañero'} son pareja de patitas. ${formData.familyNote || 'Socios en siestas y travesuras.'}`,
+    'Pareja de patitas'
+  )
+
+  const copiarVeredicto = async () => {
+    await compartirTexto(batalla.veredicto, 'Batalla de Patitas')
   }
 
   // El DNI es un documento de identidad: solo necesita el nombre de la mascota
@@ -2009,6 +2057,13 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </button>
               <button
                 type="button"
+                className="btn btn-secondary"
+                onClick={compartirRealidad}
+              >
+                🔗 Compartir
+              </button>
+              <button
+                type="button"
                 className="btn btn-primary"
                 onClick={descargarRealidad}
               >
@@ -2082,7 +2137,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
 
             <div className="batalla-actions">
               <button type="button" className="btn btn-secondary" onClick={copiarVeredicto}>
-                📋 Copiar veredicto
+                🔗 Compartir veredicto
               </button>
               <button type="button" className="btn btn-primary" onClick={descargarBatalla}>
                 {readOnly ? '🔒' : '📥'} Descargar tarjeta
@@ -2131,13 +2186,22 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </ol>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={descargarEmpleado}
-            >
-              {readOnly ? '🔒' : '📥'} Descargar diploma
-            </button>
+            <div className="realidad-panel__actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={compartirEmpleado}
+              >
+                🔗 Compartir
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={descargarEmpleado}
+              >
+                {readOnly ? '🔒' : '📥'} Descargar diploma
+              </button>
+            </div>
           </div>
         )}
 
@@ -2195,9 +2259,14 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               <p className="familia-card__sign">creado por <strong>@Jacinto.Cards</strong></p>
             </article>
 
-            <button type="button" className="btn btn-primary" onClick={descargarFamilia}>
-              {readOnly ? '🔒' : '📥'} Descargar tarjeta de la dupla
-            </button>
+            <div className="realidad-panel__actions">
+              <button type="button" className="btn btn-secondary" onClick={compartirFamilia}>
+                🔗 Compartir
+              </button>
+              <button type="button" className="btn btn-primary" onClick={descargarFamilia}>
+                {readOnly ? '🔒' : '📥'} Descargar tarjeta de la dupla
+              </button>
+            </div>
             </>
             )}
           </div>
