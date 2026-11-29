@@ -234,8 +234,27 @@ function CatMatch({ user, CVData, onNotify }) {
     }
   }, [user?.id])
 
+  // Gatos de ejemplo filtrados con los mismos filtros de la vista
+  const filtrarDemoGatos = () => DEMO_GATOS.filter((gato) => {
+    if (filters.ciudad && gato.ciudad !== filters.ciudad && gato.ubicacion !== filters.ciudad) {
+      return false
+    }
+    if (filters.zodiac && gato.zodiaco !== filters.zodiac) return false
+    if (filters.chineseZodiac && gato.zodiaco_chino !== filters.chineseZodiac) return false
+    return true
+  })
+
   const cargarGatosDisponibles = async () => {
     if (!user) {
+      setLoading(false)
+      return
+    }
+
+    // Vitrina de muestra: el usuario test-* no existe en auth.users, así que
+    // mostramos los gatos de ejemplo (sin red) para que la pestaña no quede vacía.
+    if (isTestUserId(user.id)) {
+      setError('')
+      setGatosDisponibles(filtrarDemoGatos())
       setLoading(false)
       return
     }
