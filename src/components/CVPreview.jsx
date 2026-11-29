@@ -1069,6 +1069,10 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const [rivalId, setRivalId] = useState('rival-michifuz')
   const [reto, setReto] = useState(null)
 
+  // ── PWA: instalación sugerida después de exportar ──────────────────
+  const [installEvent, setInstallEvent] = useState(null)
+  const [installBanner, setInstallBanner] = useState(false)
+
   // Simulador de pack impreso + envío
   const [showPackModal, setShowPackModal] = useState(false)
   const [packId, setPackId] = useState('digital')
@@ -1386,6 +1390,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       link.href = imagen
       link.click()
       notifySafe('✅ Tarjeta de “Lo que realmente hace” descargada.', 'success')
+      sugerirInstalacion()
     } catch (error) {
       console.error('Error al descargar la tarjeta de realidad:', error)
       notifySafe(`❌ No se pudo descargar: ${error.message || 'error desconocido'}`, 'error')
@@ -1402,6 +1407,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       link.href = imagen
       link.click()
       notifySafe('✅ Tarjeta de la Batalla de Patitas descargada.', 'success')
+      sugerirInstalacion()
     } catch (error) {
       console.error('Error al descargar la tarjeta de batalla:', error)
       notifySafe(`❌ No se pudo descargar: ${error.message || 'error desconocido'}`, 'error')
@@ -1418,6 +1424,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       link.href = imagen
       link.click()
       notifySafe('🏆 Diploma del Empleado del Mes descargado.', 'success')
+      sugerirInstalacion()
     } catch (error) {
       console.error('Error al descargar el diploma:', error)
       notifySafe(`❌ No se pudo descargar: ${error.message || 'error desconocido'}`, 'error')
@@ -1434,6 +1441,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       link.href = imagen
       link.click()
       notifySafe('💞 Tarjeta de la dupla descargada.', 'success')
+      sugerirInstalacion()
     } catch (error) {
       console.error('Error al descargar la tarjeta de la dupla:', error)
       notifySafe(`❌ No se pudo descargar: ${error.message || 'error desconocido'}`, 'error')
@@ -1598,6 +1606,98 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     return { pct, tramo, horas, profesiones, manas }
   }, [formData])
 
+  // Captura del evento de instalación (sin tocar el service worker)
+  useEffect(() => {
+    const alPrompt = (evento) => {
+      evento.preventDefault()
+      setInstallEvent(evento)
+    }
+    const alInstalar = () => {
+      setInstallEvent(null)
+      setInstallBanner(false)
+    }
+
+    window.addEventListener('beforeinstallprompt', alPrompt)
+    window.addEventListener('appinstalled', alInstalar)
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', alPrompt)
+      window.removeEventListener('appinstalled', alInstalar)
+    }
+  }, [])
+
+  const cerrarSugerenciaInstalacion = () => {
+    setInstallBanner(false)
+    try {
+      sessionStorage.setItem('patitascv_install_dismissed', '1')
+    } catch {
+      // Sin storage: solo se cierra para esta vista
+    }
+  }
+
+  // Escape cierra el aviso de instalación
+  useEffect(() => {
+    if (!installBanner) return
+
+    const alTeclear = (evento) => {
+      if (evento.key === 'Escape' || evento.key === 'Esc') {
+        setInstallBanner(false)
+        try { sessionStorage.setItem('patitascv_install_dismissed', '1') } catch { /* sin storage */ }
+      }
+    }
+
+    document.addEventListener('keydown', alTeclear)
+    return () => document.removeEventListener('keydown', alTeclear)
+  }, [installBanner])
+
+  // Se llama después de cada exportación exitosa (nunca en vitrina)
+  const sugerirInstalacion = () => {
+    if (readOnly) return
+    try {
+      if (sessionStorage.getItem('patitascv_install_dismissed') === '1') return
+    } catch {
+      // Sin storage: mostramos igual
+    }
+    setInstallBanner(true)
+  }
+
+  const instalarApp = async () => {
+    if (!installEvent) return
+
+    try {
+      await installEvent.prompt()
+      const eleccion = await installEvent.userChoice
+      notifySafe(
+        eleccion?.outcome === 'accepted'
+          ? '✅ Instalando PatitasCV en tu pantalla de inicio…'
+          : 'Podés instalarla cuando quieras desde el menú del navegador.',
+        'info'
+      )
+    } catch {
+      notifySafe('⚠️ No se pudo abrir el instalador. Probá desde el menú del navegador.', 'warning')
+    }
+
+    setInstallEvent(null)
+    cerrarSugerenciaInstalacion()
+  }
+
+  const invitarConSuBicho = () => {
+    let enlace = ''
+    try {
+      const url = new URL(window.location.href)
+      url.search = ''
+      url.hash = ''
+      enlace = url.toString()
+    } catch {
+      enlace = window.location.origin
+    }
+
+    const bicho = formData.name || 'mi mascota'
+    return compartirTexto(
+      `¡Qué injusto! ¿Y la credencial de tu mascota? 🐾\nLa de ${bicho} ya está lista en PatitasCV:\n${enlace}`,
+      'Invitá a PatitasCV'
+    )
+  }
   const compartirAfinidad = () => compartirTexto(
     `Mi afinidad con ${formData.name || 'mi mascota'} es ${afinidadHumano.pct}%: ${afinidadHumano.tramo.titulo}.\n${afinidadHumano.tramo.frase}`,
     'Afinidad humano-mascota'
@@ -1650,6 +1750,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       }
 
       notifySafe('✅ DNI descargado: frente y dorso listos para imprimir.', 'success')
+      sugerirInstalacion()
     } catch (error) {
       console.error('Error al descargar el DNI:', error)
       notifySafe(`❌ No se pudo descargar el DNI: ${error.message || 'error desconocido'}`, 'error')
@@ -2122,6 +2223,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
         link.click()
 
         notifySafe(`✅ ¡Credencial descargada como ${selectedFormat}!`, 'success')
+      sugerirInstalacion()
       }
 
       setShowDownloadSelector(false)
@@ -4426,6 +4528,13 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </button>
 
               <button
+                className="btn btn-secondary"
+                onClick={invitarConSuBicho}
+              >
+                🐾 Invitar con su bicho
+              </button>
+
+              <button
                 className="btn"
                 onClick={copyToClipboard}
                 style={{
@@ -4471,6 +4580,35 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
         </Portal>
       )}
 
+      {/* Aviso discreto de instalación PWA (solo después de exportar y fuera de la vitrina) */}
+      {installBanner && !readOnly && (
+        <div className="install-banner" role="status" aria-live="polite">
+          <span className="install-banner__icon" aria-hidden="true">📲</span>
+          <div className="install-banner__body">
+            <p className="install-banner__title">Llevá PatitasCV en el bolsillo</p>
+            <p className="install-banner__text">
+              {installEvent
+                ? 'Instalala y abrí la credencial desde tu pantalla de inicio.'
+                : 'En el menú del navegador elegí “Agregar a pantalla de inicio”.'}
+            </p>
+          </div>
+          <div className="install-banner__actions">
+            {installEvent ? (
+              <button type="button" className="btn btn-primary install-banner__btn" onClick={instalarApp}>
+                📲 Instalar app
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="install-banner__close"
+              onClick={cerrarSugerenciaInstalacion}
+              aria-label="Cerrar aviso de instalación"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
       {/* Selector de descarga con formato y relación de aspecto (en portal) */}
       {showDownloadSelector && (
         <Portal>
