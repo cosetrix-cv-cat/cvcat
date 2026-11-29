@@ -463,6 +463,185 @@ export async function fetchBeneficiosActivos() {
 }
 
 // ============================================================
+// PANEL SUPERADMIN · "Modo Dios"
+// El acceso real lo decide public.app_admins (RLS): un anónimo o un
+// usuario test-* siempre obtiene false. Nunca se usa service role.
+// ============================================================
+export async function checkIsSuperAdmin(userId) {
+  if (!userId || isTestUserId(userId)) return false
+  if (!supabaseConfigurado) return false
+
+  try {
+    const { data, error } = await supabase
+      .from('app_admins')
+      .select('user_id')
+      .eq('user_id', userId)
+      .limit(1)
+
+    if (error) {
+      console.error('Error al verificar superadmin:', error.message || error)
+      return false
+    }
+
+    return Array.isArray(data) && data.length > 0
+  } catch (err) {
+    console.error('Error de red al verificar superadmin:', err)
+    return false
+  }
+}
+
+// Lectura agregada para el dashboard. Devuelve siempre la misma forma.
+export async function fetchAdminOverview() {
+  const vacio = { mascotas: [], solicitudes: [], beneficios: [], error: null }
+
+  if (!supabaseConfigurado) {
+    return { ...vacio, error: 'Supabase no está configurado' }
+  }
+
+  try {
+    const [mascotas, solicitudes, beneficios] = await Promise.all([
+      supabase.from('mascotas').select('*').order('actualizado_en', { ascending: false }).limit(1000),
+      supabase.from('solicitudes_aliado').select('*').order('creado_en', { ascending: false }).limit(200),
+      supabase.from('beneficios_aliado').select('*').order('nombre', { ascending: true }).limit(300)
+    ])
+
+    const errores = [mascotas.error, solicitudes.error, beneficios.error]
+      .filter(Boolean)
+      .map((e) => e.message || String(e))
+
+    return {
+      mascotas: Array.isArray(mascotas.data) ? mascotas.data : [],
+      solicitudes: Array.isArray(solicitudes.data) ? solicitudes.data : [],
+      beneficios: Array.isArray(beneficios.data) ? beneficios.data : [],
+      error: errores.length > 0 ? errores.join(' · ') : null
+    }
+  } catch (err) {
+    console.error('Error de red al cargar el panel admin:', err)
+    return { ...vacio, error: err?.message || 'Error de conexión' }
+  }
+}
+
+// Borrado administrativo (la RLS decide si el usuario puede hacerlo)
+export async function deleteMascotaAdmin(id) {
+  if (!id) return { ok: false, error: 'ID inválido' }
+  if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado' }
+
+  try {
+    const { error } = await supabase.from('mascotas').delete().eq('id', id)
+
+    if (error) {
+      console.error('Error al eliminar mascota (admin):', error.message || error)
+      return { ok: false, error: error.message || 'No se pudo eliminar' }
+    }
+
+    return { ok: true, error: null }
+  } catch (err) {
+    console.error('Error de red al eliminar mascota (admin):', err)
+    return { ok: false, error: err?.message || 'Error de conexión' }
+  }
+}
+
+// Aprueba/rechaza una postulación. Si se aprueba, publica el cupón
+// en public.beneficios_aliado con estado activo.
+export async function resolverSolicitudAliado(solicitud, nuevoEstado, promoData = {}) {
+  if (!solicitud?.id) return { ok: false, error: 'Solicitud inválida' }
+  if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado' }
+
+  const estado = nuevoEstado === 'aprobado' ? 'aprobado' : 'rechazado'
+
+  try {
+    const { error } = await supabase
+      .from('solicitudes_aliado')
+      .update({ estado })
+      .eq('id', solicitud.id)
+
+    if (error) {
+      console.error('Error al resolver la solicitud:', error.message || error)
+      return { ok: false, error: error.message || 'No se pudo actualizar la solicitud' }
+    }
+
+    if (estado !== 'aprobado') return { ok: true, error: null, estado }
+
+    const codigo = String(promoData.codigo_cupon || solicitud.codigo_cupon || '').trim()
+      || `PATITAS${String(solicitud.nombre || 'ALIADO').replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase()}`
+
+    const fila = {
+      nombre: String(solicitud.nombre || '').trim(),
+      rubro: String(solicitud.rubro || '').trim(),
+      ciudad: String(solicitud.ciudad || '').trim(),
+      titulo_promo: String(promoData.titulo_promo || solicitud.beneficio || 'Beneficio para la comunidad PatitasCV').trim(),
+      codigo_cupon: codigo,
+      activo: true
+    }
+
+    const { error: errorCupon } = await supabase.from('beneficios_aliado').insert([fila])
+
+    if (errorCupon) {
+      console.error('Error al publicar el cupón:', errorCupon.message || errorCupon)
+      return { ok: false, error: 'Aprobada, pero no se pudo publicar el cupón: ' + (errorCupon.message || 'error') }
+    }
+
+    return { ok: true, error: null, estado, cupon: fila }
+  } catch (err) {
+    console.error('Error de red al resolver la solicitud:', err)
+    return { ok: false, error: err?.message || 'Error de conexión' }
+  }
+}
+
+export async function toggleBeneficioAliado(id, activo) {
+  if (!id) return { ok: false, error: 'ID inválido' }
+  if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado' }
+
+  try {
+    const { error } = await supabase.from('beneficios_aliado').update({ activo: Boolean(activo) }).eq('id', id)
+
+    if (error) {
+      console.error('Error al cambiar el cupón:', error.message || error)
+      return { ok: false, error: error.message || 'No se pudo cambiar el estado' }
+    }
+
+    return { ok: true, error: null }
+  } catch (err) {
+    console.error('Error de red al cambiar el cupón:', err)
+    return { ok: false, error: err?.message || 'Error de conexión' }
+  }
+}
+
+export async function crearBeneficioAliado(data = {}) {
+  if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado' }
+
+  const fila = {
+    nombre: String(data.nombre || '').trim(),
+    rubro: String(data.rubro || '').trim(),
+    ciudad: String(data.ciudad || '').trim(),
+    titulo_promo: String(data.titulo_promo || '').trim(),
+    codigo_cupon: String(data.codigo_cupon || '').trim().toUpperCase(),
+    activo: true
+  }
+
+  if (!fila.nombre || !fila.codigo_cupon) {
+    return { ok: false, error: 'Faltan el nombre del aliado o el código de cupón', data: null }
+  }
+
+  try {
+    const { data: creada, error } = await supabase
+      .from('beneficios_aliado')
+      .insert([fila])
+      .select()
+
+    if (error) {
+      console.error('Error al crear el cupón:', error.message || error)
+      return { ok: false, error: error.message || 'No se pudo crear el cupón', data: null }
+    }
+
+    return { ok: true, error: null, data: Array.isArray(creada) && creada[0] ? creada[0] : fila }
+  } catch (err) {
+    console.error('Error de red al crear el cupón:', err)
+    return { ok: false, error: err?.message || 'Error de conexión', data: null }
+  }
+}
+
+// ============================================================
 // Funciones del Muro Social Felino
 // ============================================================
 

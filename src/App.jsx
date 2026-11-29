@@ -6,7 +6,10 @@ import SocialFeed from './components/SocialFeed.jsx'
 import CatMatch from './components/CatMatch.jsx'
 import CatProfile from './components/CatProfile.jsx'
 import PartnerRegisterModal from './components/PartnerRegisterModal.jsx'
-import { supabase, uploadCatPhoto, saveCV, loadCV, isTestUserId, fetchMascotas, upsertMascota, deleteMascota, esUuid, normalizarEspecie } from './lib/supabaseClient.js'
+import SuperAdminPanel from './components/SuperAdminPanel.jsx'
+import { supabase, uploadCatPhoto, saveCV, loadCV, isTestUserId, fetchMascotas, upsertMascota, deleteMascota, esUuid, normalizarEspecie,
+  checkIsSuperAdmin
+} from './lib/supabaseClient.js'
 import {
   THEMES,
   MODES,
@@ -838,6 +841,9 @@ function App() {
 
   // Registro de profesionales y marcas del sector mascotas
   const [showPartnerRegister, setShowPartnerRegister] = useState(false)
+  // Panel Superadmin ("Modo Dios"): solo si public.app_admins lo confirma
+  const [showAdminPanel, setShowAdminPanel] = useState(false)
+  const [esSuperAdmin, setEsSuperAdmin] = useState(false)
   const abrirRegistroAliado = () => setShowPartnerRegister(true)
   const cerrarRegistroAliado = () => setShowPartnerRegister(false)
 
@@ -848,6 +854,27 @@ function App() {
   // registrarse / entrar con Google.
   // ------------------------------------------------------------
   const enVitrina = Boolean(testUser)
+
+  // ¿El usuario real está en public.app_admins? (RLS · nunca para test-*)
+  useEffect(() => {
+    let cancelado = false
+
+    if (!user?.id || testUser || enVitrina) {
+      setEsSuperAdmin(false)
+      setShowAdminPanel(false)
+      return () => { cancelado = true }
+    }
+
+    checkIsSuperAdmin(user.id)
+      .then((esAdmin) => {
+        if (cancelado) return
+        setEsSuperAdmin(Boolean(esAdmin))
+        if (!esAdmin) setShowAdminPanel(false)
+      })
+      .catch(() => { if (!cancelado) setEsSuperAdmin(false) })
+
+    return () => { cancelado = true }
+  }, [user?.id, testUser, enVitrina])
   const [lockMotivo, setLockMotivo] = useState(null)
 
   const MOTIVOS_CANDADO = {
@@ -2218,6 +2245,17 @@ function App() {
                 >
                   🐱 Mi Perfil
                 </button>
+                {esSuperAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowAdminPanel(true)}
+                    className="btn btn-secondary admin-fab"
+                    aria-haspopup="dialog"
+                    title="Panel interno (solo superadmins)"
+                  >
+                    🛡️ Modo Dios
+                  </button>
+                ) : null}
                 <button
                   onClick={handleSignOut}
                   className="btn btn-secondary"
@@ -2314,6 +2352,14 @@ function App() {
         ) : (
           <CatMatch user={user} CVData={formData} onNotify={notify} />
         )}
+
+        {/* Panel Superadmin · "Modo Dios" (portal + Escape) */}
+        <SuperAdminPanel
+          open={showAdminPanel}
+          onClose={() => setShowAdminPanel(false)}
+          onNotify={notify}
+          user={user}
+        />
 
         {/* Registro de profesionales y marcas (portal + Escape) */}
         <PartnerRegisterModal
