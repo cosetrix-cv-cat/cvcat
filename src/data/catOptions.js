@@ -484,6 +484,77 @@ const professionsOtro = [
   { id: 'otro-investigador', name: 'Investigador de Cajas Misteriosas', level: 2, description: 'Nada se cierra del todo', icon: '📦' }
 ]
 
+// ── Hurón: carnívoro juguetón, escarbador profesional ──
+const professionsHuron = [
+  { id: 'huron-escarbador', name: 'Escarbador Certificado de Sofás', level: 4, description: 'Encuentra el hueco que nadie sabía que existía', icon: '🕳️' },
+  { id: 'huron-ladron-calcetines', name: 'Ladrón de Calcetines Impares', level: 3, description: 'Nunca los devuelve, siempre los esconde', icon: '🧦' },
+  { id: 'huron-escalador', name: 'Escalador de Piernas Humanas', level: 3, description: 'Sube sin pedir permiso', icon: '🧗' },
+  { id: 'huron-inspector-cajones', name: 'Inspector de Cajones Abiertos', level: 2, description: 'Revisa todo lo que quede a su altura', icon: '🗄️' },
+  { id: 'huron-guardia-comida', name: 'Guardia de la Comida del Gato', level: 4, description: 'Come primero, pregunta después', icon: '🍗' },
+  { id: 'huron-cazador-juguetes', name: 'Cazador de Juguetes de Goma', level: 3, description: 'Los entierra debajo de la alfombra', icon: '🎾' },
+  { id: 'huron-acrobata', name: 'Acróbata de Repisas', level: 4, description: 'Duerme en lugares imposibles', icon: '🤸' },
+  { id: 'huron-sonador', name: 'Ronroneador de Batalla', level: 2, description: 'Hace ruido mientras duerme', icon: '💤' },
+  { id: 'huron-explorador-tuneles', name: 'Explorador de Túneles de Manga', level: 3, description: 'Entra y sale a toda velocidad', icon: '🪄' },
+  { id: 'huron-bebe-agua', name: 'Especialista en Volcar el Bebedero', level: 2, description: 'El agua sabe mejor en el piso', icon: '💧' }
+]
+
+// ── Lagarto / Reptil: sol, camuflaje y paciencia infinita ──
+const professionsLagarto = [
+  { id: 'lagarto-camuflaje', name: 'Maestro del Camuflaje Invisible', level: 4, description: 'Estaba ahí desde hace tres horas', icon: '🫥' },
+  { id: 'lagarto-termorregulador', name: 'Especialista en Tomar Sol', level: 3, description: 'Batería solar con patas', icon: '☀️' },
+  { id: 'lagarto-cazador-grillos', name: 'Cazador de Grillos Fugitivos', level: 4, description: 'Precisión de lengua milimétrica', icon: '🦗' },
+  { id: 'lagarto-guardia-roca', name: 'Guardián de la Roca Favorita', level: 2, description: 'Nadie toca su piedra', icon: '🪨' },
+  { id: 'lagarto-observador', name: 'Observador Inmóvil Profesional', level: 3, description: 'Puede mirar la nada por horas', icon: '👁️' },
+  { id: 'lagarto-paciencia', name: 'Meditador de Arena Caliente', level: 3, description: 'Zen absoluto bajo la lámpara', icon: '🧘' },
+  { id: 'lagarto-muda', name: 'Artista de la Muda Perfecta', level: 2, description: 'Deja su traje como trofeo', icon: '🐍' },
+  { id: 'lagarto-escapista', name: 'Escapista de Terrario Nivel Dios', level: 4, description: 'Abre lo que no debería poder abrir', icon: '🚪' },
+  { id: 'lagarto-rey-sol', name: 'Rey/Reina del Punto Más Caliente', level: 3, description: 'Monopoliza la lámpara', icon: '👑' },
+  { id: 'lagarto-critico-comida', name: 'Crítico de Insectos Frescos', level: 2, description: 'Rechaza lo que no se mueve', icon: '🪲' }
+]
+
+const medalsHuron = [
+  { id: 'huron-travieso', name: 'Travieso Profesional', emoji: '😈', color: 'gold' },
+  { id: 'huron-tunel', name: 'Rey de las Madrigueras', emoji: '🕳️', color: 'bronze' },
+  { id: 'huron-persecucion', name: 'Persecución Infinita', emoji: '🌀', color: 'silver' },
+  { id: 'huron-escondite', name: 'Escondite Maestro', emoji: '🎩', color: 'gold' },
+  { id: 'huron-dormilon', name: 'Siesta de 18 Horas', emoji: '💤', color: 'bronze' },
+  { id: 'huron-ladron', name: 'Ladrón de Calcetines', emoji: '🧦', color: 'silver' },
+  { id: 'huron-cariñoso', name: 'Ronroneo de Batalla', emoji: '💛', color: 'gold' },
+  { id: 'huron-corona', name: 'Emperador/Emperatriz del Caos', emoji: '👑', color: 'gold' }
+]
+
+const medalsLagarto = [
+  { id: 'lagarto-camuflaje', name: 'Camuflaje Legendario', emoji: '🫥', color: 'gold' },
+  { id: 'lagarto-sol', name: 'Adorador del Sol', emoji: '☀️', color: 'gold' },
+  { id: 'lagarto-lengua', name: 'Lengua Veloz', emoji: '👅', color: 'bronze' },
+  { id: 'lagarto-muda', name: 'Muda Perfecta', emoji: '🐍', color: 'silver' },
+  { id: 'lagarto-paciencia', name: 'Paciencia de Piedra', emoji: '🧘', color: 'silver' },
+  { id: 'lagarto-roca', name: 'Dueño de la Roca', emoji: '🪨', color: 'bronze' },
+  { id: 'lagarto-postura', name: 'Postura de Rey/Reina', emoji: '👑', color: 'gold' },
+  { id: 'lagarto-escapista', name: 'Escapista Insólito', emoji: '🚪', color: 'silver' }
+]
+
+const combosHuron = [
+  {
+    condition: ['huron-escarbador', 'huron-ladron-calcetines'],
+    result: { id: 'huron-combo-caos', name: 'Combo: Caos Doméstico Total', icon: '🃏', level: 4 }
+  },
+  {
+    condition: ['huron-escalador', 'huron-acrobata'],
+    result: { id: 'huron-combo-acrobata', name: 'Combo: Circo de Repisas', icon: '🎪', level: 4 }
+  }
+]
+
+const combosLagarto = [
+  {
+    condition: ['lagarto-camuflaje', 'lagarto-termorregulador'],
+    result: { id: 'lagarto-combo-invisible', name: 'Combo: Piedra con Patas', icon: '🪨', level: 4 }
+  },
+  {
+    condition: ['lagarto-cazador-grillos', 'lagarto-muda'],
+    result: { id: 'lagarto-combo-invitado', name: 'Combo: Cazador de Inquilinos', icon: '🏆', level: 4 }
+  }
+]
 const medalsPerro = [
   { id: 'perro-lealtad', name: 'Lealtad Incondicional', emoji: '❤️', color: 'gold' },
   { id: 'perro-olfato', name: 'Olfato Legendario', emoji: '👃', color: 'bronze' },
@@ -556,21 +627,27 @@ export const speciesProfessions = {
   gato: professions,
   perro: professionsPerro,
   ave: professionsAve,
-  otro: professionsOtro
+  otro: professionsOtro,
+  huron: professionsHuron,
+  lagarto: professionsLagarto
 }
 
 export const speciesMedals = {
   gato: medals,
   perro: medalsPerro,
   ave: medalsAve,
-  otro: medalsOtro
+  otro: medalsOtro,
+  huron: medalsHuron,
+  lagarto: medalsLagarto
 }
 
 export const speciesCombos = {
   gato: professionCombos,
   perro: combosPerro,
   ave: combosAve,
-  otro: combosOtro
+  otro: combosOtro,
+  huron: combosHuron,
+  lagarto: combosLagarto
 }
 
 export const DEFAULT_SPECIES = 'gato'
@@ -664,6 +741,14 @@ export const breedOptions = {
   otro: [
     'Conejo Enano', 'Conejo Belier', 'Cobaya', 'Hámster Sirio', 'Hurón',
     'Chinchilla', 'Erizo', 'Conejo de Angora', 'Cobaya de pelo largo', 'Conejo doméstico'
+  ],
+  huron: [
+    'Hurón Sable', 'Hurón Albino', 'Hurón Panda', 'Hurón Plateado', 'Hurón Chocolate',
+    'Hurón Canela', 'Hurón Angora', 'Hurón de criadero con pedigree'
+  ],
+  lagarto: [
+    'Gecko Leopardo', 'Pogona (Dragón Barbudo)', 'Iguana Verde', 'Camaleón Velado',
+    'Uromastyx', 'Tortuga de Tierra', 'Serpiente del Maíz', 'Axolote', 'Gecko Crestado', 'Lagartija de pared'
   ]
 }
 
@@ -700,7 +785,48 @@ export const giftOptions = [
 
 // ── Etiquetas y opciones dinámicas por especie ──────────────
 export const speciesLabels = {
-  gato: {
+  huron: {
+    credentialLabel: 'Credencial de Hurón',
+    credentialSubtitle: 'Credencial de Hurón de Caos Certificado',
+    levelWord: 'Huronesco',
+    funText: 'listo para desarmar el sofá otra vez',
+    defaultAlias: '🦦 Bandido',
+    salaryHint: 'Ej: 🦦 $2.8K — entre travesuras y premios de carne',
+    talentLabel: 'Nivel de escarbador',
+    talentShort: 'Escarbador',
+    talentIcon: '🕳️',
+    giftsLabel: 'Cosas que esconde por la casa',
+    giftsShort: 'Botín',
+    giftsIcon: '🧦',
+    placeholders: {
+      name: 'Nombre del hurón',
+      alias: 'Ej: Bandido, Miga',
+      breed: 'Ej: Hurón Sable',
+      food: 'Ej: Pollo crudo',
+      location: 'Ciudad (ej: Córdoba)'
+    }
+  },
+  lagarto: {
+    credentialLabel: 'Credencial Reptiliana',
+    credentialSubtitle: 'Credencial Reptiliana de Sangre Fría y Estilo Caliente',
+    levelWord: 'Reptiliano',
+    funText: 'listo para no moverse en cuatro horas',
+    defaultAlias: '🦎 Gecko',
+    salaryHint: 'Ej: 🦎 $1.9K — entre sol y grillos frescos',
+    talentLabel: 'Nivel de camuflaje',
+    talentShort: 'Camuflaje',
+    talentIcon: '🫥',
+    giftsLabel: 'Trofeos de terrario',
+    giftsShort: 'Trofeos',
+    giftsIcon: '🪨',
+    placeholders: {
+      name: 'Nombre del reptil',
+      alias: 'Ej: Gecko, Drako',
+      breed: 'Ej: Gecko Leopardo',
+      food: 'Ej: Grillos vivos',
+      location: 'Ciudad (ej: Mendoza)'
+    }
+  },  gato: {
     credentialLabel: 'Credencial Felina',
     credentialSubtitle: 'Credencial Felina de Alta Exigencia',
     levelWord: 'Gatuno',
@@ -788,7 +914,20 @@ export const speciesLabels = {
 
 // ── Niveles de talento por especie ──────────────────────────
 export const speciesTalentOptions = {
-  gato: [
+  huron: [
+    { value: 'dormilon', label: '💤 Dormilón de 18 horas', stars: 1 },
+    { value: 'curioso', label: '👀 Curioso profesional', stars: 2 },
+    { value: 'escarbador', label: '🕳️ Escarbador avanzado', stars: 3 },
+    { value: 'acrobata', label: '🤸 Acróbata de repisas', stars: 4 },
+    { value: 'legendario', label: '👑 Leyenda del caos doméstico', stars: 5 }
+  ],
+  lagarto: [
+    { value: 'piedra', label: '🪨 Modo piedra total', stars: 1 },
+    { value: 'observador', label: '👁️ Observador silencioso', stars: 2 },
+    { value: 'camuflado', label: '🫥 Camuflaje intermedio', stars: 3 },
+    { value: 'cazador', label: '👅 Cazador de precisión', stars: 4 },
+    { value: 'legendario', label: '🏆 Dragón de terrario', stars: 5 }
+  ],  gato: [
     { value: 'sedentario', label: '🛋️ Sedentario profesional', stars: 1 },
     { value: 'aprendiz', label: '🐾 Aprendiz de caza', stars: 2 },
     { value: 'experto', label: '🎯 Experto de emboscada', stars: 3 },
@@ -820,7 +959,30 @@ export const speciesTalentOptions = {
 
 // ── Regalos / travesuras por especie ────────────────────────
 export const speciesGiftOptions = {
-  gato: [
+  huron: [
+    { value: 'calcetines', label: 'Calcetines robados', emoji: '🧦' },
+    { value: 'juguetes-goma', label: 'Juguetes de goma', emoji: '🎾' },
+    { value: 'llaves', label: 'Llaves escondidas', emoji: '🔑' },
+    { value: 'papel', label: 'Papel arrugado', emoji: '📄' },
+    { value: 'medias', label: 'Medias del humano', emoji: '🧦' },
+    { value: 'comida-gato', label: 'Comida del gato', emoji: '🍗' },
+    { value: 'peluches', label: 'Peluches secuestrados', emoji: '🧸' },
+    { value: 'bolsas', label: 'Bolsas de plástico', emoji: '🛍️' },
+    { value: 'toallas', label: 'Toallas del baño', emoji: '🧺' },
+    { value: 'tapones', label: 'Tapones de botella', emoji: '🍾' }
+  ],
+  lagarto: [
+    { value: 'muda-piel', label: 'Muda de piel perfecta', emoji: '🐍' },
+    { value: 'grillo-fugitivo', label: 'Grillo fugitivo', emoji: '🦗' },
+    { value: 'roca-favorita', label: 'Roca favorita', emoji: '🪨' },
+    { value: 'ramita', label: 'Ramita estratégica', emoji: '🌿' },
+    { value: 'cascara-huevo', label: 'Cáscara de huevo', emoji: '🥚' },
+    { value: 'flor-comestible', label: 'Flor comestible', emoji: '🌺' },
+    { value: 'arena', label: 'Arena reordenada', emoji: '🏖️' },
+    { value: 'tenebrio', label: 'Tenebrio escapado', emoji: '🪲' },
+    { value: 'sombra', label: 'La sombra perfecta', emoji: '🌑' },
+    { value: 'calor', label: 'El punto más caliente', emoji: '☀️' }
+  ],  gato: [
     { value: 'pajaros', label: 'Pájaros', emoji: '🐦' },
     { value: 'ratones', label: 'Ratones', emoji: '🐭' },
     { value: 'lagartijos', label: 'Lagartijos', emoji: '🦎' },
@@ -874,7 +1036,16 @@ export const speciesGiftOptions = {
 export const speciesBreedOptions = breedOptions
 
 export const speciesFoodOptions = {
-  // Lista estrictamente gatuna: sin zanahoria, semillas ni heno
+  // Hurones: carnívoros estrictos (sin verduras ni semillas)
+  huron: [
+    'Pollo crudo', 'Pavo molido', 'Hígado de pollo', 'Salmón fresco', 'Huevo cocido',
+    'Kibble de hurón', 'Conejo molido', 'Corazón de pollo', 'Pescado blanco', 'Premio de carne liofilizada'
+  ],
+  // Reptiles: insectívoros, herbívoros u omnívoros según variedad
+  lagarto: [
+    'Grillos vivos', 'Tenebrios', 'Cucarachas dubia', 'Gusanos de seda', 'Zophobas',
+    'Hojas verdes', 'Flores comestibles', 'Calcio en polvo', 'Fruta picada', 'Gel de fruta para geckos'
+  ],  // Lista estrictamente gatuna: sin zanahoria, semillas ni heno
   gato: [
     'Croquetas de gourmet', 'Latita de atún', 'Pollo hervido', 'Salmón fresco',
     'Sobras de la mesa', 'Hígado en salsa', 'Yogur natural', 'Atún al natural',
@@ -908,6 +1079,17 @@ export const species = [
     ...speciesLabels.ave
   },
   {
+    value: 'huron',
+    label: 'Hurón',
+    emoji: '🦦',
+    ...speciesLabels.huron
+  },
+  {
+    value: 'lagarto',
+    label: 'Lagarto / Reptil',
+    emoji: '🦎',
+    ...speciesLabels.lagarto
+  },  {
     value: 'otro',
     label: 'Conejo / Otra mascota',
     emoji: '🐰',
@@ -918,7 +1100,22 @@ export const species = [
 
 // ── Títulos del nivel de logros por especie ─────────────────
 export const speciesLevelTitles = {
-  gato: {
+  huron: {
+    base: 'Hurón Novato',
+    curious: 'Hurón Curioso',
+    apprentice: 'Aprendiz de Travesuras',
+    pro: 'Profesional del Caos',
+    expert: 'Experto Escarbador',
+    master: 'Gran Maestro Bandido'
+  },
+  lagarto: {
+    base: 'Reptil Novato',
+    curious: 'Reptil Curioso',
+    apprentice: 'Aprendiz de Camuflaje',
+    pro: 'Profesional de Piedra',
+    expert: 'Experto Solar',
+    master: 'Gran Maestro Reptiliano'
+  },  gato: {
     base: 'Gatito Novato',
     curious: 'Gatito Curioso',
     apprentice: 'Aprendiz de Bigotes',
@@ -956,5 +1153,7 @@ export const speciesSpecialtyWord = {
   gato: 'felinas',
   perro: 'caninas',
   ave: 'aladas',
+  huron: 'huroniles',
+  lagarto: 'reptilianas',
   otro: 'de mascota'
 }

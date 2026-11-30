@@ -772,7 +772,7 @@ function App() {
     age: '',
     location: '',
     flag: '🇺🇸',
-    species: 'gato', // multi-mascota: 'gato' | 'perro' | 'ave' | 'otro'
+    species: 'gato', // multi-mascota: 'gato' | 'perro' | 'ave' | 'huron' | 'lagarto' | 'otro'
     furColor: '',
     furPattern: 'Regular',
     breed: '',          // Raza

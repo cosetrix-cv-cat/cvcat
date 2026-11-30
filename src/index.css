@@ -9644,3 +9644,36 @@ form[aria-disabled="true"] input {
     width: 100%;
   }
 }
+
+/* ============================================================
+   SELECTOR DE ESPECIE · 6 opciones (gato, perro, ave, hurón,
+   lagarto/reptil, otro): que envuelvan sin desbordar ni apretarse.
+   ============================================================ */
+.species-picker,
+.species-picker__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.species-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .species-chip {
+    flex: 1 1 calc(50% - 8px);
+    font-size: 13px;
+    padding: 10px 8px;
+  }
+
+  .species-chip__text {
+    overflow-wrap: anywhere;
+  }
+}
