@@ -1019,6 +1019,8 @@ function formatearFecha(iso) {
 function DniFace({ side = 'front', formData, speciesData, variante = '' }) {
   const esFrente = side === 'front'
   const foto = formData.photoPreview || formData.foto_url
+  // Encuadre elegido por el usuario (50 = centro vertical)
+  const fotoEncuadre = '50% ' + String(Number(formData.photoPosition ?? 50)) + '%'
   const registro = formData.registryId || 'PT-————-————'
   const cumple = formatearFecha(formData.birthDate)
   const edad = formData.age ? `${formData.age} años` : ''
@@ -3002,7 +3004,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                 height: '160px',
                 borderRadius: 'var(--radius-full)',
                 objectFit: 'cover',
-                objectPosition: 'center 20%',
+                objectPosition: fotoEncuadre,
                 border: '5px solid #fff',
                 boxShadow: 'var(--shadow-avatar)',
                 margin: '-80px auto var(--spacing-lg)',
@@ -3861,6 +3863,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                     src={formData.photoPreview || formData.foto_url}
                     alt=""
                     crossOrigin="anonymous"
+                    style={{ objectPosition: fotoEncuadre }}
                   />
                 ) : (
                   <span className="pdf-sheet__photo-fallback" aria-hidden="true">{speciesData.emoji}</span>
@@ -4136,6 +4139,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                     src={formData.photoPreview || formData.foto_url}
                     alt=""
                     crossOrigin="anonymous"
+                    style={{ objectPosition: fotoEncuadre }}
                   />
                 ) : (
                   <span aria-hidden="true">{speciesData.emoji}</span>

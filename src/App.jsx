@@ -1150,7 +1150,7 @@ function App() {
             furColor: '', furPattern: 'Regular', professional: [], skills: {},
             schedule: 'Mañana (7-14h)', sleepHours: 12, desiredSalary: '',
             compatibility: 'Muy compatible', background: 'pastel-blue',
-            medals: [], photo: null, photoPreview: '', combo: null
+            medals: [], photo: null, photoPreview: '', photoPosition: 50, combo: null
           }))
           cvLoadedRef.current.clear()
           setCvSaved(false)
@@ -1739,6 +1739,7 @@ function App() {
           medallas: formData.medals,
           photo: formData.photo,
           photoPreview: formData.photoPreview,
+      photoPosition: formData.photoPosition ?? 50,
           combo: formData.combo
         })
         setCvSaved(true)
@@ -1839,6 +1840,7 @@ function App() {
       medals: saved.medallas || testUserData.medallas,
       photo: saved.photo || testUserData.photo,
       photoPreview: saved.photoPreview || testUserData.foto_url || '',
+      photoPosition: saved.photoPosition || 50,
       combo: saved.combo || null
     })
     setCvSaved(true)
@@ -1862,7 +1864,7 @@ function App() {
         furColor: '', furPattern: 'Regular', professional: [], skills: {},
         schedule: 'Mañana (7-14h)', sleepHours: 12, desiredSalary: '',
         compatibility: 'Muy compatible', background: 'pastel-blue',
-        medals: [], photo: null, photoPreview: '', combo: null
+        medals: [], photo: null, photoPreview: '', photoPosition: 50, combo: null
       })
       setCvSaved(false)
       cvLoadedRef.current.clear()
@@ -1882,7 +1884,7 @@ function App() {
       furColor: '', furPattern: 'Regular', professional: [], skills: {},
       schedule: 'Mañana (7-14h)', sleepHours: 12, desiredSalary: '',
       compatibility: 'Muy compatible', background: 'pastel-blue',
-      medals: [], photo: null, photoPreview: '', combo: null
+      medals: [], photo: null, photoPreview: '', photoPosition: 50, combo: null
     })
     setCvSaved(false)
     cvLoadedRef.current.clear()

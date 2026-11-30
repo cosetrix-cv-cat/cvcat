@@ -44,12 +44,13 @@ html, body {
   --text-on-gold: #4a2f00;        /* sobre degradado oro   */
 
   /* ── Bordes ────────────────────────────────────────────── */
+  --border-subtle: #ece4d8;
   --border-soft: #d4c8b8;
-  --border-strong: #e0d5c0;
+  --border-strong: #b9a68c;
   --border-dark: #c9b89c;
 
   /* ── Acento ────────────────────────────────────────────── */
-  --accent: #5775D0;
+  --accent: #4E6BC9;
   --accent-hover: #4560b5;
   --accent-gradient-end: #7a91e8;
   --accent-soft: #eef2ff;
@@ -144,6 +145,12 @@ html, body {
   --font-size-xl: 1.25rem;
   --font-size-xxl: 1.5rem;
   --font-size-xxxl: 1.75rem;
+  --fs-h1: clamp(1.6rem, 3.2vw, 2.15rem);
+  --fs-h2: clamp(1.28rem, 2.4vw, 1.6rem);
+  --fs-caption: 0.78rem;
+  --fs-overline: 0.7rem;
+  --spacing-xxs: 0.125rem;
+  --spacing-3xl: 3rem;
 
   /* ── Layout ────────────────────────────────────────────── */
   --container-max-width: 1140px;
@@ -200,7 +207,7 @@ html, body {
    ⚠️ No afectan a .cv-card (Capa B, aislada).
    ============================================================ */
 [data-theme="indigo"] {
-  --accent: #5775D0;
+  --accent: #4E6BC9;
   --accent-hover: #4560b5;
   --accent-gradient-end: #7a91e8;
   --accent-soft: #eef2ff;
@@ -208,7 +215,7 @@ html, body {
 }
 
 [data-theme="sunset"] {
-  --accent: #E8613C;
+  --accent: #CE4E2A;
   --accent-hover: #C94A28;
   --accent-gradient-end: #FF9A6B;
   --accent-soft: #FDEBE4;
@@ -216,7 +223,7 @@ html, body {
 }
 
 [data-theme="luigi"] {
-  --accent: #3FA34D;
+  --accent: #2E7D3A;
   --accent-hover: #2E8039;
   --accent-gradient-end: #7DCF89;
   --accent-soft: #E8F6E9;
@@ -232,7 +239,7 @@ html, body {
 }
 
 [data-theme="aguacate"] {
-  --accent: #7A9A3E;
+  --accent: #5C7429;
   --accent-hover: #5F7A2E;
   --accent-gradient-end: #B7C98B;
   --accent-soft: #F0F4E3;
@@ -301,8 +308,9 @@ html, body {
   --text-soft: #b6bbc9;
   --text-faint: #8f95a6;
 
+  --border-subtle: #262a36;
   --border-soft: #333849;
-  --border-strong: #2a2e3c;
+  --border-strong: #4a5165;
   --border-dark: #3d4356;
 
   --glass-bg: rgba(27, 29, 38, 0.72);
@@ -10869,4 +10877,131 @@ form[aria-disabled="true"] input {
     padding-top: 6px;
     padding-bottom: 6px;
   }
+}
+
+/* ============================================================
+   SISTEMA DE DISEÑO · tokens canónicos (radios, sombras, ritmo)
+   Ninguno de estos valores entra en las piezas exportables.
+   ============================================================ */
+:root {
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-xl: 34px;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --shadow-2: 0 10px 24px -18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --shadow-3: 0 30px 60px -34px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Superficies principales con la escala canónica */
+.clay-card,
+.glass-card,
+.glass-card-light {
+  border-radius: var(--r-lg);
+}
+
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-ghost {
+  border-radius: var(--r-md);
+}
+
+.input,
+select.input,
+textarea.input {
+  border-radius: var(--r-sm);
+}
+
+/* Jerarquía tipográfica: títulos de sección fluidos */
+.form-header h2,
+.landing__h2,
+.adm-boot__title {
+  font-size: var(--fs-h1);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.form-header p,
+.landing__lead {
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+/* Ritmo: separación consistente entre bloques del formulario */
+.cv-form-root > * + * {
+  margin-top: var(--spacing-lg);
+}
+
+/* ============================================================
+   SELECTORES · sin residuos grises al cerrar en móvil
+   ============================================================ */
+select {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--surface-0);
+  background-clip: padding-box;
+  color: var(--color-text-primary);
+  /* flecha propia: evita el control nativo que deja franjas */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%236b6b6b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 34px;
+}
+
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+select option {
+  background-color: var(--surface-0);
+  color: var(--color-text-primary);
+}
+
+/* En iOS/Android el dropdown nativo no debe arrastrar overlay gris */
+@media (max-width: 768px) {
+  select,
+  input,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+    background-clip: padding-box;
+  }
+}
+
+/* ============================================================
+   FOTO · control de encuadre (slider del formulario)
+   ============================================================ */
+.foto-encuadre {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-2);
+}
+
+.foto-encuadre__label {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-heading);
+}
+
+.foto-encuadre__range {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 28px;
+}
+
+.foto-encuadre__hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
 }

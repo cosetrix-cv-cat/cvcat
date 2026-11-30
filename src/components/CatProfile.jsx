@@ -154,7 +154,7 @@ function CatProfile({ user, onClose }) {
     return (
       <div className="glass-card" style={{ padding: '2rem', textAlign: 'center' }}>
         <h3 style={{ margin: '0 0 1rem', fontSize: '1.5rem', fontWeight: 700 }}>
-          🐱 Perfil del Gato
+          🐱 Perfil de la mascota
         </h3>
         <p style={{ color: 'var(--text-soft)', marginBottom: '1rem' }}>
           Inicia sesión para crear tu perfil felino.
@@ -173,7 +173,7 @@ function CatProfile({ user, onClose }) {
     <div className="glass-card" style={{ padding: '2rem', maxWidth: '600px', margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <h2 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800 }}>
-          🐱 Perfil del Gato
+          🐱 Perfil de la mascota
         </h2>
         <button 
           onClick={onClose}
@@ -307,7 +307,7 @@ function CatProfile({ user, onClose }) {
               className="input" 
               value={profile.nombre}
               onChange={e => updateField('nombre', e.target.value)}
-              placeholder="Nombre del gato"
+              placeholder="Nombre de la mascota"
             />
           </div>
 
@@ -319,7 +319,7 @@ function CatProfile({ user, onClose }) {
               className="input" 
               value={profile.alias}
               onChange={e => updateField('alias', e.target.value)}
-              placeholder="Ej: Pelusa, Minino"
+              placeholder="Ej: Pelusa, Toby, Kiwi"
             />
           </div>
 
@@ -445,7 +445,15 @@ function CatProfile({ user, onClose }) {
       }}>
         <p style={{ margin: '0.25rem 0' }}>🐱 Perfil Felino - MiauCV</p>
         <p style={{ margin: '0.25rem 0', color: 'var(--accent-pink)', fontWeight: 700 }}>
-          creado por <strong style={{ fontWeight: 800 }}>@Jacinto.Cards</strong>
+          creado por{' '}
+          <a
+            href="https://www.instagram.com/jacinto.cards"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="footer-ig-link"
+          >
+            <strong style={{ fontWeight: 800 }}>@Jacinto.Cards</strong>
+          </a>
         </p>
       </div>
     </div>

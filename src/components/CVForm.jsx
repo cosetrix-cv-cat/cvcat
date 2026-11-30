@@ -1098,10 +1098,31 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
                     width: '100%',
                     height: '100%',
                     objectFit: 'cover',
-                    objectPosition: 'center top',
+                    objectPosition: '50% ' + String(Number(formData.photoPosition ?? 50)) + '%',
                     display: 'block'
                   }}
                 />
+              </div>
+            )}
+            {formData.photoPreview && (
+              <div className="foto-encuadre">
+                <label htmlFor="foto-encuadre-range" className="foto-encuadre__label">
+                  <span aria-hidden="true">🖼️</span> Encuadre de la foto
+                </label>
+                <input
+                  id="foto-encuadre-range"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={Number(formData.photoPosition ?? 50)}
+                  onChange={(e) => updateField('photoPosition', Number(e.target.value))}
+                  className="foto-encuadre__range"
+                  aria-label="Ajustar el encuadre vertical de la foto"
+                />
+                <span className="foto-encuadre__hint">
+                  Arriba <span aria-hidden="true">↑</span> · Centro · Abajo <span aria-hidden="true">↓</span>
+                </span>
               </div>
             )}
           </label>
