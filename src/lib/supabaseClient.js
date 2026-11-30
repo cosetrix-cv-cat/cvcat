@@ -493,6 +493,49 @@ export async function checkIsSuperAdmin(userId) {
 }
 
 // Lectura agregada para el dashboard. Devuelve siempre la misma forma.
+// ============================================================
+// AUDITORÍA ADMIN · public.admin_audit_log
+// actor + acción + entidad + detalle/motivo. Nunca lanza: si la
+// tabla no existe todavía, la acción principal sigue igual.
+// ============================================================
+export async function registrarAuditAdmin({ accion, entidad, entidadId = null, detalle = '', motivo = '' } = {}) {
+  if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado' }
+
+  const accionLimpia = String(accion || '').trim().slice(0, 80)
+  const entidadLimpia = String(entidad || '').trim().slice(0, 40)
+  if (!accionLimpia || !entidadLimpia) return { ok: false, error: 'Acción/entidad inválidas' }
+
+  let adminId = null
+  try {
+    const { data } = await supabase.auth.getUser()
+    adminId = data?.user?.id || null
+  } catch {
+    adminId = null
+  }
+
+  const fila = {
+    admin_id: adminId,
+    accion: accionLimpia,
+    entidad: entidadLimpia,
+    entidad_id: entidadId ? String(entidadId).slice(0, 64) : null,
+    detalle: String(detalle || '').slice(0, 500) || null,
+    motivo: String(motivo || '').slice(0, 300) || null
+  }
+
+  try {
+    // Sin .select(): el RETURNING depende de RLS
+    const { error } = await supabase.from('admin_audit_log').insert([fila])
+    if (error) {
+      console.warn('No se pudo registrar la auditoría admin:', error.message || error)
+      return { ok: false, error: error.message || 'No se pudo registrar' }
+    }
+    return { ok: true, error: null, data: fila }
+  } catch (err) {
+    console.warn('Error de red al registrar la auditoría admin:', err?.message || err)
+    return { ok: false, error: err?.message || 'Error de conexión' }
+  }
+}
+
 export async function fetchAdminOverview() {
   const vacio = { mascotas: [], solicitudes: [], beneficios: [], cobros: [], error: null }
 
@@ -501,12 +544,14 @@ export async function fetchAdminOverview() {
   }
 
   try {
-    const [mascotas, solicitudes, beneficios, cobros] = await Promise.all([
+    const [mascotas, solicitudes, beneficios, cobros, auditLogs] = await Promise.all([
       supabase.from('mascotas').select('*').order('actualizado_en', { ascending: false }).limit(1000),
       supabase.from('solicitudes_aliado').select('*').order('creado_en', { ascending: false }).limit(200),
       supabase.from('beneficios_aliado').select('*').order('nombre', { ascending: true }).limit(300),
       // Si la tabla no existe todavía o RLS la bloquea, no rompemos el panel
-      supabase.from('cobros_publicidad').select('*').order('creado_en', { ascending: false }).limit(500)
+      supabase.from('cobros_publicidad').select('*').order('creado_en', { ascending: false }).limit(500),
+      // Auditoría: degradación limpia si la tabla aún no fue creada
+      supabase.from('admin_audit_log').select('*').order('creado_en', { ascending: false }).limit(200)
     ])
 
     const errores = [mascotas.error, solicitudes.error, beneficios.error]
@@ -517,11 +562,16 @@ export async function fetchAdminOverview() {
       console.warn('Cobros de publicidad no disponibles:', cobros.error.message || cobros.error)
     }
 
+    if (auditLogs.error) {
+      console.warn('Auditoría admin no disponible:', auditLogs.error.message || auditLogs.error)
+    }
+
     return {
       mascotas: Array.isArray(mascotas.data) ? mascotas.data : [],
       solicitudes: Array.isArray(solicitudes.data) ? solicitudes.data : [],
       beneficios: Array.isArray(beneficios.data) ? beneficios.data : [],
       cobros: Array.isArray(cobros.data) ? cobros.data : [],
+      auditLogs: Array.isArray(auditLogs.data) ? auditLogs.data : [],
       error: errores.length > 0 ? errores.join(' · ') : null
     }
   } catch (err) {
@@ -534,7 +584,7 @@ export async function fetchAdminOverview() {
 // Borrado administrativo: solo acepta un UUID v1–v5 bien formado
 const UUID_ADMIN_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-export async function deleteMascotaAdmin(id) {
+export async function deleteMascotaAdmin(id, motivo = '') {
   if (!id) return { ok: false, error: 'ID de mascota inválido' }
   if (!UUID_ADMIN_REGEX.test(String(id))) return { ok: false, error: 'ID de mascota inválido' }
   if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado' }
@@ -547,6 +597,13 @@ export async function deleteMascotaAdmin(id) {
       return { ok: false, error: error.message || 'No se pudo eliminar' }
     }
 
+    registrarAuditAdmin({
+      accion: 'mascota.eliminar',
+      entidad: 'mascotas',
+      entidadId: id,
+      detalle: 'Eliminación administrativa de mascota',
+      motivo
+    })
     return { ok: true, error: null }
   } catch (err) {
     console.error('Error de red al eliminar mascota (admin):', err)
@@ -573,7 +630,16 @@ export async function resolverSolicitudAliado(solicitud, nuevoEstado, promoData 
       return { ok: false, error: error.message || 'No se pudo actualizar la solicitud' }
     }
 
-    if (estado !== 'aprobado') return { ok: true, error: null, estado }
+    if (estado !== 'aprobado') {
+      registrarAuditAdmin({
+        accion: 'solicitud.rechazar',
+        entidad: 'solicitudes_aliado',
+        entidadId: solicitud.id,
+        detalle: `Rechazo de ${solicitud.nombre || 'aliado'} (${solicitud.rubro || 'sin rubro'} · ${solicitud.ciudad || 'sin ciudad'})`,
+        motivo: promoData.motivo || ''
+      })
+      return { ok: true, error: null, estado }
+    }
 
     const codigo = String(promoData.codigo_cupon || solicitud.codigo_cupon || '').trim()
       || `PATITAS${String(solicitud.nombre || 'ALIADO').replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase()}`
@@ -594,6 +660,13 @@ export async function resolverSolicitudAliado(solicitud, nuevoEstado, promoData 
       return { ok: false, error: 'Aprobada, pero no se pudo publicar el cupón: ' + (errorCupon.message || 'error') }
     }
 
+    registrarAuditAdmin({
+      accion: 'solicitud.aprobar',
+      entidad: 'solicitudes_aliado',
+      entidadId: solicitud.id,
+      detalle: `Alta de ${fila.nombre} · cupón ${fila.codigo_cupon}`,
+      motivo: promoData.motivo || ''
+    })
     return { ok: true, error: null, estado, cupon: fila }
   } catch (err) {
     console.error('Error de red al resolver la solicitud:', err)
@@ -613,6 +686,12 @@ export async function toggleBeneficioAliado(id, activo) {
       return { ok: false, error: error.message || 'No se pudo cambiar el estado' }
     }
 
+    registrarAuditAdmin({
+      accion: activo ? 'cupon.activar' : 'cupon.pausar',
+      entidad: 'beneficios_aliado',
+      entidadId: id,
+      detalle: activo ? 'Cupón activado' : 'Cupón pausado'
+    })
     return { ok: true, error: null }
   } catch (err) {
     console.error('Error de red al cambiar el cupón:', err)
@@ -647,7 +726,14 @@ export async function crearBeneficioAliado(data = {}) {
       return { ok: false, error: error.message || 'No se pudo crear el cupón', data: null }
     }
 
-    return { ok: true, error: null, data: Array.isArray(creada) && creada[0] ? creada[0] : fila }
+    const publicada = Array.isArray(creada) && creada[0] ? creada[0] : fila
+    registrarAuditAdmin({
+      accion: 'cupon.crear',
+      entidad: 'beneficios_aliado',
+      entidadId: publicada?.id || null,
+      detalle: `Cupón ${fila.codigo_cupon} de ${fila.nombre} (${fila.rubro || 'sin rubro'})`
+    })
+    return { ok: true, error: null, data: publicada }
   } catch (err) {
     console.error('Error de red al crear el cupón:', err)
     return { ok: false, error: err?.message || 'Error de conexión', data: null }
@@ -1366,11 +1452,15 @@ export async function crearCobroPublicidad(data = {}) {
       console.error('Error al crear el cobro:', error.message || error)
       return { ok: false, error: error.message || 'No se pudo crear el cobro', data: null }
     }
-    return {
-      ok: true,
-      error: null,
-      data: { ...fila, id: `local-${Date.now()}`, creado_en: new Date().toISOString() }
-    }
+    const creada = { ...fila, id: `local-${Date.now()}`, creado_en: new Date().toISOString() }
+    registrarAuditAdmin({
+      accion: 'cobro.crear',
+      entidad: 'cobros_publicidad',
+      entidadId: creada.id,
+      detalle: `${fila.comercio_nombre} · ${fila.plan_pauta} · ${fila.moneda} ${fila.monto}`,
+      motivo: fila.notas || ''
+    })
+    return { ok: true, error: null, data: creada }
   } catch (err) {
     console.error('Error de red al crear el cobro:', err)
     return { ok: false, error: err?.message || 'Error de conexión', data: null }
@@ -1396,6 +1486,12 @@ export async function marcarCobroPagado(id, metodoPago = '', referencia = '') {
       console.error('Error al marcar el cobro como pagado:', error.message || error)
       return { ok: false, error: error.message || 'No se pudo actualizar el cobro' }
     }
+    registrarAuditAdmin({
+      accion: 'cobro.pagar',
+      entidad: 'cobros_publicidad',
+      entidadId: id,
+      detalle: `Marcado como pagado${metodoPago ? ` · ${metodoPago}` : ''}${referencia ? ` · ref ${referencia}` : ''}`
+    })
     return { ok: true, error: null }
   } catch (err) {
     console.error('Error de red al marcar el cobro:', err)
@@ -1420,6 +1516,12 @@ export async function actualizarEstadoCobro(id, estadoPago) {
       console.error('Error al cambiar el estado del cobro:', error.message || error)
       return { ok: false, error: error.message || 'No se pudo actualizar el estado' }
     }
+    registrarAuditAdmin({
+      accion: `cobro.${estadoPago}`,
+      entidad: 'cobros_publicidad',
+      entidadId: id,
+      detalle: `Estado del cobro cambiado a ${estadoPago}`
+    })
     return { ok: true, error: null }
   } catch (err) {
     console.error('Error de red al cambiar el estado del cobro:', err)
