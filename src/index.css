@@ -2272,13 +2272,24 @@ label span {
   flex: 0 0 auto;
 }
 
+/* Foto protagonista de la lámina: una sola definición con variables.
+   A5 necesita más peso relativo; A3 tiene más lienzo. */
+.pdf-sheet {
+  --pdf-photo: 244px;
+  --pdf-photo-border: 6px;
+}
+
+.pdf-sheet[data-pdf-size="a5"] { --pdf-photo: 268px; }
+.pdf-sheet[data-pdf-size="a3"] { --pdf-photo: 232px; }
+.pdf-sheet--landscape { --pdf-photo: 208px; --pdf-photo-border: 5px; }
+
 .pdf-sheet__photo {
   flex: 0 0 auto;
-  width: 152px;
-  height: 152px;
+  width: var(--pdf-photo);
+  height: var(--pdf-photo);
   border-radius: 50%;
   overflow: hidden;
-  border: 5px solid #ffffff;
+  border: var(--pdf-photo-border) solid #ffffff;
   box-shadow:
     0 0 0 3px var(--ps-frame),
     0 8px 20px rgba(0, 0, 0, 0.13);
@@ -2791,11 +2802,6 @@ label span {
   gap: 8px;
 }
 
-.pdf-sheet--landscape .pdf-sheet__photo {
-  width: 108px;
-  height: 108px;
-  border-width: 4px;
-}
 
 .pdf-sheet--landscape .pdf-sheet__photo-fallback {
   font-size: 44px;
@@ -4104,10 +4110,15 @@ label span {
   color: #ffffff;
 }
 
+.share-card {
+  --sc-avatar: 248px;
+  --sc-avatar-16x9: 152px;
+}
+
 .share-card__avatar {
   flex: 0 0 auto;
-  width: 168px;
-  height: 168px;
+  width: var(--sc-avatar);
+  height: var(--sc-avatar);
   border-radius: 50%;
   overflow: hidden;
   display: flex;
@@ -4342,9 +4353,9 @@ label span {
 }
 
 .share-card--16x9 .share-card__avatar {
-  width: 108px;
-  height: 108px;
-  font-size: 56px;
+  width: var(--sc-avatar-16x9);
+  height: var(--sc-avatar-16x9);
+  font-size: 64px;
 }
 
 .share-card--16x9 .share-card__name { font-size: 42px; }
@@ -5945,8 +5956,8 @@ label span {
 
 .dni-face__photo {
   flex: 0 0 auto;
-  width: 64px;
-  height: 64px;
+  width: 80px;
+  height: 80px;
   border-radius: 10px;
   overflow: hidden;
   display: flex;
@@ -5959,8 +5970,8 @@ label span {
 }
 
 .dni-face--print .dni-face__photo {
-  width: 104px;
-  height: 104px;
+  width: 128px;
+  height: 128px;
   font-size: 50px;
   border-radius: 14px;
 }
@@ -11244,11 +11255,6 @@ form[aria-disabled="true"] input {
    ============================================================ */
 
 /* Foto de la mascota más protagonista en la lámina A4 */
-.pdf-sheet__photo {
-  width: 184px;
-  height: 184px;
-  border-width: 6px;
-}
 
 .pdf-sheet__photo-fallback {
   font-size: 72px;
@@ -11316,10 +11322,6 @@ form[aria-disabled="true"] input {
   text-wrap: balance;
 }
 
-.share-card__avatar {
-  width: 184px;
-  height: 184px;
-}
 
 /* ============================================================
    MÓVIL · ergonomía táctil y avisos que no tapan la navegación
@@ -11921,20 +11923,11 @@ select.adm-input {
 /* ============================================================
    PIEZAS · retrato protagonista (A3/A4/A5 y PNG/JPG)
    ============================================================ */
-.pdf-sheet__photo {
-  width: 208px;
-  height: 208px;
-  border-width: 6px;
-}
 
 .pdf-sheet__photo-fallback {
   font-size: 82px;
 }
 
-.share-card__avatar {
-  width: 204px;
-  height: 204px;
-}
 
 .share-card__avatar img {
   object-position: center top;
@@ -12230,20 +12223,7 @@ select.adm-input {
 }
 
 /* 3) Foto protagonista en las piezas */
-.pdf-sheet__photo {
-  width: 216px;
-  height: 216px;
-}
 
-.pdf-sheet--landscape .pdf-sheet__photo {
-  width: 184px;
-  height: 184px;
-}
-
-.share-card__avatar {
-  width: 212px;
-  height: 212px;
-}
 
 /* 4) Vista previa de descarga: más grande y con el tono elegido */
 .dl-preview {
@@ -12298,4 +12278,36 @@ select.adm-input {
   }
   .bloques-nav__tabs::-webkit-scrollbar { display: none; }
   .bloques-nav__btn { flex: 0 0 auto; }
+}
+
+/* ============================================================
+   FOTO PROTAGONISTA · consolidación final
+   ============================================================ */
+
+/* DNI: el retrato toma su propio peso y respeta el encuadre elegido */
+.dni-face__photo {
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+}
+
+.dni-face--print .dni-face__photo {
+  width: 136px;
+  height: 136px;
+  border-radius: 16px;
+}
+
+.dni-face__photo img {
+  object-position: inherit;
+}
+
+/* Vista previa del modal: la foto manda en la mini-hoja */
+.dl-preview__photo {
+  width: 66%;
+  border-width: 4px;
+}
+
+@media (max-width: 768px) {
+  .dni-face__photo { width: 76px; height: 76px; }
+  .dl-preview__photo { width: 62%; }
 }

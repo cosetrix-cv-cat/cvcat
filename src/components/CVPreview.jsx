@@ -1035,7 +1035,12 @@ function DniFace({ side = 'front', formData, speciesData, variante = '' }) {
         <div className="dni-face__body">
           <div className="dni-face__photo">
             {foto ? (
-              <img src={foto} alt="" crossOrigin="anonymous" />
+              <img
+                src={foto}
+                alt=""
+                crossOrigin="anonymous"
+                style={{ objectPosition: '50% ' + String(Number(formData.photoPosition ?? 50)) + '%' }}
+              />
             ) : (
               <span aria-hidden="true">{speciesData.emoji}</span>
             )}
@@ -3909,7 +3914,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       <div
         ref={pdfSheetRef}
         aria-hidden="true"
-        className={`pdf-sheet pdf-sheet--${pdfTone}${selectedAspect === 'Horizontal' ? ' pdf-sheet--landscape' : ''}`}
+        className={`pdf-sheet pdf-sheet--${pdfTone}${selectedAspect === 'Horizontal' ? ' pdf-sheet--landscape' : ''}`} data-pdf-size={pdfSize}
       >
         {/* Esquinas decorativas con huellitas */}
         <span className="pdf-sheet__corner pdf-sheet__corner--tl" aria-hidden="true">🐾</span>
@@ -5203,7 +5208,10 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                 👁️ Vista previa {selectedFormat === 'PDF' ? `· PDF ${pdfSize.toUpperCase()}` : `· ${selectedFormat}`}
                 {selectedFormat === 'PDF' ? ` ${selectedAspect === 'Horizontal' ? 'Horizontal' : 'Vertical'}` : ` · ${selectedAspect === 'natural' ? 'Natural' : selectedAspect}`}
               </p>
-              <div className={`dl-preview__sheet${selectedFormat === 'PDF' ? ` dl-preview__sheet--${pdfSize}` : ''}${selectedAspect === 'Horizontal' ? ' is-landscape' : ''}${selectedFormat !== 'PDF' ? ` dl-preview__sheet--${String(selectedAspect === 'natural' ? '4x5' : selectedAspect).replace(':', 'x')}` : ''}`}>
+              <div
+                className={`dl-preview__sheet${selectedFormat === 'PDF' ? ` dl-preview__sheet--${pdfSize}` : ''}${selectedAspect === 'Horizontal' ? ' is-landscape' : ''}${selectedFormat !== 'PDF' ? ` dl-preview__sheet--${String(selectedAspect === 'natural' ? '4x5' : selectedAspect).replace(':', 'x')}` : ''}`}
+                style={selectedFormat === 'PDF' ? undefined : { background: `linear-gradient(160deg, ${shareTone.bg || '#eef4ff'} 0%, ${shareTone.bg2 || shareTone.bg || '#dde9ff'} 100%)` }}
+              >
                 {formData.photoPreview || formData.foto_url ? (
                   <img
                     className="dl-preview__photo"
