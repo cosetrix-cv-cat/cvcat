@@ -79,7 +79,8 @@ function SocialFeed({ user, CVData, isDemo = false, onNotify, onOpenPartnerRegis
     }
   }
   // Vitrina de muestra: el muro se puede leer, pero no publicar
-  const soloVitrina = !isDemo && Boolean(user?.id) && isTestUserId(user.id)
+  // Vitrina/prueba (incluye el modo demo explícito): se lee, no se publica
+  const soloVitrina = Boolean(isDemo) || (Boolean(user?.id) && isTestUserId(user.id))
   const [publicaciones, setPublicaciones] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
