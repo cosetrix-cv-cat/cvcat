@@ -12046,3 +12046,110 @@ select.adm-input {
     width: 100%;
   }
 }
+
+/* ============================================================
+   FORMULARIO · SECCIONES EXCLUSIVAS POR BLOQUE
+   Sólo visibilidad: los campos siguen montados (formData intacto).
+   ============================================================ */
+
+/* Bloques sin atributo explícito se ocultan y se muestran por lista */
+.form-grid[data-bloque-form] > * { display: none; }
+
+/* ── Bloque 1 · CURRÍCULUM ── */
+.form-grid[data-bloque-form="cv"] > [data-field="customTraits"],
+.form-grid[data-bloque-form="cv"] > [data-field="name"],
+.form-grid[data-bloque-form="cv"] > [data-field="alias"],
+.form-grid[data-bloque-form="cv"] > [data-field="age"],
+.form-grid[data-bloque-form="cv"] > [data-field="location"],
+.form-grid[data-bloque-form="cv"] > [data-field="flag"],
+.form-grid[data-bloque-form="cv"] > [data-field="professional"],
+.form-grid[data-bloque-form="cv"] > [data-field="favoriteFood"],
+.form-grid[data-bloque-form="cv"] > .species-picker,
+.form-grid[data-bloque-form="cv"] > .dni-fields { display: revert; }
+
+/* ── Bloque 2 · DNI ── */
+.form-grid[data-bloque-form="dni"] > [data-field="furColor"],
+.form-grid[data-bloque-form="dni"] > [data-field="breed"],
+.form-grid[data-bloque-form="dni"] > .dni-fields,
+.form-grid[data-bloque-form="dni"] > [data-field="name"],
+.form-grid[data-bloque-form="dni"] > [data-field="alias"] { display: revert; }
+
+/* ── Bloque 3 · EXTRAS / REALIDAD ── */
+.form-grid[data-bloque-form="extras"] > [data-field="hunterLevel"],
+.form-grid[data-bloque-form="extras"] > [data-field="gifts"],
+.form-grid[data-bloque-form="extras"] > [data-field="medals"],
+.form-grid[data-bloque-form="extras"] > [data-field="desiredSalary"],
+.form-grid[data-bloque-form="extras"] > [data-field="schedule"],
+.form-grid[data-bloque-form="extras"] > .dni-fields--estilo,
+.form-grid[data-bloque-form="extras"] > [data-bloque="extras"] { display: revert; }
+
+/* Las secciones con data-bloque="extras" que viven fuera del grid */
+.form-grid[data-bloque-form] ~ .quirks,
+.form-grid[data-bloque-form] ~ .family-mode { display: none; }
+
+.form-grid[data-bloque-form="extras"] ~ .quirks,
+.form-grid[data-bloque-form="extras"] ~ .family-mode { display: revert; }
+
+/* fallback de accesibilidad */
+[data-bloque-form] > *[hidden] { display: none !important; }
+
+/* Corrección de listas: el bloque DNI incluye el documento */
+.form-grid[data-bloque-form="dni"] > [data-field="dniDoc"] { display: revert; }
+
+/* ── Cabecera limpia del bloque activo ── */
+.bloque-head {
+  margin: 0 0 var(--spacing-lg);
+  padding: var(--spacing-lg);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-0);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bloque-head__kicker {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.bloque-head__title {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+  text-wrap: balance;
+}
+
+.bloque-head__sub {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+}
+
+.bloque-head__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.bloque-head__next {
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 13.5px;
+}
+
+@media (max-width: 480px) {
+  .bloque-head { padding: var(--spacing-md); }
+  .bloque-head__acciones { flex-direction: column; }
+  .bloque-head__next { width: 100%; }
+}

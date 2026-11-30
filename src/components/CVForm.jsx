@@ -587,6 +587,33 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   const [bloqueForm, setBloqueForm] = useState('cv')
   const [confirmandoNueva, setConfirmandoNueva] = useState(false)
 
+  // Campo → bloque: si falta algo, saltamos automáticamente a su sección
+  const MAPA_BLOQUES = {
+    cv: ['name', 'alias', 'age', 'location', 'flag', 'customTraits', 'professional', 'favoriteFood'],
+    dni: ['furColor', 'breed', 'dniDoc'],
+    extras: ['hunterLevel', 'gifts', 'medals', 'desiredSalary', 'schedule']
+  }
+
+  useEffect(() => {
+    if (!Array.isArray(errors) || errors.length === 0) return
+    const bloque = Object.keys(MAPA_BLOQUES).find((b) => MAPA_BLOQUES[b].some((f) => errors.includes(f)))
+    if (!bloque) return
+    if (bloque !== bloqueForm) {
+      setBloqueForm(bloque)
+      const nombre = bloque === 'cv' ? 'Currículum' : bloque === 'dni' ? 'DNI' : 'Extras'
+      if (typeof onNotify === 'function') {
+        onNotify(`Falta un dato obligatorio en ${nombre}. Te llevamos ahí.`, 'warning')
+      }
+    }
+    const primero = errors.find((f) => MAPA_BLOQUES[bloque].includes(f)) || errors[0]
+    const t = setTimeout(() => {
+      const el = typeof document !== 'undefined' ? document.querySelector(`[data-field="${primero}"]`) : null
+      if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 140)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errors])
+
   const irABloque = (bloque) => {
     setBloqueForm(bloque)
     if (typeof document === 'undefined') return
@@ -1153,6 +1180,51 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
 
         {/* ── Formulario completo (se oculta en modo exprés) ── */}
         <div className={modoExpres ? 'form-full is-hidden' : 'form-full'}>
+
+        {/* Encabezado limpio del bloque activo */}
+        <div className="bloque-head" role="region" aria-live="polite">
+          <p className="bloque-head__kicker">
+            {bloqueForm === 'cv' ? 'Paso 1 de 3' : bloqueForm === 'dni' ? 'Paso 2 de 3' : 'Paso 3 de 3'}
+          </p>
+          <h2 className="bloque-head__title">
+            {bloqueForm === 'cv' ? '📄 Currículum' : bloqueForm === 'dni' ? '🆔 DNI de la mascota' : '✨ Extras y Realidad'}
+          </h2>
+          <p className="bloque-head__sub">
+            {bloqueForm === 'cv'
+              ? 'Especie, foto, datos base, rasgos propios, profesiones y habilidades.'
+              : bloqueForm === 'dni'
+                ? 'Color y tipo de pelaje, raza y datos del documento de identidad.'
+                : 'Talento, regalos, medallas, estilo de la tarjeta y resumen final.'}
+          </p>
+          <div className="bloque-head__acciones">
+            {bloqueForm === 'cv' && (
+              <button type="button" className="btn btn-primary bloque-head__next" onClick={() => irABloque('dni')}>
+                Siguiente → DNI
+              </button>
+            )}
+            {bloqueForm === 'dni' && (
+              <>
+                <button type="button" className="btn btn-ghost bloque-head__next" onClick={() => irABloque('cv')}>← Currículum</button>
+                <button type="button" className="btn btn-primary bloque-head__next" onClick={() => irABloque('extras')}>Siguiente → Extras</button>
+              </>
+            )}
+            {bloqueForm === 'extras' && (
+              <>
+                <button type="button" className="btn btn-ghost bloque-head__next" onClick={() => irABloque('dni')}>← DNI</button>
+                <button
+                  type="button"
+                  className="btn btn-primary bloque-head__next"
+                  onClick={() => {
+                    if (typeof onDownload === 'function') onDownload()
+                    else if (typeof onNotify === 'function') onNotify('Abrí la vista previa para descargar.', 'info')
+                  }}
+                >
+                  Ver vista previa / Descargar
+                </button>
+              </>
+            )}
+          </div>
+        </div>
         {/* ── Selector de especie (multi-mascota) ── */}
         <div className="species-picker bloque-ancla" id="bloque-cv">
         <span className="species-picker__label">¿Qué mascota es?</span>
@@ -1179,7 +1251,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </p>
       </div>
 
-      <div className="form-grid" aria-describedby="campos-obligatorios">
+      <div className="form-grid" aria-describedby="campos-obligatorios" data-bloque-form={bloqueForm}>
         {/* Foto */}
         <div style={{ gridColumn: 'span 2' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
@@ -1900,7 +1972,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* ── DNI de mascota · datos del documento ── */}
-        <div className="dni-fields" style={{ gridColumn: 'span 2' }}>
+        <div className="dni-fields" data-field="dniDoc" style={{ gridColumn: 'span 2' }}>
           <div className="dni-fields__head">
             <span className="dni-fields__title">🪪 DNI de Mascota</span>
             <span className="dni-fields__hint">
@@ -2139,7 +2211,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
       </div>
 
       {/* ── Mañas y superpoderes ── */}
-      <section className="quirks" aria-label="Mañas y superpoderes">
+      <section className="quirks" data-bloque="extras" aria-label="Mañas y superpoderes">
         <header className="quirks__head">
           <strong className="quirks__title">🦸 Mañas y superpoderes</strong>
           <span className="quirks__hint">Tocá los que más la representen</span>
@@ -2163,7 +2235,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
       </section>
 
       {/* ── Modo pareja / familia ── */}
-      <section className="family-mode" aria-label="Modo pareja o familia">
+      <section className="family-mode" data-bloque="extras" aria-label="Modo pareja o familia">
         <div className="family-mode__head">
           <label className="gift-mode__toggle" htmlFor="family-mode-input">
             <input
