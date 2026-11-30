@@ -5224,6 +5224,12 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                   <span className="dl-preview__emoji" aria-hidden="true">{speciesData.emoji}</span>
                 )}
                 <span className="dl-preview__name">{formData.name || 'Tu mascota'}</span>
+                <span className="dl-preview__role">
+                  {speciesData.label}{formData.breed ? ` · ${formData.breed}` : ''}
+                </span>
+                <span className="dl-preview__medals" aria-hidden="true">
+                  {'★'.repeat(Math.min(5, Array.isArray(formData.medals) ? formData.medals.length : 0)) || '—'}
+                </span>
                 <span className="dl-preview__badge">{selectedFormat === 'PDF' ? `${pdfSize.toUpperCase()} ${selectedAspect === 'Horizontal' ? 'H' : 'V'}` : selectedFormat}</span>
               </div>
               <p className="dl-preview__hint">

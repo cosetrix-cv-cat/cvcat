@@ -12311,3 +12311,153 @@ select.adm-input {
   .dni-face__photo { width: 76px; height: 76px; }
   .dl-preview__photo { width: 62%; }
 }
+
+/* ============================================================
+   TOASTS · posición estable en móvil y escritorio
+   (el bug era transform: translateX(-50%) conviviendo con
+   left/right fijos en móvil → avisos corridos y cortados)
+   ============================================================ */
+@media (max-width: 768px) {
+  .toast-stack {
+    left: 12px;
+    right: 12px;
+    transform: none;
+    width: auto;
+    max-width: none;
+    align-items: stretch;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    z-index: 3000;
+  }
+
+  .toast {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 769px) {
+  .toast-stack {
+    left: auto;
+    right: 20px;
+    bottom: 20px;
+    transform: none;
+    width: 360px;
+    max-width: calc(100vw - 40px);
+    align-items: flex-end;
+    z-index: 3000;
+  }
+
+  .toast {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* ============================================================
+   COMPOSICIÓN CENTRADA · foto protagonista arriba,
+   luego Nombre/apodo → especie/rol → nivel y medallas
+   ============================================================ */
+
+/* 1) Lámina PDF: retrato centrado como eje visual */
+.pdf-sheet {
+  --pdf-photo: 300px;
+}
+
+.pdf-sheet[data-pdf-size="a5"] { --pdf-photo: 296px; }
+.pdf-sheet[data-pdf-size="a3"] { --pdf-photo: 320px; }
+.pdf-sheet--landscape { --pdf-photo: 212px; }
+
+.pdf-sheet__head {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+.pdf-sheet__head-main {
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+.pdf-sheet__ribbon {
+  margin: 0 auto;
+  width: auto;
+  max-width: 100%;
+}
+
+.pdf-sheet__ribbon-body {
+  align-items: center;
+  text-align: center;
+}
+
+.pdf-sheet__level {
+  justify-content: center;
+  margin-top: 6px;
+}
+
+/* 2) Tarjeta PNG/JPG: mismo orden, retrato grande y centrado */
+.share-card {
+  --sc-avatar: 300px;
+  --sc-avatar-16x9: 168px;
+}
+
+.share-card__head {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 22px;
+}
+
+.share-card__ident {
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+/* En 16:9 no hay alto suficiente: foto a la izquierda y texto a la derecha */
+.share-card--16x9 .share-card__head {
+  flex-direction: row;
+  text-align: left;
+  gap: 20px;
+}
+
+.share-card--16x9 .share-card__ident {
+  align-items: flex-start;
+  text-align: left;
+}
+
+/* 3) Vista previa del modal: mismo orden que la pieza final */
+.dl-preview__role {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #5775D0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.dl-preview__medals {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* El retrato es lo primero que se ve en la mini-hoja */
+.dl-preview__sheet {
+  justify-content: flex-start;
+  padding-top: 16px;
+}
+
+@media (max-width: 768px) {
+  .pdf-sheet__head,
+  .share-card__head {
+    gap: 12px;
+  }
+}
