@@ -10233,3 +10233,72 @@ form[aria-disabled="true"] input {
   justify-content: center;
   margin-top: 8px;
 }
+
+/* ============================================================
+   /superadmin · MODO PÁGINA (definitivo)
+   `position: fixed` desacopla la consola del flujo de #root
+   (que tiene min-height:100vh y podía empujarla fuera de vista).
+   ============================================================ */
+.adm-page {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  background: #0b0e14 !important;
+  color: #e6ebf2 !important;
+  color-scheme: dark;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* El panel dentro de la página ocupa todo el alto visual */
+.adm-page .adm-panel {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #11151d !important;
+  color: #e6ebf2 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Nada de scroll interno anidado: la página scrollea sola */
+.adm-page .adm-body {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18px !important;
+  flex: 1 1 auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+.adm-page .adm-head,
+.adm-page .adm-tabs {
+  flex: 0 0 auto;
+}
+
+.adm-page .adm-tablewrap {
+  overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+  .adm-page .adm-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}

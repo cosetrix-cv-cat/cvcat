@@ -429,7 +429,7 @@ function SuperAdminPanel({ open, onClose, onNotify, user, modo = 'modal' }) {
 
   return createPortal(
     <div
-      className={`adm-overlay${esPagina ? ' adm-overlay--pagina' : ''}`}
+      className={esPagina ? 'adm-page' : 'adm-overlay'}
       role="dialog"
       aria-modal="true"
       aria-label="Consola superadmin"
