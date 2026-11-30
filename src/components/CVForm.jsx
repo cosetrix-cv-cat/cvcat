@@ -751,11 +751,15 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
 
     const next = getSpeciesData(nextSpecies)
 
+    // NO se borran profesiones, medallas, DNI ni foto: sólo cambia el catálogo visible
     updateField('species', next.id)
-    updateField('professional', [])
-    updateField('medals', [])
 
-    const mensaje = `${next.emoji} Modo ${next.label}: cargadas ${next.professions.length} profesiones y ${next.medals.length} medallas de ${next.credentialLabel.toLowerCase()}.`
+    const conservadas = (formData.professional || []).length
+    const conservadasMedallas = (formData.medals || []).length
+    const extra = conservadas + conservadasMedallas > 0
+      ? ` Conservamos tus ${conservadas} profesión(es) y ${conservadasMedallas} medalla(s).`
+      : ''
+    const mensaje = `${next.emoji} Modo ${next.label}: cargadas ${next.professions.length} profesiones y ${next.medals.length} medallas de ${next.credentialLabel.toLowerCase()}.${extra}`
     if (typeof onNotify === 'function') {
       onNotify(mensaje, 'info')
     } else {

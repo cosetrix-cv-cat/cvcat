@@ -11083,3 +11083,39 @@ select.adm-input {
 .landing__hero {
   position: relative;
 }
+
+/* ============================================================
+   APARIENCIA · respuesta visual al cambiar tema o fondo
+   (sólo interfaz: las piezas capturadas no heredan transiciones)
+   ============================================================ */
+.cv-card {
+  transition: background-color 0.28s ease, background-image 0.28s ease,
+              border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.bg-swatch {
+  transition: transform 0.16s ease, outline-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bg-swatch:hover {
+  transform: scale(1.08);
+}
+
+.bg-swatch.is-active {
+  transform: scale(1.16);
+  box-shadow: 0 0 0 3px var(--surface-0), 0 0 0 5px var(--accent-brand);
+}
+
+.bg-swatch:active {
+  transform: scale(1.02);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-card,
+  .bg-swatch {
+    transition: none;
+  }
+  .bg-swatch.is-active {
+    transform: none;
+  }
+}

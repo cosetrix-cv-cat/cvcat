@@ -1046,14 +1046,19 @@ function App() {
     }
   }, [appearanceMode, appearanceTheme])
 
+  const ETIQUETAS_MODO = { light: '☀️ Modo Día', dark: '🌙 Modo Noche', auto: '🌗 Modo Auto' }
+  const ETIQUETAS_TEMA = { indigo: 'Índigo', sunset: 'Atardecer', forest: 'Bosque', violet: 'Violeta', olive: 'Oliva' }
+
   const handleChangeMode = (nextMode) => {
     if (!isValidMode(nextMode)) return
     setAppearanceMode(nextMode)
+    notify(`${ETIQUETAS_MODO[nextMode] || 'Apariencia'} activado.`, 'success', 2200)
   }
 
   const handleChangeTheme = (nextTheme) => {
     if (!isValidTheme(nextTheme)) return
     setAppearanceTheme(nextTheme)
+    notify(`🎨 Tema ${ETIQUETAS_TEMA[nextTheme] || nextTheme} aplicado.`, 'success', 2200)
   }
 
   // ------------------------------------------------------------
@@ -2235,7 +2240,7 @@ function App() {
           background: 'var(--gradient-cats-cafe)',
         padding: 'var(--spacing-lg)'
       }}>
-        <CatProfile user={user} onClose={handleCloseCatProfile} />
+        <CatProfile user={user} onClose={handleCloseCatProfile} especie={formData.species || 'gato'} />
         <ToastHost toasts={toasts} onDismiss={dismissToast} />
 
         <button

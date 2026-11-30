@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { supabase, uploadCatPhoto, isTestUserId } from '../lib/supabaseClient.js'
-import { locationOptions, furPatternOptions, furColorOptions } from '../data/catOptions.js'
+import { locationOptions, furPatternOptions, furColorOptions, getSpeciesData } from '../data/catOptions.js'
 
-function CatProfile({ user, onClose }) {
+function CatProfile({ user, onClose, especie = 'gato' }) {
+  const speciesData = getSpeciesData(especie)
+  const tituloPerfil = 'Perfil ' + (speciesData.id === 'gato' ? 'del gato' : speciesData.id === 'perro' ? 'del perro' : speciesData.id === 'ave' ? 'del ave' : speciesData.id === 'huron' ? 'del hurón' : speciesData.id === 'lagarto' ? 'del reptil' : 'de la mascota')
   const [profile, setProfile] = useState({
     nombre: '',
     alias: '',
@@ -154,10 +156,10 @@ function CatProfile({ user, onClose }) {
     return (
       <div className="glass-card" style={{ padding: '2rem', textAlign: 'center' }}>
         <h3 style={{ margin: '0 0 1rem', fontSize: '1.5rem', fontWeight: 700 }}>
-          🐱 Perfil de la mascota
+          {speciesData.emoji} {tituloPerfil}
         </h3>
         <p style={{ color: 'var(--text-soft)', marginBottom: '1rem' }}>
-          Inicia sesión para crear tu perfil felino.
+          Inicia sesión para crear el perfil de tu mascota.
         </p>
         <button
           onClick={onClose}
@@ -173,7 +175,7 @@ function CatProfile({ user, onClose }) {
     <div className="glass-card" style={{ padding: '2rem', maxWidth: '600px', margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <h2 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800 }}>
-          🐱 Perfil de la mascota
+          {speciesData.emoji} {tituloPerfil}
         </h2>
         <button 
           onClick={onClose}
@@ -307,7 +309,7 @@ function CatProfile({ user, onClose }) {
               className="input" 
               value={profile.nombre}
               onChange={e => updateField('nombre', e.target.value)}
-              placeholder="Nombre de la mascota"
+              placeholder={speciesData.placeholders.name}
             />
           </div>
 
