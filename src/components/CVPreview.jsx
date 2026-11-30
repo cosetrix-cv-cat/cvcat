@@ -1019,15 +1019,6 @@ function formatearFecha(iso) {
 function DniFace({ side = 'front', formData, speciesData, variante = '' }) {
   const esFrente = side === 'front'
   const foto = formData.photoPreview || formData.foto_url
-  // Encuadre elegido por el usuario (50 = centro vertical)
-  const fotoEncuadre = '50% ' + String(Number(formData.photoPosition ?? 50)) + '%'
-
-  // Rasgos propios: saneados, acotados y sin duplicados (máx. 6 para no romper las piezas)
-  const rasgosPropios = (Array.isArray(formData.customTraits) ? formData.customTraits : [])
-    .map((r) => limpiarRasgo(r))
-    .filter((r) => r.length > 0)
-    .filter((r, i, arr) => arr.findIndex((x) => x.toLowerCase() === r.toLowerCase()) === i)
-    .slice(0, 6)
   const registro = formData.registryId || 'PT-————-————'
   const cumple = formatearFecha(formData.birthDate)
   const edad = formData.age ? `${formData.age} años` : ''
@@ -1134,6 +1125,17 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     if (typeof onLockedAction === 'function') onLockedAction(motivo)
     return true
   }
+
+  // Encuadre de la foto elegido por el usuario (50 = centro vertical).
+  // Vive en el scope de CVPreview: se usa en la credencial, el PDF y la tarjeta.
+  const fotoEncuadre = '50% ' + String(Number(formData?.photoPosition ?? 50)) + '%'
+
+  // Rasgos propios: saneados, deduplicados y acotados (máx. 6) para no romper piezas
+  const rasgosPropios = (Array.isArray(formData?.customTraits) ? formData.customTraits : [])
+    .map((r) => limpiarRasgo(r))
+    .filter((r) => r.length > 0)
+    .filter((r, i, arr) => arr.findIndex((x) => x.toLowerCase() === r.toLowerCase()) === i)
+    .slice(0, 6)
   // ¿El CV tiene todo lo obligatorio? (la validación vive en App y avisa por toast)
   const cvListo = () => (typeof onValidate === 'function' ? onValidate() : true)
   const cardRef = useRef(null)
