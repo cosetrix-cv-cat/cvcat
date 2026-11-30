@@ -839,7 +839,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         className="cv-form-root"
         style={{
           background: 'var(--gradient-cats-cafe)',
-          padding: 'var(--spacing-xl)',
+          padding: 'clamp(12px, 2.2vw, 28px)',
           overflowY: 'auto',
           flex: 1
         }}
@@ -917,7 +917,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
       className="cv-form-root"
       style={{
         background: 'var(--gradient-cats-cafe)',
-        padding: 'var(--spacing-xl)',
+        padding: 'clamp(12px, 2.2vw, 28px)',
         overflowY: 'auto',
         flex: 1
       }}
@@ -2047,7 +2047,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
 
       <div className="form-footer" style={{
         textAlign: 'center',
-        padding: 'var(--spacing-xl)',
+        padding: 'clamp(12px, 2.2vw, 28px)',
         color: 'var(--color-text-tertiary)',
         fontSize: 'var(--font-size-xs)',
         borderTop: '1px dashed var(--color-border-light)',

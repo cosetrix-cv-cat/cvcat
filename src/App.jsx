@@ -2098,8 +2098,7 @@ function App() {
     return (
       <div className="app-container" style={{
         minHeight: '100vh',
-        paddingBottom: '70px',
-        background: 'var(--gradient-cats-cafe)',
+          background: 'var(--gradient-cats-cafe)',
         padding: 'var(--spacing-lg)'
       }}>
         <CatProfile user={user} onClose={handleCloseCatProfile} />
@@ -2147,7 +2146,6 @@ function App() {
   return (
     <div className="app-container" style={{
       minHeight: '100vh',
-      paddingBottom: '70px'
     }}>
       {/* Desktop Tabs */}
       <div className="desktop-only" style={{

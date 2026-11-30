@@ -9473,3 +9473,174 @@ form[aria-disabled="true"] input {
     width: 100%;
   }
 }
+
+/* ============================================================
+   LAYOUT RESPONSIVE · aprovechamiento de ancho y móvil real
+   - Escritorio amplio: contenedor más ancho + columnas proporcionales
+   - Todos los grids/flex con min-width: 0 para que nada desborde
+   - Sin color-mix ni backdrop-filter: no toca el aislamiento de captura
+   ============================================================ */
+
+/* Contenedor: deja de ser una franja angosta en pantallas grandes */
+.app-container {
+  max-width: 1440px;
+  padding-left: clamp(14px, 2.4vw, 40px);
+  padding-right: clamp(14px, 2.4vw, 40px);
+  padding-top: clamp(12px, 1.6vw, 22px);
+  padding-bottom: clamp(12px, 1.6vw, 22px);
+  overflow-x: hidden;
+}
+
+/* Dos columnas: proporción equilibrada y gap fluido */
+.two-column-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  gap: clamp(16px, 2.2vw, 34px);
+  align-items: start;
+  min-width: 0;
+}
+
+.two-column-layout > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Ningún hijo de la columna de formulario puede empujar el ancho */
+.form-scrollable,
+.cv-form-root {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* La columna de preview ya scrollea en escritorio (ahí el overflow-x está
+   acotado por media query). En móvil NO se recorta: las hojas de captura
+   (.pdf-sheet / .share-card) siguen colgando de esta columna. */
+.preview-sticky {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Controles: nunca más anchos que su contenedor */
+.cv-form-root input,
+.cv-form-root select,
+.cv-form-root textarea,
+.cv-form-root button,
+.form-grid > *,
+.form-field {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Chips, píldoras y barras: que envuelvan en vez de desbordar */
+.modo-bar,
+.modo-bar__switch,
+.species-picker,
+.medals-grid,
+.gifts-grid,
+.quirks-chips,
+.profesiones-grid {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Muro y Match: contenedores seguros */
+.social-feed,
+.match-container,
+.match-filters,
+.match-grid,
+.post-card,
+.match-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ============ Tablets (<= 1024px) ============ */
+@media (max-width: 1024px) {
+  .app-container {
+    max-width: 100%;
+  }
+
+  .two-column-layout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+/* ============ Una columna (<= 959px) ============ */
+@media (max-width: 959px) {
+  .two-column-layout {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-lg);
+  }
+
+  .preview-sticky {
+    position: static;
+    align-self: stretch;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* ============ Móvil (<= 768px) ============ */
+@media (max-width: 768px) {
+  .app-container {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .cv-form-root {
+    padding: clamp(12px, 4vw, 20px) !important;
+  }
+
+  .form-header h2 {
+    font-size: clamp(20px, 5.6vw, 26px);
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+}
+
+/* ============ Móvil chico (<= 480px) ============ */
+@media (max-width: 480px) {
+  .app-container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .two-column-layout > *,
+  .cv-form-root,
+  .form-scrollable {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  /* Inputs y selects: 16px evita el zoom automático de iOS */
+  .cv-form-root input,
+  .cv-form-root select,
+  .cv-form-root textarea {
+    font-size: 16px;
+  }
+
+  /* Botones de acción dentro de paneles: apilados y a ancho completo */
+  .realidad-panel__actions,
+  .batalla-actions,
+  .beneficios__banner-actions,
+  .mision__share,
+  .afinidad__share,
+  .familia-panel .btn {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .realidad-panel__actions .btn,
+  .batalla-actions .btn,
+  .beneficios__banner-actions .btn,
+  .familia-panel .btn {
+    width: 100%;
+  }
+}

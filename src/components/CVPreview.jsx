@@ -2881,8 +2881,9 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
           ref={cardRef}
           className={`cv-card bg-${formData.background} relative${vistaPanel !== 'card' ? ' cv-card--offscreen' : ''}${esEmbajador && !readOnly ? ' cv-card--embajador' : ''}`}
           style={{
-            maxWidth: '480px',
+            maxWidth: 'min(100%, 520px)',
             width: '100%',
+            minWidth: 0,
             borderRadius: '20px',
             overflow: 'hidden',
             boxShadow: 'var(--shadow-xl)',

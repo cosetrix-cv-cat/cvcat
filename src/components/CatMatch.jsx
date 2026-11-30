@@ -333,7 +333,10 @@ function CatMatch({ user, CVData, isDemo = false, onNotify }) {
   return (
     <div style={{
       background: 'var(--gradient-cats-cafe)',
-      minHeight: 'calc(100vh - 80px)'
+      minHeight: 'calc(100vh - 80px)',
+      minWidth: 0,
+      maxWidth: '100%',
+      overflowX: 'hidden'
     }}>
       {/* Tabs */}
       <div className="glass-card-light" style={{

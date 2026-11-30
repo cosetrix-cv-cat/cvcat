@@ -428,7 +428,10 @@ function SocialFeed({ user, CVData, isDemo = false, onNotify, onOpenPartnerRegis
   return (
     <div style={{
       background: 'var(--gradient-cats-cafe)',
-      minHeight: 'calc(100vh - 80px)'
+      minHeight: 'calc(100vh - 80px)',
+      minWidth: 0,
+      maxWidth: '100%',
+      overflowX: 'hidden'
     }}>
       {/* Publicación nueva */}
       <div style={{
