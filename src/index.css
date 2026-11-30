@@ -12153,3 +12153,149 @@ select.adm-input {
   .bloque-head__acciones { flex-direction: column; }
   .bloque-head__next { width: 100%; }
 }
+
+/* ============================================================
+   PULIDO FINAL · espacio, jerarquía y menos recuadros
+   (sólo interfaz: no entra en piezas capturadas)
+   ============================================================ */
+
+/* 1) Mejor aprovechamiento del ancho en escritorio */
+@media (min-width: 1280px) {
+  .two-column-layout {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: clamp(20px, 2vw, 36px);
+  }
+}
+
+@media (min-width: 960px) {
+  .cv-form-root {
+    padding: clamp(16px, 1.8vw, 26px) !important;
+  }
+}
+
+/* 2) Menos cajas: navegación y cabecera de bloque se vuelven una sola pieza */
+.bloques-nav {
+  border: none;
+  background: transparent;
+  padding: 0;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.bloques-nav__tabs {
+  padding: 4px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+}
+
+.bloques-nav__btn {
+  border: none;
+  background: transparent;
+  border-radius: var(--r-full);
+  min-height: 38px;
+  padding: 8px 14px;
+}
+
+.bloques-nav__btn:hover { background: var(--surface-0); }
+
+.bloques-nav__btn.is-active {
+  background: var(--accent);
+  box-shadow: 0 4px 12px -8px rgba(0, 0, 0, 0.45);
+}
+
+.bloque-head {
+  border: none;
+  background: transparent;
+  padding: 0 4px var(--spacing-sm);
+  border-bottom: 1px dashed var(--border-soft);
+  border-radius: 0;
+  margin-bottom: var(--spacing-md);
+}
+
+.bloque-head__title { font-size: var(--fs-h1); }
+
+/* El formulario respira: una sola columna en móvil, dos en desktop */
+.form-grid {
+  gap: var(--spacing-md) var(--spacing-lg);
+}
+
+/* Tarjetas internas: borde más suave para no encajonar */
+.rasgos-block,
+.dni-fields,
+.quirks,
+.family-mode {
+  border-color: var(--border-subtle);
+  box-shadow: none;
+}
+
+/* 3) Foto protagonista en las piezas */
+.pdf-sheet__photo {
+  width: 216px;
+  height: 216px;
+}
+
+.pdf-sheet--landscape .pdf-sheet__photo {
+  width: 184px;
+  height: 184px;
+}
+
+.share-card__avatar {
+  width: 212px;
+  height: 212px;
+}
+
+/* 4) Vista previa de descarga: más grande y con el tono elegido */
+.dl-preview {
+  border: none;
+  background: transparent;
+  padding: 0 0 var(--spacing-md);
+}
+
+.dl-preview__sheet {
+  max-width: 230px;
+  box-shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.5);
+}
+
+.dl-preview__sheet--a5 { max-width: 170px; }
+.dl-preview__sheet--a3 { max-width: 260px; }
+
+.dl-preview__photo {
+  width: 62%;
+  border-width: 4px;
+}
+
+/* 5) Móvil: menos marcos, más contenido */
+@media (max-width: 768px) {
+  .bloque-head {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .rasgos-block,
+  .dni-fields,
+  .quirks,
+  .family-mode {
+    border: none;
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .form-grid { gap: var(--spacing-md); }
+
+  .dl-preview__sheet { max-width: 200px; }
+  .dl-preview__sheet--a5 { max-width: 150px; }
+  .dl-preview__sheet--a3 { max-width: 220px; }
+}
+
+@media (max-width: 480px) {
+  .bloques-nav__tabs {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .bloques-nav__tabs::-webkit-scrollbar { display: none; }
+  .bloques-nav__btn { flex: 0 0 auto; }
+}
