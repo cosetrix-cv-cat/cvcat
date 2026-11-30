@@ -1173,6 +1173,8 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const [showDownloadSelector, setShowDownloadSelector] = useState(false)
   const [selectedFormat, setSelectedFormat] = useState('PNG')
   const [selectedAspect, setSelectedAspect] = useState('natural')
+  // Tamaño de hoja PDF: 'a5' (tarjetita) · 'a4' (estándar) · 'a3' (diploma)
+  const [pdfSize, setPdfSize] = useState('a4')
   // Tono de la pieza exportable: 'auto' = sigue el fondo del CV;
   // cualquier id de PALETTES fuerza esa paleta (PDF, PNG y JPG).
   const [selectedExportTone, setSelectedExportTone] = useState('auto')
@@ -2382,17 +2384,24 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
         const image = await capturePdfSheet()
 
         const orientation = selectedAspect === 'Horizontal' ? 'l' : 'p'
+        const formatoValido = ['a3', 'a4', 'a5'].includes(pdfSize) ? pdfSize : 'a4'
         const JsPdf = await cargarJsPDF()
-      const pdf = new JsPdf({
+        const pdf = new JsPdf({
           orientation,
           unit: 'mm',
-          format: 'a4'
+          format: formatoValido
         })
 
-        // La plantilla ya trae sus propios márgenes, marco y pie,
-        // así que ocupa la hoja completa sin añadir márgenes extra.
-        const pageWidth = orientation === 'p' ? 210 : 297
-        const pageHeight = orientation === 'p' ? 297 : 210
+        // Lienzo de la página según tamaño y orientación (A-series, misma proporción √2)
+        const PAGINAS = {
+          a5: { p: [148, 210], l: [210, 148] },
+          a4: { p: [210, 297], l: [297, 210] },
+          a3: { p: [297, 420], l: [420, 297] }
+        }
+        const [pageWidth, pageHeight] = PAGINAS[formatoValido][orientation]
+
+        // La plantilla (A4) se estira a la hoja elegida: misma proporción,
+        // así en A3 queda tipo diploma y en A5 como tarjetita, sin recortes.
 
         pdf.addImage(image, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST')
         pdf.save(`PatitasCV_${formData.name || 'mascota'}.pdf`)
@@ -4940,11 +4949,57 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                       fontFamily: 'var(--font-family-heading)'
                     }}
                   >
-                    {fmt === 'PDF' ? 'PDF A4' : fmt}
+                    {fmt === 'PDF' ? 'PDF' : fmt}
                   </button>
                 ))}
               </div>
             </div>
+
+            {/* Tamaño de hoja (solo PDF) */}
+            {selectedFormat === 'PDF' && (
+              <div style={{ marginBottom: 'var(--spacing-lg)' }}>
+                <div style={{
+                  fontFamily: 'var(--font-family-heading)',
+                  fontSize: 'var(--font-size-xs)',
+                  fontWeight: 600,
+                  color: 'var(--accent)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '1px',
+                  display: 'block',
+                  marginBottom: 'var(--spacing-sm)'
+                }}>
+                  📄 Tamaño de hoja
+                </div>
+                <div style={{ display: 'flex', gap: 'var(--spacing-sm)', flexWrap: 'wrap' }}>
+                  {[
+                    { id: 'a5', label: 'A5 · Tarjetita' },
+                    { id: 'a4', label: 'A4 · Estándar' },
+                    { id: 'a3', label: 'A3 · Diploma' }
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setPdfSize(opt.id)}
+                      aria-pressed={pdfSize === opt.id}
+                      style={{
+                        flex: '1 1 120px',
+                        padding: 'var(--spacing-sm) var(--spacing-md)',
+                        borderRadius: 'var(--radius-md)',
+                        border: `2px solid ${pdfSize === opt.id ? 'var(--accent)' : 'var(--border-strong)'}`,
+                        background: pdfSize === opt.id ? 'var(--accent)' : 'var(--surface-0)',
+                        color: pdfSize === opt.id ? 'var(--on-accent)' : 'var(--text-1)',
+                        cursor: 'pointer',
+                        fontSize: 'var(--font-size-sm)',
+                        fontWeight: 500,
+                        fontFamily: 'var(--font-family-heading)'
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Orientación / Relación de aspecto */}
             <div style={{ marginBottom: 'var(--spacing-lg)' }}>
@@ -5142,6 +5197,32 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
               </p>
             </div>
 
+            {/* Vista previa final antes de descargar */}
+            <div className="dl-preview" onContextMenu={(e) => e.preventDefault()}>
+              <p className="dl-preview__label">
+                👁️ Vista previa {selectedFormat === 'PDF' ? `· PDF ${pdfSize.toUpperCase()}` : `· ${selectedFormat}`}
+                {selectedFormat === 'PDF' ? ` ${selectedAspect === 'Horizontal' ? 'Horizontal' : 'Vertical'}` : ` · ${selectedAspect === 'natural' ? 'Natural' : selectedAspect}`}
+              </p>
+              <div className={`dl-preview__sheet${selectedFormat === 'PDF' ? ` dl-preview__sheet--${pdfSize}` : ''}${selectedAspect === 'Horizontal' ? ' is-landscape' : ''}${selectedFormat !== 'PDF' ? ` dl-preview__sheet--${String(selectedAspect === 'natural' ? '4x5' : selectedAspect).replace(':', 'x')}` : ''}`}>
+                {formData.photoPreview || formData.foto_url ? (
+                  <img
+                    className="dl-preview__photo"
+                    src={formData.photoPreview || formData.foto_url}
+                    alt=""
+                    style={{ objectPosition: fotoEncuadre }}
+                    draggable={false}
+                  />
+                ) : (
+                  <span className="dl-preview__emoji" aria-hidden="true">{speciesData.emoji}</span>
+                )}
+                <span className="dl-preview__name">{formData.name || 'Tu mascota'}</span>
+                <span className="dl-preview__badge">{selectedFormat === 'PDF' ? `${pdfSize.toUpperCase()} ${selectedAspect === 'Horizontal' ? 'H' : 'V'}` : selectedFormat}</span>
+              </div>
+              <p className="dl-preview__hint">
+                Así se verá el archivo. Se descarga con la foto encuadrada como la elegiste.
+              </p>
+            </div>
+
             {/* Botón de ejecutar descarga */}
             <button
               type="button"
@@ -5160,7 +5241,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                 transition: 'all 0.2s ease'
               }}
             >
-              {readOnly ? '🔒 Descargar (requiere cuenta)' : '📥 Descargar CV'}
+              {readOnly ? '🔒 Descargar (requiere cuenta)' : '⬇️ Descargar archivo'}
             </button>
 
             {/* Patrocinador del modal (oculto mientras esté desactivado) */}

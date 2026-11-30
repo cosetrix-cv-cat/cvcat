@@ -2516,6 +2516,7 @@ function App() {
                   updateField={updateField}
                   onPhotoUpload={handlePhotoUpload}
                   onDownload={handleDownload}
+                  onNuevaMascota={crearMascota}
                   onShare={handleShare}
                   onSave={handleSaveCV}
                   onNotify={notify}
@@ -2535,6 +2536,7 @@ function App() {
                   key={activePetId || 'pet-unica'}
                   formData={formData}
                   onDownload={handleDownload}
+                  onNuevaMascota={crearMascota}
                   onDownloadReady={(fn) => { downloadFnRef.current = fn }}
                   showShareModal={showShareModal}
                   setShowShareModal={setShowShareModal}

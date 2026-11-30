@@ -582,6 +582,20 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
 
   // Rasgos propios (características cortas sugeridas por el usuario)
   const [rasgoInput, setRasgoInput] = useState('')
+
+  // Navegación del formulario en 3 bloques
+  const [bloqueForm, setBloqueForm] = useState('cv')
+  const [confirmandoNueva, setConfirmandoNueva] = useState(false)
+
+  const irABloque = (bloque) => {
+    setBloqueForm(bloque)
+    if (typeof document === 'undefined') return
+    const mapa = { cv: 'bloque-cv', dni: 'bloque-dni', extras: 'bloque-extras' }
+    const el = document.getElementById(mapa[bloque])
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
   const [rasgosGuardados, setRasgosGuardados] = useState([])
 
   // Al cambiar de especie, recargamos los rasgos guardados de esa especie
@@ -1056,6 +1070,67 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
           </button>
         </div>
 
+        {/* ── Navegación por bloques + acción de limpiar ── */}
+        <div className="bloques-nav">
+          <div className="bloques-nav__tabs" role="group" aria-label="Bloques del formulario">
+            {[
+              { id: 'cv', label: '📄 Currículum' },
+              { id: 'dni', label: '🆔 DNI' },
+              { id: 'extras', label: '✨ Extras / Realidad' }
+            ].map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                className={`bloques-nav__btn${bloqueForm === b.id ? ' is-active' : ''}`}
+                aria-pressed={bloqueForm === b.id}
+                onClick={() => irABloque(b.id)}
+              >
+                {b.label}
+              </button>
+            ))}
+          </div>
+
+          {!readOnly && (
+            <div className="bloques-nav__acciones">
+              {confirmandoNueva ? (
+                <span className="bloques-nav__confirm">
+                  <span>¿Crear una ficha en blanco?</span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary bloques-nav__mini"
+                    onClick={() => {
+                      setConfirmandoNueva(false)
+                      if (typeof onNuevaMascota === 'function') {
+                        onNuevaMascota()
+                      } else if (typeof onNotify === 'function') {
+                        onNotify('No se pudo crear la mascota. Probá de nuevo.', 'warning')
+                      }
+                    }}
+                  >
+                    Sí, crear
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost bloques-nav__mini"
+                    onClick={() => setConfirmandoNueva(false)}
+                  >
+                    Cancelar
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-ghost bloques-nav__btn-limpiar"
+                  onClick={() => setConfirmandoNueva(true)}
+                  title="Crea una mascota nueva en blanco (tus datos actuales quedan guardados en la ficha anterior)"
+                >
+                  🧹 Limpiar / Nueva mascota
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
         {modoExpres && (
           <ExpresWizard
             formData={formData}
@@ -1079,7 +1154,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         {/* ── Formulario completo (se oculta en modo exprés) ── */}
         <div className={modoExpres ? 'form-full is-hidden' : 'form-full'}>
         {/* ── Selector de especie (multi-mascota) ── */}
-        <div className="species-picker">
+        <div className="species-picker bloque-ancla" id="bloque-cv">
         <span className="species-picker__label">¿Qué mascota es?</span>
         <div className="species-picker__row" role="group" aria-label="Especie de la mascota">
           {species.map(sp => {
@@ -1433,10 +1508,30 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Color de pelaje - lista desplegable contenida + tono exacto */}
-        <div data-field="furColor" className={err('furColor') ? 'has-error' : undefined}>
+        <div data-field="furColor" id="bloque-dni" className={err('furColor') ? 'has-error' : undefined}>
           <label htmlFor="fur-color-input" style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>
             Color de Pelaje 🎨 <span className="req-mark" aria-hidden="true">*</span>
           </label>
+
+          {/* Muestras visuales de color (tonos frecuentes) */}
+          <div className="pelaje-swatches" role="group" aria-label="Muestras rápidas de color de pelaje">
+            {furColorOptions.slice(0, 12).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`bg-swatch${String(formData.furColor || '').toLowerCase() === String(opt.value || '').toLowerCase() ? ' is-active' : ''}`}
+                style={{ background: opt.value }}
+                onClick={() => {
+                  updateField('furColor', opt.value)
+                  setColorSearch(opt.label || '')
+                  setShowColorList(false)
+                }}
+                aria-pressed={String(formData.furColor || '').toLowerCase() === String(opt.value || '').toLowerCase()}
+                aria-label={`Pelaje ${opt.label}`}
+                title={opt.label}
+              />
+            ))}
+          </div>
 
           <div className="color-field" ref={colorFieldRef} style={{ marginTop: '0.5rem' }}>
             <div className="color-field__control">
@@ -1728,7 +1823,7 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* ── Nivel de cazador ── */}
-        <div data-field="hunterLevel" className={err('hunterLevel') ? 'has-error' : undefined}>
+        <div data-field="hunterLevel" id="bloque-extras" className={err('hunterLevel') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>{speciesData.talentLabel} {speciesData.talentIcon} <span className="req-mark" aria-hidden="true">*</span></span>
             <SuggestionField
