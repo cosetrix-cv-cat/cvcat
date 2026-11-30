@@ -99,7 +99,7 @@ function claveMatch(gato) {
   return gato.user_id || `${gato.alias || gato.nombre || ''}|${gato.edad ?? ''}|${gato.ubicacion || ''}`
 }
 
-function CatMatch({ user, CVData, onNotify }) {
+function CatMatch({ user, CVData, isDemo = false, onNotify }) {
   // Notificaciones no bloqueantes (fallback seguro si no llega onNotify)
   const notifySafe = (msg, type = 'info') => {
     if (typeof onNotify === 'function') {
@@ -183,7 +183,7 @@ function CatMatch({ user, CVData, onNotify }) {
   // Hidratar los matches YA persistidos en Supabase al montar el componente.
   // Seguro si: no hay usuario, es usuario de prueba, no hay matches, o falla la consulta.
   useEffect(() => {
-    if (!user?.id) {
+    if (!user?.id || isDemo) {
       matchesHidratadosRef.current = null
       return
     }
@@ -245,14 +245,13 @@ function CatMatch({ user, CVData, onNotify }) {
   })
 
   const cargarGatosDisponibles = async () => {
-    if (!user) {
+    if (!user && !isDemo) {
       setLoading(false)
       return
     }
 
-    // Vitrina de muestra: el usuario test-* no existe en auth.users, así que
-    // mostramos los gatos de ejemplo (sin red) para que la pestaña no quede vacía.
-    if (isTestUserId(user.id)) {
+    // Modo demo o vitrina de muestra: mostramos los gatos de ejemplo sin red
+    if (isDemo || isTestUserId(user?.id)) {
       setError('')
       setGatosDisponibles(filtrarDemoGatos())
       setLoading(false)
@@ -275,9 +274,9 @@ function CatMatch({ user, CVData, onNotify }) {
   }
 
   const handleInteres = async (gatoId, gatoNombre) => {
-    // Modo prueba: no se persisten matches sin cuenta real
-    if (isTestUserId(user.id)) {
-      notifySafe('🧪 Modo PRUEBA: registrar interés requiere iniciar sesión con una cuenta real.', 'info')
+    // Modo demo o prueba: no se persisten matches sin cuenta real
+    if (isDemo || isTestUserId(user?.id)) {
+      notifySafe('🧪 Modo demo: registrar interés requiere iniciar sesión con una cuenta real.', 'info')
       return
     }
 
@@ -321,7 +320,7 @@ function CatMatch({ user, CVData, onNotify }) {
   }
 
   // Si no hay usuario ni modo demo, mostrar pantalla de bloqueo
-  if (!user) {
+  if (!user && !isDemo) {
     return (
       <div className="empty-state glass-card-light">
         <div className="empty-state-icon">🔒</div>

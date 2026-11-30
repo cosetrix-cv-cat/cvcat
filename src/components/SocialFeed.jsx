@@ -69,7 +69,7 @@ const DEMO_PUBLICACIONES = [
   }
 ]
 
-function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
+function SocialFeed({ user, CVData, isDemo = false, onNotify, onOpenPartnerRegister }) {
   // Notificaciones no bloqueantes (fallback seguro si no llega onNotify)
   const notifySafe = (msg, type = 'info') => {
     if (typeof onNotify === 'function') {
@@ -78,6 +78,8 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
       console.info(msg)
     }
   }
+  // Vitrina de muestra: el muro se puede leer, pero no publicar
+  const soloVitrina = !isDemo && Boolean(user?.id) && isTestUserId(user.id)
   const [publicaciones, setPublicaciones] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -99,13 +101,20 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
   }, [])
 
   const cargarPublicaciones = async () => {
-    if (!user) {
+    if (!user && !isDemo) {
       setLoading(false)
       return
     }
 
     setLoading(true)
     setError('')
+
+    if (isDemo) {
+      setPublicaciones(DEMO_PUBLICACIONES)
+      setHasMore(false)
+      setLoading(false)
+      return
+    }
 
     const { data, error } = await fetchPublicaciones(20, 0)
 
@@ -157,8 +166,43 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
-    if (!user) {
+    if (!user && !isDemo) {
       notifySafe('⚠️ Debes iniciar sesión', 'warning')
+      return
+    }
+
+    // Modo demo: publicación en memoria
+    if (isDemo) {
+      if (!nuevaPublicacion.texto.trim() && !photoPreview) {
+        notifySafe('⚠️ Agrega texto o una foto', 'warning')
+        return
+      }
+      const publicacionDemo = {
+        id: `demo-${Date.now()}`,
+        usuario_id: 'demo-user',
+        usuarios_gato: {
+          nombre: CVData?.name || 'Gatito',
+          alias: CVData?.alias || '🐱 Gatito',
+          foto_url: CVData?.photoPreview || '',
+          compatibilidad: CVData?.compatibility || 'Compatible'
+        },
+        texto: nuevaPublicacion.texto,
+        foto_url: photoPreview,
+        etiqueta_profesion: nuevaPublicacion.etiqueta_profesion,
+        es_duelo: false,
+        veces_visto: 0,
+        creado_en: new Date().toISOString(),
+        reacciones: [],
+        reacciones_count: { me_gusta: 0 },
+        comentarios: [],
+        comentarios_count: 0
+      }
+      setPublicaciones(prev => [publicacionDemo, ...prev])
+      setNuevaPublicacion({ texto: '', etiqueta_profesion: '' })
+      setPhotoPreview('')
+      setPhotoFile(null)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      notifySafe('✅ Publicación agregada (modo demo)', 'success')
       return
     }
 
@@ -233,11 +277,11 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
   }
 
   const handleReaccion = async (publicacionId) => {
-    if (!user) return
+    if (!user && !isDemo) return
 
-    // Modo prueba: no hay usuario real en Supabase para registrar la reacción
-    if (isTestUserId(user.id)) {
-      notifySafe('🧪 Modo PRUEBA: reaccionar requiere iniciar sesión con una cuenta real.', 'info')
+    // Modo demo o prueba: no hay usuario real en Supabase para registrar la reacción
+    if (isDemo || isTestUserId(user?.id)) {
+      notifySafe('🧪 Modo demo: reaccionar requiere iniciar sesión con una cuenta real.', 'info')
       return
     }
 
@@ -288,10 +332,11 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
   }
 
   const handleComentario = async (publicacionId) => {
-    if (!user || !nuevoComentario[publicacionId]?.trim()) return
+    if (!user && !isDemo) return
+    if (!nuevoComentario[publicacionId]?.trim()) return
 
-    if (isTestUserId(user.id)) {
-      notifySafe('🧪 Modo PRUEBA: comentar requiere iniciar sesión con una cuenta real.', 'info')
+    if (isDemo || isTestUserId(user?.id)) {
+      notifySafe('🧪 Modo demo: comentar requiere iniciar sesión con una cuenta real.', 'info')
       return
     }
 
@@ -327,8 +372,8 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
   const handleEliminarComentario = async (publicacionId, comentarioId, esMio) => {
     if (!esMio) return
 
-    if (user && isTestUserId(user.id)) {
-      notifySafe('🧪 Modo PRUEBA: borrar comentarios requiere una cuenta real.', 'info')
+    if (isDemo || (user && isTestUserId(user.id))) {
+      notifySafe('🧪 Modo demo: borrar comentarios requiere una cuenta real.', 'info')
       return
     }
 
@@ -349,10 +394,10 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
   }
 
   const handleDuelo = async (publicacionId) => {
-    if (!user) return
+    if (!user && !isDemo) return
 
-    if (isTestUserId(user.id)) {
-      notifySafe('🧪 Modo PRUEBA: sumarse a un duelo requiere una cuenta real.', 'info')
+    if (isDemo || isTestUserId(user?.id)) {
+      notifySafe('🧪 Modo demo: sumarse a un duelo requiere iniciar sesión con una cuenta real.', 'info')
       return
     }
 
@@ -370,7 +415,7 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
     )
   }
 
-  if (!user) {
+  if (!user && !isDemo) {
     return (
       <div className="empty-state glass-card-light">
         <div className="empty-state-icon">🔒</div>
@@ -396,11 +441,18 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
       }}>
         <h3 style={{ margin: '0 0 1rem', color: 'var(--color-text-primary)', fontWeight: 600, fontFamily: 'var(--font-family-heading)' }}>📸 Compartir momento felino</h3>
 
-        <form onSubmit={handleSubmit}>
+        {soloVitrina && (
+          <p className="muro-vitrina-aviso">
+            🔒 Estás en la vitrina de muestra: para publicar en el Muro necesitás una cuenta.
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} aria-disabled={soloVitrina}>
           <textarea
             placeholder="Describe tu publicación... (ej: 'Nueva captura de ronroneo') 🐱"
             value={nuevaPublicacion.texto}
             onChange={e => setNuevaPublicacion(p => ({ ...p, texto: e.target.value }))}
+            disabled={soloVitrina}
             style={{
               width: '100%',
               padding: 'var(--spacing-md)',
@@ -425,6 +477,7 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
               placeholder="Etiqueta profesión (ej: 'Chef de Siestas')"
               value={nuevaPublicacion.etiqueta_profesion}
               onChange={e => setNuevaPublicacion(p => ({ ...p, etiqueta_profesion: e.target.value }))}
+            disabled={soloVitrina}
               style={{
                 flex: 1,
                 minWidth: '200px',
@@ -511,6 +564,8 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
 
           <button
             type="submit"
+            disabled={soloVitrina}
+            title={soloVitrina ? 'Necesitás una cuenta para publicar' : undefined}
             style={{
               width: '100%',
               padding: 'var(--spacing-md)',
@@ -520,12 +575,13 @@ function SocialFeed({ user, CVData, onNotify, onOpenPartnerRegister }) {
               color: 'var(--on-accent)',
               fontSize: 'var(--font-size-base)',
               fontWeight: 500,
-              cursor: 'pointer',
+              cursor: soloVitrina ? 'not-allowed' : 'pointer',
+              opacity: soloVitrina ? 0.55 : 1,
               transition: 'all 0.2s ease',
               fontFamily: 'var(--font-family-heading)'
             }}
           >
-            🐱 Publicar al Muro
+            {soloVitrina ? '🔒 Publicar al Muro' : '🐱 Publicar al Muro'}
           </button>
         </form>
       </div>

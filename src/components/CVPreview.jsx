@@ -885,7 +885,7 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
   }
 
   return (
-    <section className="beneficios" aria-label="Beneficios de aliados">
+    <section className="beneficios" aria-label="Beneficios de aliados" aria-busy={cargandoBeneficios}>
       <header className="beneficios__head">
         <h3 className="beneficios__title">🎟️ Beneficios de aliados</h3>
         <span className="beneficios__badge" aria-live="polite">
@@ -898,7 +898,7 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
       </header>
 
       {/* Invitación de un comercio o de una ciudad (viene en el enlace) */}
-      {beneficioRef && (
+      {beneficioRef && !cargandoBeneficios && (
         <aside className="beneficios__banner" aria-label="Invitación de aliado local">
           <span className="beneficios__banner-icon" aria-hidden="true">🏷️</span>
           <div className="beneficios__banner-body">
@@ -924,7 +924,7 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
       )}
 
       {/* Filtro por ciudad (solo si hay más de una) */}
-      {ciudades.length > 1 && (
+      {ciudades.length > 1 && !cargandoBeneficios && (
         <div className="beneficios__filtros" role="group" aria-label="Filtrar beneficios por ciudad">
           <button
             type="button"
@@ -948,6 +948,20 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
         </div>
       )}
 
+      {cargandoBeneficios ? (
+        <div className="beneficios__grid" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <article className="beneficio beneficio--skeleton" key={`sk-${i}`}>
+              <span className="skeleton skeleton--avatar" />
+              <div className="beneficio__body">
+                <span className="skeleton skeleton--line" style={{ width: '62%' }} />
+                <span className="skeleton skeleton--line skeleton--thin" style={{ width: '38%' }} />
+                <span className="skeleton skeleton--line" style={{ width: '86%' }} />
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
       <div className="beneficios__grid">
         {visibles.length === 0 ? (
           <p className="beneficios__empty">
@@ -984,6 +998,7 @@ function BeneficiosAliados({ onNotify, onOpenPartnerRegister, readOnly = false, 
           </article>
         ))}
       </div>
+      )}
     </section>
   )
 }

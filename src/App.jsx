@@ -2389,9 +2389,9 @@ function App() {
             </div>
           </div>
         ) : activeTab === 'social' ? (
-          <SocialFeed user={user} CVData={formData} onNotify={notify} onOpenPartnerRegister={abrirRegistroAliado} />
+          <SocialFeed user={user} CVData={formData} isDemo={isDemo} onNotify={notify} onOpenPartnerRegister={abrirRegistroAliado} />
         ) : (
-          <CatMatch user={user} CVData={formData} onNotify={notify} />
+          <CatMatch user={user} CVData={formData} isDemo={isDemo} onNotify={notify} />
         )}
 
         {/* Panel Superadmin · "Modo Dios" (portal + Escape) */}

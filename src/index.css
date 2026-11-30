@@ -9059,3 +9059,79 @@ label span {
     width: 100%;
   }
 }
+
+/* ============================================================
+   MURO · aviso de vitrina en el composer
+   ============================================================ */
+.muro-vitrina-aviso {
+  margin: 0 0 1rem;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px dashed var(--border-soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+/* Textarea/botones atenuados en modo vitrina (el disabled real lo pone React) */
+form[aria-disabled="true"] textarea,
+form[aria-disabled="true"] input {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   BENEFICIOS · skeleton de carga (evita el salto de contenido)
+   Chunks de gris planos + shimmer: sin color-mix ni backdrop.
+   ============================================================ */
+.beneficio--skeleton {
+  pointer-events: none;
+}
+
+.skeleton {
+  display: block;
+  border-radius: 10px;
+  background: var(--surface-0);
+  border: 1px solid var(--border-soft);
+  background-image: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 20%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(255, 255, 255, 0) 80%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-shimmer 1.25s ease-in-out infinite;
+}
+
+.skeleton--avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.skeleton--line {
+  height: 12px;
+  border: none;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.skeleton--line:last-child {
+  margin-bottom: 0;
+}
+
+.skeleton--thin {
+  height: 9px;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 140% 0; }
+  100% { background-position: -40% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
