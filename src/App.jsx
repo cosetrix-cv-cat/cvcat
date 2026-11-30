@@ -885,6 +885,9 @@ function App() {
   })
   // `showAuth` (declarado arriba) alterna Landing ↔ pantalla de acceso
   const [esSuperAdmin, setEsSuperAdmin] = useState(false)
+  // 'inactivo' | 'verificando' | 'ok' | 'denegado' — evita la carrera entre
+  // la comprobación async de app_admins y el saneamiento de la URL
+  const [adminEstado, setAdminEstado] = useState('inactivo')
   const abrirRegistroAliado = () => setShowPartnerRegister(true)
   // Activar el modo pareja/familia desde el estado vacío del preview
   const activarFamilia = () => {
@@ -907,17 +910,24 @@ function App() {
 
     if (!user?.id || testUser || enVitrina) {
       setEsSuperAdmin(false)
+      setAdminEstado('inactivo')
       setShowAdminPanel(false)
       return () => { cancelado = true }
     }
 
+    setAdminEstado('verificando')
     checkIsSuperAdmin(user.id)
       .then((esAdmin) => {
         if (cancelado) return
         setEsSuperAdmin(Boolean(esAdmin))
+        setAdminEstado(esAdmin ? 'ok' : 'denegado')
         if (!esAdmin) setShowAdminPanel(false)
       })
-      .catch(() => { if (!cancelado) setEsSuperAdmin(false) })
+      .catch(() => {
+        if (cancelado) return
+        setEsSuperAdmin(false)
+        setAdminEstado('denegado')
+      })
 
     return () => { cancelado = true }
   }, [user?.id, testUser, enVitrina])
@@ -943,8 +953,9 @@ function App() {
     if (typeof window === 'undefined') return
     if (!rutaAdmin) return
     if (loading) return
+    if (adminEstado === 'verificando') return
 
-    const puedeVer = Boolean(esSuperAdmin) && Boolean(user?.id) && !enVitrina && !testUser
+    const puedeVer = adminEstado === 'ok' && Boolean(esSuperAdmin) && Boolean(user?.id) && !enVitrina && !testUser
     if (puedeVer) return
 
     setRutaAdmin(false)
@@ -2155,8 +2166,41 @@ function App() {
     )
   }
 
-  // Vista dedicada /superadmin (consola completa, solo superadmin real)
-  if (rutaAdmin && esSuperAdmin && !enVitrina && !testUser) {
+  // Vista dedicada /superadmin: nunca "pantalla en blanco"
+  if (rutaAdmin) {
+    const autorizado = adminEstado === 'ok' && Boolean(esSuperAdmin) && !enVitrina && !testUser
+
+    // Mientras se confirma la sesión / app_admins, mostramos un estado de carga
+    if (!autorizado) {
+      const verificando = adminEstado === 'verificando' || loading
+      return (
+        <>
+          <div className="adm-boot" role="status" aria-live="polite">
+            <p className="adm-boot__kicker">Consola interna</p>
+            <h1 className="adm-boot__title">
+              {verificando ? 'Verificando permisos…' : 'Acceso restringido'}
+            </h1>
+            <p className="adm-boot__sub">
+              {verificando
+                ? 'Comprobando tu sesión en public.app_admins. Un segundo.'
+                : 'Esta cuenta no tiene permisos de superadmin. Te llevamos a la app…'}
+            </p>
+            <div className="adm-boot__actions">
+              {!verificando ? (
+                <button type="button" className="adm-btn adm-btn--primary" onClick={cerrarConsolaAdmin}>
+                  ← Volver a la app
+                </button>
+              ) : null}
+              <button type="button" className="adm-btn adm-btn--ghost" onClick={() => setRutaAdmin(false)}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+          <ToastHost toasts={toasts} onDismiss={dismissToast} />
+        </>
+      )
+    }
+
     return (
       <>
         <SuperAdminPanel

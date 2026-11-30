@@ -425,7 +425,7 @@ function SuperAdminPanel({ open, onClose, onNotify, user, modo = 'modal' }) {
     notifySafe('🎟️ Cupón creado y publicado.', 'success')
   }
 
-  if (!open) return null
+  if (!open && modo !== 'pagina') return null
 
   return createPortal(
     <div
