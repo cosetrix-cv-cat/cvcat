@@ -288,6 +288,168 @@ html, body {
   --on-accent: #ffffff;
 }
 
+/* ── 20 PALETAS · modo día ───────────────────────────────────
+   Cada acento claro supera 4.5:1 contra texto blanco (AA). */
+[data-theme="burnt-copper"] {
+  --accent: #A6501E;
+  --accent-hover: #8C4216;
+  --accent-gradient-end: #D08A5C;
+  --accent-soft: #FBEFE6;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="amethyst"] {
+  --accent: #6A3FB5;
+  --accent-hover: #57319A;
+  --accent-gradient-end: #9B78D6;
+  --accent-soft: #F4EFFC;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="teal-ocean"] {
+  --accent: #0E6E6E;
+  --accent-hover: #0A5A5A;
+  --accent-gradient-end: #4FA3A3;
+  --accent-soft: #E6F6F6;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="cyber-lime"] {
+  --accent: #4E6600;
+  --accent-hover: #3F5300;
+  --accent-gradient-end: #8FAF2E;
+  --accent-soft: #F5FAE2;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="dusty-rose"] {
+  --accent: #A64B63;
+  --accent-hover: #8C3C52;
+  --accent-gradient-end: #C98A9B;
+  --accent-soft: #FBEDF0;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="champagne-gold"] {
+  --accent: #8A6A1F;
+  --accent-hover: #745718;
+  --accent-gradient-end: #B8973F;
+  --accent-soft: #FBF6E9;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="royal-sapphire"] {
+  --accent: #1F4CA8;
+  --accent-hover: #193F8C;
+  --accent-gradient-end: #5A82D8;
+  --accent-soft: #EDF2FE;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="midnight-emerald"] {
+  --accent: #0F5B47;
+  --accent-hover: #0B4939;
+  --accent-gradient-end: #2F8669;
+  --accent-soft: #E7F5EF;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="sunset-coral"] {
+  --accent: #B4442F;
+  --accent-hover: #9A3927;
+  --accent-gradient-end: #DE7A62;
+  --accent-soft: #FCEFE9;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="arctic-ice"] {
+  --accent: #1F6A96;
+  --accent-hover: #18577C;
+  --accent-gradient-end: #5E9CC4;
+  --accent-soft: #EAF5FB;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="warm-tangerine"] {
+  --accent: #A14D00;
+  --accent-hover: #9F4C00;
+  --accent-gradient-end: #8E4400;
+  --accent-soft: #FFF2E6;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="aqua-mint"] {
+  --accent: #0E7C70;
+  --accent-hover: #0D7065;
+  --accent-gradient-end: #0C6D63;
+  --accent-soft: #E8F8F6;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="raspberry-pink"] {
+  --accent: #B23673;
+  --accent-hover: #AE3571;
+  --accent-gradient-end: #9D3065;
+  --accent-soft: #FDEDF5;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="soft-lavender"] {
+  --accent: #734CCC;
+  --accent-hover: #714AC8;
+  --accent-gradient-end: #6543B4;
+  --accent-soft: #F3EFFE;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="cobalt-sky"] {
+  --accent: #225BD8;
+  --accent-hover: #225BD8;
+  --accent-gradient-end: #1E50BE;
+  --accent-soft: #E9EFFD;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="warm-sunset"] {
+  --accent: #A6450D;
+  --accent-hover: #A6450D;
+  --accent-gradient-end: #923D0B;
+  --accent-soft: #FDEFE7;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="autumn-maple"] {
+  --accent: #CA1818;
+  --accent-hover: #C61818;
+  --accent-gradient-end: #B21515;
+  --accent-soft: #FBE8E8;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="blue-hibiscus"] {
+  --accent: #C61940;
+  --accent-hover: #C4193F;
+  --accent-gradient-end: #AE1638;
+  --accent-soft: #FCE8ED;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="crimson-rose"] {
+  --accent: #C41E33;
+  --accent-hover: #C21E32;
+  --accent-gradient-end: #AC1A2D;
+  --accent-soft: #FCE9EB;
+  --on-accent: #FFFFFF;
+}
+
+[data-theme="tropical-mango"] {
+  --accent: #D10915;
+  --accent-hover: #C90914;
+  --accent-gradient-end: #B80812;
+  --accent-soft: #FCE7E8;
+  --on-accent: #FFFFFF;
+}
+
 /* ============================================================
    MODO NOCHE (Capa A)
    ------------------------------------------------------------
@@ -409,6 +571,30 @@ html, body {
 [data-mode="dark"][data-theme="mango"]    { --accent: #FFC24D; --accent-hover: #E5A21F; --accent-soft: #33280F; --accent-gradient-end: #FFD98A; --on-accent: #1F1500; }
 [data-mode="dark"][data-theme="otono"]    { --accent: #E09A5A; --accent-hover: #C57C38; --accent-soft: #33241A; --accent-gradient-end: #F0BE8E; --on-accent: #12141a; }
 
+/* ── 20 PALETAS · acentos nocturnos ─────────────────────────
+   Se aclaran para brillar sobre superficie oscura y el texto
+   sobre acento pasa a oscuro (contraste AA). */
+[data-mode="dark"][data-theme="burnt-copper"]      { --accent: #E09A6A; --accent-hover: #C97F4C; --accent-soft: #33231A; --accent-gradient-end: #F2BC96; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="amethyst"]          { --accent: #B79BF0; --accent-hover: #9C7BDC; --accent-soft: #2A2145; --accent-gradient-end: #D3C1F8; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="teal-ocean"]        { --accent: #5FC7C7; --accent-hover: #45AFAF; --accent-soft: #16302F; --accent-gradient-end: #8EDDDD; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="cyber-lime"]        { --accent: #C4E05A; --accent-hover: #ABC842; --accent-soft: #2A3310; --accent-gradient-end: #DCF07F; --on-accent: #1A2400; }
+[data-mode="dark"][data-theme="dusty-rose"]        { --accent: #E79AAF; --accent-hover: #D28096; --accent-soft: #3A1E27; --accent-gradient-end: #F2BFCC; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="champagne-gold"]    { --accent: #E3C169; --accent-hover: #CBA74A; --accent-soft: #332A14; --accent-gradient-end: #F0D898; --on-accent: #241B00; }
+[data-mode="dark"][data-theme="royal-sapphire"]    { --accent: #7FA6F0; --accent-hover: #648DDE; --accent-soft: #1B2438; --accent-gradient-end: #A9C4F7; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="midnight-emerald"]  { --accent: #5FC6A9; --accent-hover: #46AF92; --accent-soft: #14302A; --accent-gradient-end: #93DCC5; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="sunset-coral"]      { --accent: #F09A80; --accent-hover: #D97F63; --accent-soft: #3A231C; --accent-gradient-end: #F5BA9F; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="arctic-ice"]        { --accent: #7FC4E8; --accent-hover: #64ADD4; --accent-soft: #162A36; --accent-gradient-end: #A9DBF2; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="warm-tangerine"] { --accent: #FF7A00; --accent-hover: #FF8D24; --accent-soft: #3A2517; --accent-gradient-end: #FF8F29; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="aqua-mint"] { --accent: #14B8A6; --accent-hover: #35C2B2; --accent-soft: #142F31; --accent-gradient-end: #3AC3B4; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="raspberry-pink"] { --accent: #EC4899; --accent-hover: #EF62A7; --accent-soft: #371D2F; --accent-gradient-end: #EF65A9; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="soft-lavender"] { --accent: #956BF7; --accent-hover: #A480F8; --accent-soft: #27203E; --accent-gradient-end: #A683F8; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="cobalt-sky"] { --accent: #4E81EF; --accent-hover: #6793F1; --accent-soft: #17213C; --accent-gradient-end: #6A95F2; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="warm-sunset"] { --accent: #EA6113; --accent-hover: #ED7734; --accent-soft: #36211A; --accent-gradient-end: #ED7A39; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="autumn-maple"] { --accent: #E25757; --accent-hover: #E66F6F; --accent-soft: #33161B; --accent-gradient-end: #E77272; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="blue-hibiscus"] { --accent: #E84F70; --accent-hover: #EB6884; --accent-soft: #351622; --accent-gradient-end: #EC6B87; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="crimson-rose"] { --accent: #E75064; --accent-hover: #EA697A; --accent-soft: #351720; --accent-gradient-end: #EB6C7D; --on-accent: #12141A; }
+[data-mode="dark"][data-theme="tropical-mango"] { --accent: #EB4F58; --accent-hover: #EE686F; --accent-soft: #35131A; --accent-gradient-end: #EE6B73; --on-accent: #12141A; }
+
 @media (prefers-color-scheme: dark) {
   [data-mode="auto"][data-theme="indigo"]   { --accent: #8FA6F5; --accent-hover: #6E88E8; --accent-soft: #222A45; --accent-gradient-end: #B6C4FF; --on-accent: #12141a; }
   [data-mode="auto"][data-theme="sunset"]   { --accent: #FF8A64; --accent-hover: #F0653C; --accent-soft: #3A231C; --accent-gradient-end: #FFB08F; --on-accent: #12141a; }
@@ -420,6 +606,28 @@ html, body {
   [data-mode="auto"][data-theme="celeste"]  { --accent: #6BC4F0; --accent-hover: #3FA9DE; --accent-soft: #162A36; --accent-gradient-end: #A3DCF7; --on-accent: #12141a; }
   [data-mode="auto"][data-theme="mango"]    { --accent: #FFC24D; --accent-hover: #E5A21F; --accent-soft: #33280F; --accent-gradient-end: #FFD98A; --on-accent: #1F1500; }
   [data-mode="auto"][data-theme="otono"]    { --accent: #E09A5A; --accent-hover: #C57C38; --accent-soft: #33241A; --accent-gradient-end: #F0BE8E; --on-accent: #12141a; }
+
+  /* ── 20 PALETAS · modo Auto con sistema oscuro ─────────── */
+  [data-mode="auto"][data-theme="burnt-copper"]      { --accent: #E09A6A; --accent-hover: #C97F4C; --accent-soft: #33231A; --accent-gradient-end: #F2BC96; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="amethyst"]          { --accent: #B79BF0; --accent-hover: #9C7BDC; --accent-soft: #2A2145; --accent-gradient-end: #D3C1F8; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="teal-ocean"]        { --accent: #5FC7C7; --accent-hover: #45AFAF; --accent-soft: #16302F; --accent-gradient-end: #8EDDDD; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="cyber-lime"]        { --accent: #C4E05A; --accent-hover: #ABC842; --accent-soft: #2A3310; --accent-gradient-end: #DCF07F; --on-accent: #1A2400; }
+  [data-mode="auto"][data-theme="dusty-rose"]        { --accent: #E79AAF; --accent-hover: #D28096; --accent-soft: #3A1E27; --accent-gradient-end: #F2BFCC; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="champagne-gold"]    { --accent: #E3C169; --accent-hover: #CBA74A; --accent-soft: #332A14; --accent-gradient-end: #F0D898; --on-accent: #241B00; }
+  [data-mode="auto"][data-theme="royal-sapphire"]    { --accent: #7FA6F0; --accent-hover: #648DDE; --accent-soft: #1B2438; --accent-gradient-end: #A9C4F7; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="midnight-emerald"]  { --accent: #5FC6A9; --accent-hover: #46AF92; --accent-soft: #14302A; --accent-gradient-end: #93DCC5; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="sunset-coral"]      { --accent: #F09A80; --accent-hover: #D97F63; --accent-soft: #3A231C; --accent-gradient-end: #F5BA9F; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="arctic-ice"]        { --accent: #7FC4E8; --accent-hover: #64ADD4; --accent-soft: #162A36; --accent-gradient-end: #A9DBF2; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="warm-tangerine"] { --accent: #FF7A00; --accent-hover: #FF8D24; --accent-soft: #3A2517; --accent-gradient-end: #FF8F29; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="aqua-mint"] { --accent: #14B8A6; --accent-hover: #35C2B2; --accent-soft: #142F31; --accent-gradient-end: #3AC3B4; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="raspberry-pink"] { --accent: #EC4899; --accent-hover: #EF62A7; --accent-soft: #371D2F; --accent-gradient-end: #EF65A9; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="soft-lavender"] { --accent: #956BF7; --accent-hover: #A480F8; --accent-soft: #27203E; --accent-gradient-end: #A683F8; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="cobalt-sky"] { --accent: #4E81EF; --accent-hover: #6793F1; --accent-soft: #17213C; --accent-gradient-end: #6A95F2; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="warm-sunset"] { --accent: #EA6113; --accent-hover: #ED7734; --accent-soft: #36211A; --accent-gradient-end: #ED7A39; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="autumn-maple"] { --accent: #E25757; --accent-hover: #E66F6F; --accent-soft: #33161B; --accent-gradient-end: #E77272; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="blue-hibiscus"] { --accent: #E84F70; --accent-hover: #EB6884; --accent-soft: #351622; --accent-gradient-end: #EC6B87; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="crimson-rose"] { --accent: #E75064; --accent-hover: #EA697A; --accent-soft: #351720; --accent-gradient-end: #EB6C7D; --on-accent: #12141A; }
+  [data-mode="auto"][data-theme="tropical-mango"] { --accent: #EB4F58; --accent-hover: #EE686F; --accent-soft: #35131A; --accent-gradient-end: #EE6B73; --on-accent: #12141A; }
 }
 
 /* (La Capa B ya declara color-scheme: light y tokens --cv-* fijos;
@@ -3025,6 +3233,335 @@ label span {
   --ps-card-border: #f2e4b8;
   --ps-ribbon-1: #d4a92f;
   --ps-ribbon-2: #e3bf5c;
+}
+
+/* ============================================================
+   20 PALETAS · Tonos de la lámina A4 exportable
+   ------------------------------------------------------------
+   Mismo contrato de variables --ps-* que los tonos anteriores.
+   Pensados para imprimir: papel pastel claro + tinta oscura.
+   Sirven igual en A4 vertical y horizontal (la orientación solo
+   cambia medidas, no colores). Sin color-mix ni backdrop-filter.
+   ============================================================ */
+
+.pdf-sheet--burnt-copper {
+  --ps-page-1: #FDF0E7;
+  --ps-page-2: #FAE2D3;
+  --ps-page-3: #FEF6EF;
+  --ps-frame: #D9A17A;
+  --ps-frame-2: #F0D6C2;
+  --ps-accent: #A6501E;
+  --ps-accent-2: #C9743F;
+  --ps-ink: #3B2415;
+  --ps-muted: #7C5B45;
+  --ps-card-border: #F0D6C2;
+  --ps-ribbon-1: #AF5926;
+  --ps-ribbon-2: #A36237;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--amethyst {
+  --ps-page-1: #F6F0FF;
+  --ps-page-2: #ECE2FB;
+  --ps-page-3: #FAF6FF;
+  --ps-frame: #C4B0E8;
+  --ps-frame-2: #E0D3F5;
+  --ps-accent: #6A3FB5;
+  --ps-accent-2: #8B63D8;
+  --ps-ink: #2C1F47;
+  --ps-muted: #61527F;
+  --ps-card-border: #E0D3F5;
+  --ps-ribbon-1: #7B4FCB;
+  --ps-ribbon-2: #845BC3;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--teal-ocean {
+  --ps-page-1: #E9F8F8;
+  --ps-page-2: #D6F0F0;
+  --ps-page-3: #F2FBFA;
+  --ps-frame: #9FD3D3;
+  --ps-frame-2: #CDE8E6;
+  --ps-accent: #0E6E6E;
+  --ps-accent-2: #2E9494;
+  --ps-ink: #10312F;
+  --ps-muted: #4C7370;
+  --ps-card-border: #CDE8E6;
+  --ps-ribbon-1: #147C7C;
+  --ps-ribbon-2: #267D7D;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--cyber-lime {
+  --ps-page-1: #F8FCE8;
+  --ps-page-2: #EEF7D2;
+  --ps-page-3: #FBFDF2;
+  --ps-frame: #C6DB8E;
+  --ps-frame-2: #E2EFC2;
+  --ps-accent: #4E6600;
+  --ps-accent-2: #7FA61F;
+  --ps-ink: #28300E;
+  --ps-muted: #5D6B3A;
+  --ps-card-border: #E2EFC2;
+  --ps-ribbon-1: #7FA61F;
+  --ps-ribbon-2: #9CC23F;
+  --ps-on-ribbon: #1F2A06;
+}
+
+.pdf-sheet--dusty-rose {
+  --ps-page-1: #FDF1F3;
+  --ps-page-2: #F9E2E7;
+  --ps-page-3: #FEF7F8;
+  --ps-frame: #E3B4C0;
+  --ps-frame-2: #F2D6DD;
+  --ps-accent: #A64B63;
+  --ps-accent-2: #C27086;
+  --ps-ink: #3B1E26;
+  --ps-muted: #7D5763;
+  --ps-card-border: #F2D6DD;
+  --ps-ribbon-1: #AD546D;
+  --ps-ribbon-2: #9B5F6F;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--champagne-gold {
+  --ps-page-1: #FCF8EE;
+  --ps-page-2: #F7EED8;
+  --ps-page-3: #FEFBF3;
+  --ps-frame: #DCC891;
+  --ps-frame-2: #F0E3C4;
+  --ps-accent: #8A6A1F;
+  --ps-accent-2: #B08C3A;
+  --ps-ink: #38300F;
+  --ps-muted: #6F6242;
+  --ps-card-border: #F0E3C4;
+  --ps-ribbon-1: #B08C3A;
+  --ps-ribbon-2: #C7A855;
+  --ps-on-ribbon: #2B2408;
+}
+
+.pdf-sheet--royal-sapphire {
+  --ps-page-1: #EEF3FE;
+  --ps-page-2: #DEE8FD;
+  --ps-page-3: #F5F8FF;
+  --ps-frame: #A8C0EC;
+  --ps-frame-2: #D3E0F7;
+  --ps-accent: #1F4CA8;
+  --ps-accent-2: #3F6FD1;
+  --ps-ink: #14203D;
+  --ps-muted: #4E5F80;
+  --ps-card-border: #D3E0F7;
+  --ps-ribbon-1: #2A5AC0;
+  --ps-ribbon-2: #426DC7;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--midnight-emerald {
+  --ps-page-1: #E9F6F1;
+  --ps-page-2: #D6EDE4;
+  --ps-page-3: #F2FAF6;
+  --ps-frame: #9CCBB8;
+  --ps-frame-2: #C9E6DA;
+  --ps-accent: #0F5B47;
+  --ps-accent-2: #2E7E66;
+  --ps-ink: #102B24;
+  --ps-muted: #4B6E62;
+  --ps-card-border: #C9E6DA;
+  --ps-ribbon-1: #146A54;
+  --ps-ribbon-2: #2D7D63;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--sunset-coral {
+  --ps-page-1: #FDF0EB;
+  --ps-page-2: #FADFD5;
+  --ps-page-3: #FEF6F2;
+  --ps-frame: #E8AE97;
+  --ps-frame-2: #F3D3C5;
+  --ps-accent: #B4442F;
+  --ps-accent-2: #D46A50;
+  --ps-ink: #3A1B13;
+  --ps-muted: #7C5245;
+  --ps-card-border: #F3D3C5;
+  --ps-ribbon-1: #BC4E36;
+  --ps-ribbon-2: #A45B47;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--arctic-ice {
+  --ps-page-1: #EDF8FE;
+  --ps-page-2: #DCF0FC;
+  --ps-page-3: #F5FBFF;
+  --ps-frame: #A6D3EC;
+  --ps-frame-2: #CFE7F6;
+  --ps-accent: #1F6A96;
+  --ps-accent-2: #3F8FBC;
+  --ps-ink: #10293A;
+  --ps-muted: #4C6C80;
+  --ps-card-border: #CFE7F6;
+  --ps-ribbon-1: #2976A6;
+  --ps-ribbon-2: #38769C;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--warm-tangerine {
+  --ps-page-1: #FFF8EF;
+  --ps-page-2: #FFE4C7;
+  --ps-page-3: #FFFCF8;
+  --ps-frame: #FFD09D;
+  --ps-frame-2: #FFECD8;
+  --ps-accent: #A14D00;
+  --ps-accent-2: #A8580D;
+  --ps-ink: #1F1D2B;
+  --ps-muted: #706D6E;
+  --ps-card-border: #FFEBD5;
+  --ps-ribbon-1: #B55700;
+  --ps-ribbon-2: #99652E;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--aqua-mint {
+  --ps-page-1: #F8FFFE;
+  --ps-page-2: #E6FFFB;
+  --ps-page-3: #FCFFFF;
+  --ps-frame: #C7FAF0;
+  --ps-frame-2: #EEFFFC;
+  --ps-accent: #0E7C70;
+  --ps-accent-2: #1A7D72;
+  --ps-ink: #0B3D3B;
+  --ps-muted: #607573;
+  --ps-card-border: #ECFFFC;
+  --ps-ribbon-1: #0E7F73;
+  --ps-ribbon-2: #4B7970;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--raspberry-pink {
+  --ps-page-1: #FFF9FB;
+  --ps-page-2: #FCE7F3;
+  --ps-page-3: #FFFCFD;
+  --ps-frame: #FCCFE7;
+  --ps-frame-2: #FDEEF7;
+  --ps-accent: #B23673;
+  --ps-accent-2: #B7437C;
+  --ps-ink: #6D0D3F;
+  --ps-muted: #896577;
+  --ps-card-border: #FDEDF6;
+  --ps-ribbon-1: #C63C81;
+  --ps-ribbon-2: #93637D;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--soft-lavender {
+  --ps-page-1: #FAF9FF;
+  --ps-page-2: #EDE9FE;
+  --ps-page-3: #FDFCFF;
+  --ps-frame: #E0D5FF;
+  --ps-frame-2: #F2F0FE;
+  --ps-accent: #734CCC;
+  --ps-accent-2: #7C58CF;
+  --ps-ink: #5B21B6;
+  --ps-muted: #786498;
+  --ps-card-border: #F2EFFE;
+  --ps-ribbon-1: #8055E2;
+  --ps-ribbon-2: #776B99;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--cobalt-sky {
+  --ps-page-1: #F0F7FF;
+  --ps-page-2: #DBEAFE;
+  --ps-page-3: #F8FBFF;
+  --ps-frame: #A8CEFC;
+  --ps-frame-2: #E6F0FE;
+  --ps-accent: #225BD8;
+  --ps-accent-2: #3266DA;
+  --ps-ink: #0B1F3B;
+  --ps-muted: #636D7A;
+  --ps-card-border: #E2EFFE;
+  --ps-ribbon-1: #2563EB;
+  --ps-ribbon-2: #4373AF;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--warm-sunset {
+  --ps-page-1: #FFF8EE;
+  --ps-page-2: #FFE3B3;
+  --ps-page-3: #FFFCF7;
+  --ps-frame: #FBC185;
+  --ps-frame-2: #FFEBCA;
+  --ps-accent: #A6450D;
+  --ps-accent-2: #B1531D;
+  --ps-ink: #3A1A05;
+  --ps-muted: #7A6B60;
+  --ps-card-border: #FFEAC8;
+  --ps-ribbon-1: #BE4F0F;
+  --ps-ribbon-2: #A66017;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--autumn-maple {
+  --ps-page-1: #FFF8EC;
+  --ps-page-2: #FFE9CF;
+  --ps-page-3: #FFFCF6;
+  --ps-frame: #F79B84;
+  --ps-frame-2: #FFF0DD;
+  --ps-accent: #CA1818;
+  --ps-accent-2: #D32A2A;
+  --ps-ink: #4E3F0C;
+  --ps-muted: #756E58;
+  --ps-card-border: #FFEED9;
+  --ps-ribbon-1: #D71919;
+  --ps-ribbon-2: #CE401C;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--blue-hibiscus {
+  --ps-page-1: #F7FCFF;
+  --ps-page-2: #D4F0FF;
+  --ps-page-3: #FBFEFF;
+  --ps-frame: #A3D4F1;
+  --ps-frame-2: #E1F5FF;
+  --ps-accent: #C61940;
+  --ps-accent-2: #D12B50;
+  --ps-ink: #3A0714;
+  --ps-muted: #7D6B72;
+  --ps-card-border: #E0F4FF;
+  --ps-ribbon-1: #DD1C47;
+  --ps-ribbon-2: #3C789C;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--crimson-rose {
+  --ps-page-1: #FFF7F8;
+  --ps-page-2: #FBE3E7;
+  --ps-page-3: #FFFBFC;
+  --ps-frame: #CF7A85;
+  --ps-frame-2: #FCEBEE;
+  --ps-accent: #C41E33;
+  --ps-accent-2: #CF2F44;
+  --ps-ink: #4A0410;
+  --ps-muted: #83656B;
+  --ps-card-border: #FCEAED;
+  --ps-ribbon-1: #DD213A;
+  --ps-ribbon-2: #A80D22;
+  --ps-on-ribbon: #FFFFFF;
+}
+
+.pdf-sheet--tropical-mango {
+  --ps-page-1: #FFF9EC;
+  --ps-page-2: #FFEFC2;
+  --ps-page-3: #FFFCF6;
+  --ps-frame: #FAB773;
+  --ps-frame-2: #FFF4D4;
+  --ps-accent: #D10915;
+  --ps-accent-2: #D71C27;
+  --ps-ink: #1F4D1F;
+  --ps-muted: #64715E;
+  --ps-card-border: #FFF3D1;
+  --ps-ribbon-1: #E30A17;
+  --ps-ribbon-2: #B05900;
+  --ps-on-ribbon: #FFFFFF;
 }
 
 /* ============================================================

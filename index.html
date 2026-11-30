@@ -13,8 +13,13 @@
     (function () {
       try {
         var MODES = ['light', 'dark', 'auto'];
-        var THEMES = ['indigo', 'sunset', 'luigi', 'viola', 'aguacate',
-                      'hibisco', 'rosaroja', 'celeste', 'mango', 'otono'];
+        var THEMES = [
+          /* históricos */
+          'indigo', 'sunset', 'luigi', 'viola', 'aguacate', 'hibisco', 'rosaroja', 'celeste', 'mango', 'otono',
+          /* 20 paletas */
+          'burnt-copper', 'amethyst', 'teal-ocean', 'cyber-lime', 'dusty-rose', 'champagne-gold', 'royal-sapphire', 'midnight-emerald', 'sunset-coral', 'arctic-ice',
+          'warm-tangerine', 'aqua-mint', 'raspberry-pink', 'soft-lavender', 'cobalt-sky', 'warm-sunset', 'autumn-maple', 'blue-hibiscus', 'crimson-rose', 'tropical-mango'
+        ];
 
         var mode = localStorage.getItem('miaucv_mode') || 'auto';
         var theme = localStorage.getItem('miaucv_theme') || 'indigo';
@@ -35,9 +40,36 @@
 
         /* theme-color inicial aproximado al acento del tema (se refina en React) */
         var ACCENTS = {
-          indigo: '#5775D0', sunset: '#E8613C', luigi: '#3FA34D', viola: '#7C4DFF',
-          aguacate: '#7A9A3E', hibisco: '#E75A7C', rosaroja: '#C0392B',
-          celeste: '#2D9BD6', mango: '#F2A100', otono: '#B5651D'
+          indigo: '#5775D0',
+          sunset: '#E8613C',
+          luigi: '#3FA34D',
+          viola: '#7C4DFF',
+          aguacate: '#7A9A3E',
+          hibisco: '#E75A7C',
+          rosaroja: '#C0392B',
+          celeste: '#2D9BD6',
+          mango: '#F2A100',
+          otono: '#B5651D',
+          'burnt-copper': '#A6501E',
+          'amethyst': '#6A3FB5',
+          'teal-ocean': '#0E6E6E',
+          'cyber-lime': '#4E6600',
+          'dusty-rose': '#A64B63',
+          'champagne-gold': '#8A6A1F',
+          'royal-sapphire': '#1F4CA8',
+          'midnight-emerald': '#0F5B47',
+          'sunset-coral': '#B4442F',
+          'arctic-ice': '#1F6A96',
+          'warm-tangerine': '#A14D00',
+          'aqua-mint': '#0E7C70',
+          'raspberry-pink': '#B23673',
+          'soft-lavender': '#734CCC',
+          'cobalt-sky': '#225BD8',
+          'warm-sunset': '#A6450D',
+          'autumn-maple': '#CA1818',
+          'blue-hibiscus': '#C61940',
+          'crimson-rose': '#C41E33',
+          'tropical-mango': '#D10915'
         };
         var meta = document.getElementById('meta-theme-color');
         if (meta && ACCENTS[theme]) meta.setAttribute('content', ACCENTS[theme]);

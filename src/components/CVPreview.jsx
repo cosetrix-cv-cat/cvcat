@@ -21,6 +21,7 @@ async function cargarJsPDF() {
   return jsPDFCache
 }
 import { professionCombos, schedules, getSpeciesData, speciesSpecialtyWord, limpiarRasgo } from '../data/catOptions.js'
+import { PALETTES } from '../data/themes.js'
 import { crearPublicacion, uploadCatPhoto, isTestUserId, fetchBeneficiosActivos } from '../lib/supabaseClient.js'
 import { getSponsor, SPONSOR_SLOTS, sponsorExample, getApprovedPartners } from '../data/sponsors.js'
 
@@ -1172,6 +1173,9 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const [showDownloadSelector, setShowDownloadSelector] = useState(false)
   const [selectedFormat, setSelectedFormat] = useState('PNG')
   const [selectedAspect, setSelectedAspect] = useState('natural')
+  // Tono de la pieza exportable: 'auto' = sigue el fondo del CV;
+  // cualquier id de PALETTES fuerza esa paleta (PDF, PNG y JPG).
+  const [selectedExportTone, setSelectedExportTone] = useState('auto')
 
   // Refs para celebrar combo / subida de nivel una sola vez por sesión
   const combosCelebradosRef = useRef(new Set())
@@ -1943,15 +1947,26 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const speciesData = getSpeciesData(formData.species)
   const credentialLabel = speciesData.credentialLabel
 
-  // Tono pastel de la lámina A4, tomado del fondo elegido para el CV
+  // Tono pastel de la lámina A4.
+  // 'auto' conserva el comportamiento histórico: sigue el fondo del CV.
+  // Si se elige una de las 20 paletas, manda la paleta.
   const TONOS_VALIDOS = ['pastel-blue', 'warm', 'meadow', 'sunset', 'mint', 'peach', 'lavender', 'butter']
-  const pdfTone = TONOS_VALIDOS.includes(formData.background)
-    ? formData.background
-    : 'pastel-blue'
+  const PALETAS_POR_ID = useMemo(
+    () => Object.fromEntries(PALETTES.map(p => [p.id, p])),
+    []
+  )
+  const pdfTone = (() => {
+    if (selectedExportTone !== 'auto' && PALETAS_POR_ID[selectedExportTone]) {
+      return selectedExportTone
+    }
+    return TONOS_VALIDOS.includes(formData.background) ? formData.background : 'pastel-blue'
+  })()
 
   // ------------------------------------------------------------
   // Tarjeta para compartir (PNG/JPG): proporción y paleta
   // Colores fijos por tono (sin color-mix ni tokens de tema).
+  // Las 20 paletas aportan sus propios tonos; los 8 fondos
+  // históricos siguen funcionando igual (retrocompatibilidad).
   // ------------------------------------------------------------
   const SHARE_TONES = {
     'pastel-blue': { bg: '#eef4ff', bg2: '#dde9ff', accent: '#5775D0', ink: '#1b2440', soft: '#5b6790' },
@@ -1963,7 +1978,19 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
     lavender: { bg: '#f4efff', bg2: '#e9e0fb', accent: '#6a4fa8', ink: '#2f2347', soft: '#6a5c85' },
     butter: { bg: '#fffbeb', bg2: '#fff3cc', accent: '#a8821c', ink: '#3d3216', soft: '#7a6a3a' }
   }
-  const shareTone = SHARE_TONES[pdfTone] || SHARE_TONES['pastel-blue']
+  const shareTone = (() => {
+    const paleta = PALETAS_POR_ID[pdfTone]
+    if (paleta) {
+      return {
+        bg: paleta.share.bg,
+        bg2: paleta.share.bg2,
+        accent: paleta.sheet.accent,
+        ink: paleta.sheet.ink,
+        soft: paleta.share.soft
+      }
+    }
+    return SHARE_TONES[pdfTone] || SHARE_TONES['pastel-blue']
+  })()
 
   // Proporción de la imagen: 'natural' → 4:5 (ideal para redes)
   const shareRatio = (() => {
@@ -4987,6 +5014,132 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                       )
                     })}
               </div>
+            </div>
+
+            {/* Paleta / tono de la pieza exportable (PDF + PNG/JPG) */}
+            <div style={{ marginBottom: 'var(--spacing-lg)' }}>
+              <div style={{
+                fontFamily: 'var(--font-family-heading)',
+                fontSize: 'var(--font-size-xs)',
+                fontWeight: 600,
+                color: 'var(--accent)',
+                textTransform: 'uppercase',
+                letterSpacing: '1px',
+                display: 'block',
+                marginBottom: 'var(--spacing-sm)'
+              }}>
+                🎨 Paleta de la pieza
+              </div>
+              <div
+                role="group"
+                aria-label="Paleta de color para la descarga"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))',
+                  gap: '8px',
+                  maxHeight: '190px',
+                  overflowY: 'auto',
+                  paddingRight: '4px',
+                  WebkitOverflowScrolling: 'touch'
+                }}
+              >
+                {/* Auto: hereda el fondo elegido para el CV */}
+                {(() => {
+                  const activo = selectedExportTone === 'auto'
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedExportTone('auto')}
+                      aria-pressed={activo}
+                      title="Usa el fondo elegido para la tarjeta del CV"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        minHeight: '44px',
+                        padding: '6px 8px',
+                        borderRadius: 'var(--radius-md)',
+                        border: `2px solid ${activo ? 'var(--accent)' : 'var(--border-strong)'}`,
+                        background: activo ? 'var(--accent-soft)' : 'var(--surface-0)',
+                        color: activo ? 'var(--accent)' : 'var(--text-1)',
+                        cursor: 'pointer',
+                        fontFamily: 'var(--font-family-heading)',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        textAlign: 'left',
+                        lineHeight: 1.15
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          flex: '0 0 auto',
+                          width: '18px',
+                          height: '18px',
+                          borderRadius: '50%',
+                          background: `linear-gradient(135deg, ${shareTone.bg} 0%, ${shareTone.accent} 100%)`,
+                          border: '2px solid rgba(255,255,255,0.7)',
+                          boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                        }}
+                      />
+                      <span>Auto<br />fondo del CV</span>
+                    </button>
+                  )
+                })()}
+
+                {PALETTES.map(p => {
+                  const activo = selectedExportTone === p.id
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedExportTone(p.id)}
+                      aria-pressed={activo}
+                      title={p.description}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        minHeight: '44px',
+                        padding: '6px 8px',
+                        borderRadius: 'var(--radius-md)',
+                        border: `2px solid ${activo ? p.sheet.accent : 'var(--border-strong)'}`,
+                        background: activo ? p.sheet.page1 : 'var(--surface-0)',
+                        color: activo ? p.sheet.ink : 'var(--text-1)',
+                        cursor: 'pointer',
+                        fontFamily: 'var(--font-family-heading)',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        textAlign: 'left',
+                        lineHeight: 1.15
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          flex: '0 0 auto',
+                          width: '18px',
+                          height: '18px',
+                          borderRadius: '50%',
+                          background: `linear-gradient(135deg, ${p.sheet.ribbon1} 0%, ${p.sheet.ribbon2} 100%)`,
+                          border: '2px solid rgba(255,255,255,0.7)',
+                          boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                        }}
+                      />
+                      <span>{p.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p style={{
+                margin: '6px 0 0',
+                fontSize: '11px',
+                color: 'var(--text-3)',
+                lineHeight: 1.35
+              }}>
+                Se aplica al PDF A4 (vertical u horizontal) y a las tarjetas PNG / JPG.
+                Los textos conservan contraste alto al imprimir.
+              </p>
             </div>
 
             {/* Botón de ejecutar descarga */}
