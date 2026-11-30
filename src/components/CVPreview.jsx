@@ -1148,6 +1148,8 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   const pdfSheetRef = useRef(null)
   const shareCardRef = useRef(null)
   const dniPrintRef = useRef(null)
+  const previewHostRef = useRef(null)
+  const [previewReal, setPreviewReal] = useState(false)
   const [vistaPanel, setVistaPanel] = useState('card') // 'card' | 'dni' | 'realidad' | 'batalla'
   const [dniSide, setDniSide] = useState('front')  // 'front' | 'back'
   const realidadCardRef = useRef(null)
@@ -2290,6 +2292,44 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   // El listener solo existe mientras algún modal está abierto y
   // se limpia al cerrar o al desmontar el componente.
   // ============================================================
+  // Vista previa WYSIWYG: clona la pieza real escalada.
+  // NUNCA toca los nodos con ref de captura (trabaja sobre cloneNode).
+  useEffect(() => {
+    if (!showDownloadSelector) { setPreviewReal(false); return }
+    const host = previewHostRef.current
+    if (!host) return
+
+    const esPdf = selectedFormat === 'PDF'
+    const fuente = esPdf ? pdfSheetRef.current : shareCardRef.current
+    if (!fuente) { setPreviewReal(false); return }
+
+    const anchoFuente = fuente.offsetWidth || (esPdf ? 794 : 1080)
+    const altoFuente = fuente.offsetHeight || (esPdf ? 1123 : 1350)
+    const contenedor = host.parentElement
+    const anchoDisponible = contenedor ? Math.max(120, contenedor.clientWidth - 16) : 240
+    const objetivo = Math.min(esPdf ? 280 : 240, anchoDisponible)
+    const escala = objetivo / anchoFuente
+
+    const clon = fuente.cloneNode(true)
+    clon.removeAttribute('id')
+    clon.setAttribute('aria-hidden', 'true')
+    clon.style.position = 'static'
+    clon.style.left = '0'
+    clon.style.top = '0'
+    clon.style.margin = '0'
+    clon.style.transform = 'scale(' + escala + ')'
+    clon.style.transformOrigin = 'top left'
+    clon.style.pointerEvents = 'none'
+    clon.style.userSelect = 'none'
+
+    host.innerHTML = ''
+    host.appendChild(clon)
+    host.style.width = Math.round(anchoFuente * escala) + 'px'
+    host.style.height = Math.round(altoFuente * escala) + 'px'
+    setPreviewReal(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showDownloadSelector, selectedFormat, pdfSize, selectedAspect, pdfTone, formData])
+
   useEffect(() => {
     if (!showShareModal && !showDownloadSelector && !showPackModal) return
 
@@ -5203,7 +5243,8 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
             </div>
 
             {/* Vista previa final antes de descargar */}
-            <div className="dl-preview" onContextMenu={(e) => e.preventDefault()}>
+            <div className={'dl-preview' + (previewReal ? ' is-real' : '')} onContextMenu={(e) => e.preventDefault()}>
+              <div ref={previewHostRef} className="dl-preview__real" aria-hidden="true" />
               <p className="dl-preview__label">
                 👁️ Vista previa {selectedFormat === 'PDF' ? `· PDF ${pdfSize.toUpperCase()}` : `· ${selectedFormat}`}
                 {selectedFormat === 'PDF' ? ` ${selectedAspect === 'Horizontal' ? 'Horizontal' : 'Vertical'}` : ` · ${selectedAspect === 'natural' ? 'Natural' : selectedAspect}`}

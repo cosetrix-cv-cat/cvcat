@@ -12461,3 +12461,36 @@ select.adm-input {
     gap: 12px;
   }
 }
+
+/* ============================================================
+   VISTA PREVIA WYSIWYG · pieza real clonada y escalada
+   ============================================================ */
+.dl-preview__real {
+  position: relative;
+  margin: 0 auto 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.5);
+}
+
+.dl-preview__real > .pdf-sheet,
+.dl-preview__real > .share-card {
+  position: static !important;
+  left: 0 !important;
+  top: 0 !important;
+  margin: 0 !important;
+  pointer-events: none;
+}
+
+/* Cuando hay pieza real, la maqueta queda como respaldo invisible */
+.dl-preview.is-real .dl-preview__sheet,
+.dl-preview.is-real .dl-preview__name,
+.dl-preview.is-real .dl-preview__role,
+.dl-preview.is-real .dl-preview__medals,
+.dl-preview.is-real .dl-preview__photo,
+.dl-preview.is-real .dl-preview__emoji,
+.dl-preview.is-real .dl-preview__badge {
+  display: none;
+}
