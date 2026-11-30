@@ -10692,3 +10692,181 @@ form[aria-disabled="true"] input {
     flex: 1 1 100%;
   }
 }
+
+/* ============================================================
+   PIEZAS EXPORTABLES · más presencia, sin cortes ni palabras rotas
+   Sólo tipografía/medidas: 0 color-mix, 0 backdrop-filter.
+   ============================================================ */
+
+/* Foto de la mascota más protagonista en la lámina A4 */
+.pdf-sheet__photo {
+  width: 184px;
+  height: 184px;
+  border-width: 6px;
+}
+
+.pdf-sheet__photo-fallback {
+  font-size: 72px;
+}
+
+/* Cabecera: más aire y nombres con wrap limpio */
+.pdf-sheet__head-main {
+  min-width: 0;
+}
+
+.pdf-sheet__title,
+.pdf-sheet__name {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+  text-wrap: balance;
+}
+
+/* Títulos en mayúsculas: tracking más contenido y sin partir palabras */
+.pdf-sheet__kicker,
+.pdf-sheet__stamp-text,
+.pdf-sheet__capsule-text small,
+.pdf-sheet__stat span {
+  word-break: keep-all;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+.pdf-sheet__kicker { letter-spacing: 1.6px; }
+.pdf-sheet__stamp-text { letter-spacing: 1.1px; }
+.pdf-sheet__capsule-text small { letter-spacing: 1px; }
+.pdf-sheet__stat span { letter-spacing: 0.8px; }
+
+/* Chips / cápsulas / stats: pueden ocupar dos líneas completas sin truncar */
+.pdf-sheet__chip,
+.pdf-sheet__stat,
+.pdf-sheet__capsule,
+.pdf-sheet__tags,
+.pdf-sheet__tag {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-overflow: clip;
+  height: auto;
+}
+
+.pdf-sheet__chip {
+  align-items: flex-start;
+}
+
+/* Tarjeta compartible: kicker menos espaciado y avatar más grande */
+.share-card__kicker {
+  letter-spacing: 2px;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
+.share-card__name,
+.share-card__subtitle {
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-wrap: balance;
+}
+
+.share-card__avatar {
+  width: 184px;
+  height: 184px;
+}
+
+/* ============================================================
+   MÓVIL · ergonomía táctil y avisos que no tapan la navegación
+   ============================================================ */
+@media (max-width: 768px) {
+  /* Los toasts suben por encima de la barra inferior fija */
+  .toast-stack {
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+  }
+
+  /* Zona táctil mínima cómoda */
+  .btn,
+  .species-chip,
+  .pill-checkbox,
+  .mode-chip,
+  .chip {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Barra de acciones del preview: botones apilados y legibles */
+  .preview-actions,
+  .preview-actions__row,
+  .download-selector,
+  .download-selector__formats {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .preview-actions .btn,
+  .download-selector .btn {
+    width: 100%;
+    min-height: 46px;
+    font-size: 14.5px;
+  }
+
+  /* Espaciado táctil en el formulario */
+  .cv-form-root input,
+  .cv-form-root select,
+  .cv-form-root textarea {
+    min-height: 44px;
+  }
+
+  /* Cabeceras de sección con un poco más de aire */
+  .form-section-title {
+    margin-top: 18px;
+  }
+}
+
+/* Acceso rápido móvil: la barra de modos queda siempre a mano al scrollear */
+@media (max-width: 768px) {
+  .modo-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 8px;
+    background: var(--surface-0);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .modo-bar__switch {
+    width: 100%;
+    display: flex;
+    gap: 6px;
+  }
+
+  .modo-bar__btn,
+  .modo-bar__sorpresa {
+    flex: 1 1 auto;
+    min-height: 44px;
+    font-size: 13.5px;
+    padding: 8px 10px;
+  }
+
+  /* Selector de vista/descarga siempre visible al scrollear el preview */
+  .preview-switch {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    background: var(--surface-0);
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}

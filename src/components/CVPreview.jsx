@@ -1367,7 +1367,7 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
       useCORS: true,
       allowTaint: false,
       backgroundColor: null,
-      scale: 2, // 1080 CSS → 2160 px de ancho
+      scale: 2.5, // 1080 CSS → 2700 px de ancho (más nítido, memoria controlada)
       logging: false,
       foreignObjectRendering: false,
       imageTimeout: 15000,
@@ -2170,6 +2170,18 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
   }, [formData, speciesData, pets, activePetId])
 
   // ============================================================
+  // Conteos REALES para los contadores inferiores de la credencial
+  // (antes mostraban los puntos del desglose, no la cantidad de ítems)
+  const conteosInferiores = {
+    profesiones: Array.isArray(formData.professional) ? formData.professional.length : 0,
+    habilidades: Array.isArray(formData.skills)
+      ? (typeof formData.skills === 'object' && !Array.isArray(formData.skills)
+          ? Object.keys(formData.skills).filter((k) => Number(formData.skills[k]) > 0).length
+          : formData.skills.length)
+      : 0,
+    medallas: Array.isArray(formData.medals) ? formData.medals.length : 0
+  }
+
   // CELEBRACIONES: combo de profesiones y subida de Nivel Gatuno
   // Solo efectos secundarios (toast). NO altera el layout ni la exportación.
   // ============================================================
@@ -2770,8 +2782,14 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
 
               <div className="empleado-card__stats">
                 <span><strong>{empleado.score}</strong> pts</span>
-                <span><strong>{Array.isArray(formData.medals) ? formData.medals.length : 0}</strong> medallas</span>
-                <span><strong>{Array.isArray(formData.professional) ? formData.professional.length : 0}</strong> profesiones</span>
+                <span>
+                  <strong>{Array.isArray(formData.medals) ? formData.medals.length : 0}</strong>{' '}
+                  {Array.isArray(formData.medals) && formData.medals.length === 1 ? 'medalla' : 'medallas'}
+                </span>
+                <span>
+                  <strong>{Array.isArray(formData.professional) ? formData.professional.length : 0}</strong>{' '}
+                  {Array.isArray(formData.professional) && formData.professional.length === 1 ? 'profesión' : 'profesiones'}
+                </span>
               </div>
 
               <p className="empleado-card__sign">creado por <strong>@Jacinto.Cards</strong></p>
@@ -3480,37 +3498,40 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                 borderTop: '1px solid rgba(0,0,0,0.08)',
                 flexWrap: 'wrap'
               }}>
-                {catLevel.breakdown.profesiones > 0 && (
+                {conteosInferiores.profesiones > 0 && (
                   <span style={{
                     fontSize: 'var(--font-size-xs)',
                     color: 'var(--color-text-secondary)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '4px'
+                    gap: '4px',
+                    whiteSpace: 'nowrap'
                   }}>
-                    💼 {catLevel.breakdown.profesiones}
+                    💼 {conteosInferiores.profesiones} {conteosInferiores.profesiones === 1 ? 'profesión' : 'profesiones'}
                   </span>
                 )}
-                {catLevel.breakdown.habilidades > 0 && (
+                {conteosInferiores.habilidades > 0 && (
                   <span style={{
                     fontSize: 'var(--font-size-xs)',
                     color: 'var(--color-text-secondary)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '4px'
+                    gap: '4px',
+                    whiteSpace: 'nowrap'
                   }}>
-                    ⚡ {catLevel.breakdown.habilidades}
+                    ⚡ {conteosInferiores.habilidades} {conteosInferiores.habilidades === 1 ? 'habilidad' : 'habilidades'}
                   </span>
                 )}
-                {catLevel.breakdown.medallas > 0 && (
+                {conteosInferiores.medallas > 0 && (
                   <span style={{
                     fontSize: 'var(--font-size-xs)',
                     color: 'var(--color-text-secondary)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '4px'
+                    gap: '4px',
+                    whiteSpace: 'nowrap'
                   }}>
-                    🏆 {catLevel.breakdown.medallas}
+                    🏆 {conteosInferiores.medallas} {conteosInferiores.medallas === 1 ? 'medalla' : 'medallas'}
                   </span>
                 )}
                 {catLevel.breakdown.combo > 0 && (
