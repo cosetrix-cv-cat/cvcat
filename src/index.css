@@ -11119,3 +11119,176 @@ select.adm-input {
     transform: none;
   }
 }
+
+/* ============================================================
+   RASGOS PROPIOS · bloque del formulario (UI)
+   ============================================================ */
+.rasgos-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: var(--spacing-lg) 0;
+  padding: var(--spacing-md);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-0);
+}
+
+.rasgos-block__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rasgos-block__title {
+  font-family: var(--font-family-heading);
+  font-weight: 700;
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+}
+
+.rasgos-block__hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.rasgos-block__input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.rasgos-block__input-row .input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.rasgos-block__add {
+  flex: 0 0 auto;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.rasgos-block__saved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rasgos-block__count {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.rasgo-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: var(--r-full);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.rasgo-chip.is-active {
+  border-color: var(--accent-brand);
+  background: var(--accent-soft, var(--surface-2));
+}
+
+.rasgo-chip__toggle,
+.rasgo-chip__del {
+  border: none;
+  background: transparent;
+  font-family: var(--font-family-base);
+  font-size: 12.5px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  padding: 8px 10px;
+  min-height: 36px;
+}
+
+.rasgo-chip__toggle {
+  max-width: 30ch;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.rasgo-chip__del {
+  color: var(--color-text-tertiary);
+  border-left: 1px solid var(--border-soft);
+  padding: 8px 9px;
+}
+
+.rasgo-chip__del:hover {
+  color: var(--color-danger, #b91c1c);
+}
+
+.rasgo-chip__toggle:focus-visible,
+.rasgo-chip__del:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* ============================================================
+   RASGOS PROPIOS · dentro de las PIEZAS EXPORTABLES
+   Sin color-mix ni backdrop-filter. Sin desbordes en A4/PNG.
+   ============================================================ */
+.cv-card__rasgo {
+  display: inline-block;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(87, 117, 208, 0.10);
+  border: 1px solid rgba(87, 117, 208, 0.22);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-heading);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+}
+
+.pdf-sheet__rasgos {
+  margin-top: 8px;
+}
+
+.pdf-sheet__rasgos-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pdf-sheet__rasgo {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #1e293b;
+  font-family: var(--font-family-heading);
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+}
+
+@media (max-width: 480px) {
+  .rasgos-block__add {
+    width: 100%;
+  }
+  .rasgo-chip__toggle {
+    max-width: 100%;
+  }
+}

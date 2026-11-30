@@ -1157,3 +1157,107 @@ export const speciesSpecialtyWord = {
   lagarto: 'reptilianas',
   otro: 'de mascota'
 }
+// ============================================================
+// RASGOS PROPIOS · sugerencias de características por especie
+// Se guardan en este dispositivo (localStorage) y quedan listas
+// para enviarse a revisión de catálogo sin tocar la BD.
+// ============================================================
+export const SUGERENCIAS_KEY = 'patitascv_sugerencias_rasgos'
+export const RASGO_MAX_LARGO = 60
+export const RASGO_MAX_POR_ESPECIE = 8
+
+// Sanitiza un texto libre: sin control chars, sin etiquetas, acotado
+export function limpiarRasgo(texto) {
+  return String(texto ?? '')
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/<[^>]*>/g, ' ')   // quita etiquetas completas, no sólo los signos
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, RASGO_MAX_LARGO)
+}
+
+// Lee el mapa { especie: [{ id, texto, creadoEn }] } del dispositivo
+export function leerSugerenciasRasgos() {
+  try {
+    if (typeof localStorage === 'undefined') return {}
+    const raw = localStorage.getItem(SUGERENCIAS_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return parsed
+  } catch {
+    return {}
+  }
+}
+
+// Rasgos guardados para una especie concreta (siempre array)
+export function cargarSugerenciasEspecie(especie) {
+  const id = getSpeciesData(especie).id
+  const mapa = leerSugerenciasRasgos()
+  const lista = Array.isArray(mapa[id]) ? mapa[id] : []
+  return lista
+    .filter((r) => r && typeof r.texto === 'string')
+    .map((r) => ({ id: String(r.id || r.texto), texto: limpiarRasgo(r.texto), creadoEn: r.creadoEn || null }))
+    .filter((r) => r.texto.length > 0)
+    .slice(0, RASGO_MAX_POR_ESPECIE)
+}
+
+// Guarda (o devuelve el existente) un rasgo para la especie activa
+export function guardarSugerenciaEspecie(especie, texto) {
+  const id = getSpeciesData(especie).id
+  const limpio = limpiarRasgo(texto)
+  if (!limpio) return { ok: false, error: 'Escribí una característica breve.', rasgos: cargarSugerenciasEspecie(id) }
+
+  const mapa = leerSugerenciasRasgos()
+  const actuales = Array.isArray(mapa[id]) ? mapa[id] : []
+  const yaExiste = actuales.some((r) => limpiarRasgo(r?.texto).toLowerCase() === limpio.toLowerCase())
+
+  if (yaExiste) {
+    return { ok: true, repetido: true, error: null, rasgos: cargarSugerenciasEspecie(id) }
+  }
+  if (actuales.length >= RASGO_MAX_POR_ESPECIE) {
+    return { ok: false, error: `Llegaste al máximo de ${RASGO_MAX_POR_ESPECIE} rasgos guardados para esta especie.`, rasgos: cargarSugerenciasEspecie(id) }
+  }
+
+  const nuevo = {
+    id: `rasgo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    texto: limpio,
+    creadoEn: new Date().toISOString()
+  }
+
+  try {
+    mapa[id] = [...actuales, nuevo]
+    localStorage.setItem(SUGERENCIAS_KEY, JSON.stringify(mapa))
+    return { ok: true, repetido: false, error: null, rasgo: nuevo, rasgos: cargarSugerenciasEspecie(id) }
+  } catch {
+    return { ok: false, error: 'No se pudo guardar en este dispositivo.', rasgos: cargarSugerenciasEspecie(id) }
+  }
+}
+
+// Elimina un rasgo guardado por id
+export function eliminarSugerenciaEspecie(especie, rasgoId) {
+  const id = getSpeciesData(especie).id
+  const mapa = leerSugerenciasRasgos()
+  const actuales = Array.isArray(mapa[id]) ? mapa[id] : []
+  mapa[id] = actuales.filter((r) => String(r?.id) !== String(rasgoId))
+  try {
+    localStorage.setItem(SUGERENCIAS_KEY, JSON.stringify(mapa))
+  } catch {
+    // modo privado: seguimos con el estado en memoria
+  }
+  return cargarSugerenciasEspecie(id)
+}
+
+// Payload listo para un futuro endpoint de revisión (no envía nada todavía)
+export function payloadSugerenciaRasgo(especie, texto) {
+  const data = getSpeciesData(especie)
+  return {
+    especie: data.id,
+    etiqueta_especie: data.label,
+    credential_label: data.credentialLabel,
+    texto: limpiarRasgo(texto),
+    creado_en: new Date().toISOString(),
+    origen: 'usuario'
+  }
+}

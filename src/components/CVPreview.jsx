@@ -20,7 +20,7 @@ async function cargarJsPDF() {
   }
   return jsPDFCache
 }
-import { professionCombos, schedules, getSpeciesData, speciesSpecialtyWord } from '../data/catOptions.js'
+import { professionCombos, schedules, getSpeciesData, speciesSpecialtyWord, limpiarRasgo } from '../data/catOptions.js'
 import { crearPublicacion, uploadCatPhoto, isTestUserId, fetchBeneficiosActivos } from '../lib/supabaseClient.js'
 import { getSponsor, SPONSOR_SLOTS, sponsorExample, getApprovedPartners } from '../data/sponsors.js'
 
@@ -1021,6 +1021,13 @@ function DniFace({ side = 'front', formData, speciesData, variante = '' }) {
   const foto = formData.photoPreview || formData.foto_url
   // Encuadre elegido por el usuario (50 = centro vertical)
   const fotoEncuadre = '50% ' + String(Number(formData.photoPosition ?? 50)) + '%'
+
+  // Rasgos propios: saneados, acotados y sin duplicados (máx. 6 para no romper las piezas)
+  const rasgosPropios = (Array.isArray(formData.customTraits) ? formData.customTraits : [])
+    .map((r) => limpiarRasgo(r))
+    .filter((r) => r.length > 0)
+    .filter((r, i, arr) => arr.findIndex((x) => x.toLowerCase() === r.toLowerCase()) === i)
+    .slice(0, 6)
   const registro = formData.registryId || 'PT-————-————'
   const cumple = formatearFecha(formData.birthDate)
   const edad = formData.age ? `${formData.age} años` : ''
@@ -3207,7 +3214,6 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                         margin: '0.25rem',
                         fontSize: 'var(--font-size-sm)',
                         border: '1px solid rgba(87, 117, 208, 0.2)',
-                        backdropFilter: 'blur(5px)',
                         transition: 'all 0.2s ease',
                         fontFamily: 'var(--font-family-heading)',
                         fontWeight: 500,
@@ -3388,6 +3394,29 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                       className={`medal ${medal.color}`}
                       title={medal.name}
                     />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {rasgosPropios.length > 0 && (
+              <div style={{ marginBottom: 'var(--spacing-lg)', textAlign: 'center' }}>
+                <div style={{
+                  fontFamily: 'var(--font-family-heading)',
+                  fontSize: 'var(--font-size-xs)',
+                  fontWeight: 600,
+                  color: 'var(--color-accent-primary)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.6px',
+                  marginBottom: 'var(--spacing-sm)'
+                }}>
+                  ✨ RASGOS PROPIOS
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'center' }}>
+                  {rasgosPropios.map((rasgo) => (
+                    <span key={rasgo} className="cv-card__rasgo">
+                      {rasgo}
+                    </span>
                   ))}
                 </div>
               </div>
@@ -4021,6 +4050,19 @@ function CVPreview({ formData, onDownload, onDownloadReady, showShareModal, setS
                 {activeCombo && (
                   <div className="pdf-sheet__combo">
                     <span aria-hidden="true">🔥</span> Combo: {activeCombo.result?.name}
+                  </div>
+                )}
+
+                {rasgosPropios.length > 0 && (
+                  <div className="pdf-sheet__rasgos">
+                    <h2 className="pdf-sheet__h2">
+                      <span aria-hidden="true">✨</span> Rasgos propios
+                    </h2>
+                    <div className="pdf-sheet__rasgos-list">
+                      {rasgosPropios.map((rasgo) => (
+                        <span key={`pdf-rasgo-${rasgo}`} className="pdf-sheet__rasgo">{rasgo}</span>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>

@@ -10,7 +10,12 @@ import {
   furColorOptions,
   species,
   getSpeciesData,
-  salaryPresets
+  salaryPresets,
+  cargarSugerenciasEspecie,
+  guardarSugerenciaEspecie,
+  eliminarSugerenciaEspecie,
+  limpiarRasgo,
+  RASGO_MAX_LARGO
 } from '../data/catOptions.js'
 
 const CUSTOM_COLORS_KEY = 'miaucv_custom_colors'
@@ -575,6 +580,49 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
   // Regalo personalizado
   const [customGift, setCustomGift] = useState('')
 
+  // Rasgos propios (características cortas sugeridas por el usuario)
+  const [rasgoInput, setRasgoInput] = useState('')
+  const [rasgosGuardados, setRasgosGuardados] = useState([])
+
+  // Al cambiar de especie, recargamos los rasgos guardados de esa especie
+  useEffect(() => {
+    setRasgosGuardados(cargarSugerenciasEspecie(formData.species || 'gato'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.species])
+
+  const rasgosActivos = Array.isArray(formData.customTraits) ? formData.customTraits : []
+
+  const agregarRasgoPropio = () => {
+    const texto = limpiarRasgo(rasgoInput)
+    if (!texto) return
+    const res = guardarSugerenciaEspecie(formData.species || 'gato', texto)
+    setRasgosGuardados(res.rasgos || [])
+    if (res.ok && !rasgosActivos.some((r) => r.toLowerCase() === texto.toLowerCase())) {
+      updateField('customTraits', [...rasgosActivos, texto].slice(0, 6))
+    }
+    if (!res.ok) {
+      if (typeof onNotify === 'function') onNotify(res.error || 'No se pudo guardar el rasgo.', 'warning')
+    } else if (res.repetido) {
+      if (typeof onNotify === 'function') onNotify('Ese rasgo ya estaba guardado; lo sumamos a la credencial.', 'info')
+    } else if (typeof onNotify === 'function') {
+      onNotify(`✨ Rasgo guardado: "${texto}"`, 'success')
+    }
+    setRasgoInput('')
+  }
+
+  const alternarRasgo = (texto) => {
+    const limpio = limpiarRasgo(texto)
+    if (!limpio) return
+    const existe = rasgosActivos.some((r) => r.toLowerCase() === limpio.toLowerCase())
+    updateField('customTraits', existe
+      ? rasgosActivos.filter((r) => r.toLowerCase() !== limpio.toLowerCase())
+      : [...rasgosActivos, limpio].slice(0, 6))
+  }
+
+  const borrarRasgoGuardado = (id) => {
+    setRasgosGuardados(eliminarSugerenciaEspecie(formData.species || 'gato', id))
+  }
+
   // Cerrar el desplegable de colores al hacer clic fuera o con Escape
   useEffect(() => {
     if (!showColorList) return
@@ -1133,6 +1181,71 @@ function CVForm({ formData, updateField, onPhotoUpload, onDownload, onShare, onS
         </div>
 
         {/* Nombre */}
+        {/* ── Rasgos propios de la especie (sugerencias guardadas) ── */}
+        <div className="rasgos-block" data-field="customTraits">
+          <div className="rasgos-block__head">
+            <span className="rasgos-block__title">
+              {speciesData.emoji} Rasgos propios de tu {speciesData.label.toLowerCase()}
+            </span>
+            <span className="rasgos-block__hint">Cortos, con humor. Se guardan en este dispositivo.</span>
+          </div>
+
+          <div className="rasgos-block__input-row">
+            <input
+              type="text"
+              className="input"
+              value={rasgoInput}
+              maxLength={RASGO_MAX_LARGO}
+              placeholder={`Ej: ${speciesData.id === 'perro' ? 'Experto en pedir dos veces' : speciesData.id === 'ave' ? 'Silba el timbre mejor que el timbre' : 'Duerme encima del teclado'}`}
+              onChange={(e) => setRasgoInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.preventDefault(); agregarRasgoPropio() }
+              }}
+              aria-label="Nueva característica para la credencial"
+            />
+            <button type="button" className="btn btn-secondary rasgos-block__add" onClick={agregarRasgoPropio}>
+              + Agregar
+            </button>
+          </div>
+
+          {rasgosGuardados.length > 0 && (
+            <div className="rasgos-block__saved" role="group" aria-label="Rasgos guardados en este dispositivo">
+              {rasgosGuardados.map((r) => {
+                const activo = rasgosActivos.some((x) => x.toLowerCase() === r.texto.toLowerCase())
+                return (
+                  <span key={r.id} className={`rasgo-chip${activo ? ' is-active' : ''}`}>
+                    <button
+                      type="button"
+                      className="rasgo-chip__toggle"
+                      aria-pressed={activo}
+                      onClick={() => alternarRasgo(r.texto)}
+                      title={activo ? 'Quitar de la credencial' : 'Agregar a la credencial'}
+                    >
+                      {activo ? '✓' : '+'} {r.texto}
+                    </button>
+                    <button
+                      type="button"
+                      className="rasgo-chip__del"
+                      onClick={() => borrarRasgoGuardado(r.id)}
+                      aria-label={`Olvidar el rasgo ${r.texto}`}
+                      title="Olvidar este rasgo"
+                    >
+                      ✕
+                    </button>
+                  </span>
+                )
+              })}
+            </div>
+          )}
+
+          {rasgosActivos.length > 0 && (
+            <p className="rasgos-block__count" role="status">
+              {rasgosActivos.length} {rasgosActivos.length === 1 ? 'rasgo' : 'rasgos'} en la credencial
+              {rasgosActivos.length >= 6 ? ' (máximo alcanzado)' : ''}
+            </p>
+          )}
+        </div>
+
         <div data-field="name" className={err('name') ? 'has-error' : undefined}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-heading)' }}>Nombre <span className="req-mark" aria-hidden="true">*</span></span>
