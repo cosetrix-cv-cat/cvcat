@@ -7,6 +7,7 @@ import CatMatch from './components/CatMatch.jsx'
 import CatProfile from './components/CatProfile.jsx'
 import PartnerRegisterModal from './components/PartnerRegisterModal.jsx'
 import SuperAdminPanel from './components/SuperAdminPanel.jsx'
+import Landing from './components/Landing.jsx'
 import { supabase, uploadCatPhoto, saveCV, loadCV, isTestUserId, fetchMascotas, upsertMascota, deleteMascota, esUuid, normalizarEspecie,
   checkIsSuperAdmin
 } from './lib/supabaseClient.js'
@@ -875,6 +876,7 @@ function App() {
   const [showPartnerRegister, setShowPartnerRegister] = useState(false)
   // Panel Superadmin ("Modo Dios"): solo si public.app_admins lo confirma
   const [showAdminPanel, setShowAdminPanel] = useState(false)
+  // `showAuth` (declarado arriba) alterna Landing ↔ pantalla de acceso
   const [esSuperAdmin, setEsSuperAdmin] = useState(false)
   const abrirRegistroAliado = () => setShowPartnerRegister(true)
   // Activar el modo pareja/familia desde el estado vacío del preview
@@ -1825,6 +1827,16 @@ function App() {
         <h1 style={{ margin: 0, fontSize: 'var(--font-size-xxxl)', fontWeight: 700 }}>🐾 PatitasCV</h1>
       </header>
 
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem' }}>
+        <button
+          type="button"
+          className="landing__back"
+          onClick={() => setShowAuth(false)}
+        >
+          ← Volver a la presentación
+        </button>
+      </div>
+
       <div style={{
         display: 'flex',
         justifyContent: 'center',
@@ -2055,6 +2067,24 @@ function App() {
   }
 
   if (!user) {
+    if (!showAuth) {
+      return (
+        <>
+          <Landing
+            onEntrar={() => setShowAuth(true)}
+            onVitrina={() => activateTestUser('test-pelusa')}
+            onAliados={abrirRegistroAliado}
+          />
+          <PartnerRegisterModal
+            open={showPartnerRegister}
+            onClose={cerrarRegistroAliado}
+            onNotify={notify}
+          />
+          <ToastHost toasts={toasts} onDismiss={dismissToast} />
+        </>
+      )
+    }
+
     return (
       <>
         <LoginScreen />

@@ -9135,3 +9135,341 @@ form[aria-disabled="true"] input {
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
 }
+
+/* ============================================================
+   LANDING · puerta de entrada pública
+   Claymorphism con tokens (día/noche/tema). Sin color-mix ni
+   backdrop-filter: nada de esto entra en las piezas exportadas.
+   ============================================================ */
+.landing {
+  min-height: 100vh;
+  padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-xxl);
+  background: var(--gradient-cats-cafe);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xxl);
+}
+
+.landing__hero {
+  width: min(880px, 100%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: var(--spacing-xl) var(--spacing-lg);
+  border-radius: 34px;
+  background: var(--surface-0);
+  border: 1px solid var(--border-soft);
+  box-shadow:
+    0 30px 60px -34px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+
+.landing__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.landing__title {
+  margin: 6px 0 0;
+  font-family: var(--font-family-heading);
+  font-size: clamp(32px, 7vw, 54px);
+  line-height: 1.04;
+  letter-spacing: -1px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.landing__title-accent {
+  color: var(--accent);
+}
+
+.landing__lead {
+  margin: 0;
+  max-width: 56ch;
+  font-size: clamp(14px, 2.4vw, 17px);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.landing__actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.landing__cta {
+  min-height: 52px;
+  padding: 14px 22px;
+  font-size: 15px;
+  border-radius: 18px;
+}
+
+.landing__note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+
+.landing__emblem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px dashed var(--border-soft);
+}
+
+.landing__emblem-cat {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.landing__emblem-tag {
+  font-family: var(--font-family-heading);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.landing__h2 {
+  margin: 0 0 4px;
+  text-align: center;
+  font-family: var(--font-family-heading);
+  font-size: clamp(20px, 3.4vw, 26px);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.landing__features,
+.landing__pasos {
+  width: min(1000px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.landing__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.landing__card {
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--surface-0);
+  border: 1px solid var(--border-soft);
+  box-shadow: 0 14px 30px -26px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.landing__card-emoji {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.landing__card-title {
+  margin: 2px 0 0;
+  font-family: var(--font-family-heading);
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.landing__card-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.landing__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  counter-reset: paso;
+}
+
+.landing__step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+}
+
+.landing__step-n {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  font-family: var(--font-family-heading);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--border-strong);
+  opacity: 0.55;
+}
+
+.landing__step-emoji {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.landing__step-title {
+  margin: 0 0 2px;
+  font-family: var(--font-family-heading);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.landing__step-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.landing__aliados {
+  width: min(1000px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px;
+  border-radius: 26px;
+  background: var(--surface-0);
+  border: 2px dashed var(--accent);
+}
+
+.landing__aliados-title {
+  margin: 0 0 4px;
+  font-family: var(--font-family-heading);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.landing__aliados-text {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.landing__aliados-btn {
+  min-height: 46px;
+}
+
+.landing__final {
+  width: min(760px, 100%);
+  text-align: center;
+  padding: 24px 20px;
+  border-radius: 28px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.landing__final-title {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: clamp(19px, 3.2vw, 24px);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.landing__final-text {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--color-text-secondary);
+}
+
+.landing__foot {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+
+.landing__foot-brand {
+  margin: 0 0 2px;
+}
+
+.landing__foot-sign {
+  margin: 0;
+}
+
+.landing__foot-sign strong {
+  color: var(--color-text-primary);
+  font-weight: 800;
+}
+
+.landing__back {
+  background: none;
+  border: none;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.landing__back:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 480px) {
+  .landing {
+    padding: var(--spacing-lg) var(--spacing-md) var(--spacing-xl);
+    gap: var(--spacing-xl);
+  }
+
+  .landing__hero {
+    padding: var(--spacing-lg) var(--spacing-md);
+    border-radius: 26px;
+  }
+
+  .landing__cta {
+    width: 100%;
+  }
+
+  .landing__aliados {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .landing__aliados-btn {
+    width: 100%;
+  }
+}
