@@ -10884,6 +10884,10 @@ form[aria-disabled="true"] input {
    Ninguno de estos valores entra en las piezas exportables.
    ============================================================ */
 :root {
+  /* Acento vibrante para decoración (ni texto ni iconos con significado) */
+  --accent-brand: #5775D0;
+  --accent-brand-soft: #7a91e8;
+
   --r-xs: 6px;
   --r-sm: 10px;
   --r-md: 16px;
@@ -10947,10 +10951,31 @@ select {
   background-clip: padding-box;
   color: var(--color-text-primary);
   /* flecha propia: evita el control nativo que deja franjas */
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%236b6b6b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-image: var(--select-arrow);
   background-repeat: no-repeat;
   background-position: right 12px center;
   padding-right: 34px;
+}
+
+/* Flecha oscura sobre superficie clara (5.0:1) */
+:root {
+  --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%236b6b6b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+}
+
+/* Flecha clara sobre superficie oscura (≈7,2:1 sobre #1b1d26) */
+[data-mode="dark"] {
+  --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23a3a9ba' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+}
+
+/* Consola Superadmin: flecha legible en sus dos temas */
+.adm-page[data-adm-theme="dark"],
+.adm-overlay[data-adm-theme="dark"] {
+  --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%237d8aa0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+}
+
+.adm-page[data-adm-theme="light"],
+.adm-overlay[data-adm-theme="light"] {
+  --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23475569' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
 }
 
 select:focus-visible {
@@ -11004,4 +11029,57 @@ select option {
 .foto-encuadre__hint {
   font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
+}
+
+/* ============================================================
+   AFINACIÓN FINAL · selects de la consola + vibración de marca
+   ============================================================ */
+
+/* El shorthand `background` de .adm-input borraba la flecha: la reponemos */
+select.adm-input {
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+}
+
+/* Modo oscuro de la app: inputs/selects con superficie correcta */
+[data-mode="dark"] select {
+  background-color: var(--surface-0);
+  color: var(--color-text-primary);
+}
+
+[data-mode="dark"] select option {
+  background-color: var(--surface-0);
+  color: var(--color-text-primary);
+}
+
+/* ── Vibración de marca SOLO en decoración (nunca en texto) ── */
+.bg-swatch.is-active {
+  outline: 2px solid var(--accent-brand);
+  outline-offset: 2px;
+}
+
+.modo-bar__sorpresa {
+  border-color: var(--accent-brand);
+}
+
+.landing__emblem {
+  border-color: var(--accent-brand);
+}
+
+/* Aros decorativos del hero (si existen) y separadores del landing */
+.landing__hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1px solid transparent;
+  border-top-color: var(--accent-brand-soft);
+  opacity: 0.35;
+}
+
+.landing__hero {
+  position: relative;
 }
