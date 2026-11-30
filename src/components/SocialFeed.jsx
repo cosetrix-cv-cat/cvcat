@@ -8,6 +8,7 @@ import {
   agregarComentario,
   eliminarComentario,
   unirseADuelo,
+  eliminarPublicacionMuro,
   isTestUserId
 } from '../lib/supabaseClient.js'
 
@@ -81,6 +82,10 @@ function SocialFeed({ user, CVData, isDemo = false, onNotify, onOpenPartnerRegis
   // Vitrina de muestra: el muro se puede leer, pero no publicar
   // Vitrina/prueba (incluye el modo demo explícito): se lee, no se publica
   const soloVitrina = Boolean(isDemo) || (Boolean(user?.id) && isTestUserId(user.id))
+  // Borrado de publicación propia: id en confirmación inline + motivo
+  const [pubAEliminar, setPubAEliminar] = useState(null)
+  const [motivoPub, setMotivoPub] = useState('')
+  const [borrandoPub, setBorrandoPub] = useState(false)
   const [publicaciones, setPublicaciones] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -394,6 +399,41 @@ function SocialFeed({ user, CVData, isDemo = false, onNotify, onOpenPartnerRegis
     })
   }
 
+  const handleEliminarPublicacion = async (pub) => {
+    if (!pub?.id) return
+
+    if (!user?.id) {
+      notifySafe('Iniciá sesión para gestionar tus publicaciones.', 'info')
+      return
+    }
+    if (isDemo || soloVitrina) {
+      notifySafe('🧪 En la vitrina no se puede borrar: entrá con tu cuenta.', 'info')
+      return
+    }
+    if (String(pub.id).startsWith('demo-')) {
+      notifySafe('Las publicaciones de ejemplo no se pueden eliminar.', 'info')
+      return
+    }
+    if (pub.usuario_id !== user.id) {
+      notifySafe('Solo podés eliminar tus propias publicaciones.', 'warning')
+      return
+    }
+
+    setBorrandoPub(true)
+    const res = await eliminarPublicacionMuro(pub.id, motivoPub.trim())
+    setBorrandoPub(false)
+
+    if (!res.ok) {
+      notifySafe('No se pudo eliminar la publicación: ' + (res.error || 'error'), 'error')
+      return
+    }
+
+    setPublicaciones((prev) => prev.filter((p) => p.id !== pub.id))
+    setPubAEliminar(null)
+    setMotivoPub('')
+    notifySafe('🗑️ Publicación eliminada del Muro.', 'success')
+  }
+
   const handleDuelo = async (publicacionId) => {
     if (!user && !isDemo) return
 
@@ -643,7 +683,7 @@ function SocialFeed({ user, CVData, isDemo = false, onNotify, onOpenPartnerRegis
                   backgroundPosition: 'center',
                   flexShrink: 0
                 }} />
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <strong style={{ color: 'var(--color-text-primary)', fontSize: 'var(--font-size-base)', fontFamily: 'var(--font-family-heading)' }}>
                     {pub.usuarios_gato?.alias || pub.usuarios_gato?.nombre || 'Gatito'}
                   </strong>
@@ -651,6 +691,52 @@ function SocialFeed({ user, CVData, isDemo = false, onNotify, onOpenPartnerRegis
                     {pub.etiqueta_profesion && `🐱 ${pub.etiqueta_profesion}`}
                   </div>
                 </div>
+
+                {/* Borrar publicación propia (nunca en vitrina ni demo) */}
+                {user?.id && pub.usuario_id === user.id && !soloVitrina && !String(pub.id).startsWith('demo-') ? (
+                  <div className="muro-pub__acciones">
+                    {pubAEliminar === pub.id ? (
+                      <span className="muro-pub__confirm">
+                        <input
+                          className="muro-pub__motivo"
+                          placeholder="Motivo (opcional)"
+                          value={motivoPub}
+                          autoFocus
+                          aria-label="Motivo del borrado"
+                          onChange={(e) => setMotivoPub(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') { e.stopPropagation(); setPubAEliminar(null); setMotivoPub('') }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="muro-pub__btn muro-pub__btn--danger"
+                          disabled={borrandoPub}
+                          onClick={() => handleEliminarPublicacion(pub)}
+                        >
+                          {borrandoPub ? '…' : 'Eliminar'}
+                        </button>
+                        <button
+                          type="button"
+                          className="muro-pub__btn"
+                          onClick={() => { setPubAEliminar(null); setMotivoPub('') }}
+                        >
+                          Cancelar
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="muro-pub__btn"
+                        title="Eliminar esta publicación"
+                        aria-label="Eliminar esta publicación"
+                        onClick={() => { setPubAEliminar(pub.id); setMotivoPub('') }}
+                      >
+                        🗑️
+                      </button>
+                    )}
+                  </div>
+                ) : null}
               </div>
 
               {/* Texto */}

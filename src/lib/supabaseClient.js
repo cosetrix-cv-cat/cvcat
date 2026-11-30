@@ -1528,3 +1528,40 @@ export async function actualizarEstadoCobro(id, estadoPago) {
     return { ok: false, error: err?.message || 'Error de conexión' }
   }
 }
+
+// ============================================================
+// MURO SOCIAL · eliminar publicación
+// RLS decide: el autor borra la suya; un superadmin (app_admins)
+// puede borrar cualquiera. Registra la acción en admin_audit_log
+// (si la tabla/RLS no lo permite, el borrado no se ve afectado).
+// ============================================================
+export async function eliminarPublicacionMuro(id, motivo = '') {
+  if (!id) return { ok: false, error: 'ID de publicación inválido' }
+  if (!UUID_ADMIN_REGEX.test(String(id))) return { ok: false, error: 'ID de publicación inválido' }
+  if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado' }
+
+  try {
+    const { error } = await supabase
+      .from('publicaciones_gato')
+      .delete()
+      .eq('id', id)
+
+    if (error) {
+      console.error('Error al eliminar la publicación:', error.message || error)
+      return { ok: false, error: error.message || 'No se pudo eliminar la publicación' }
+    }
+
+    registrarAuditAdmin({
+      accion: 'muro.eliminar',
+      entidad: 'publicaciones_gato',
+      entidadId: id,
+      detalle: 'Publicación eliminada del Muro Social',
+      motivo
+    })
+
+    return { ok: true, error: null }
+  } catch (err) {
+    console.error('Error de red al eliminar la publicación:', err)
+    return { ok: false, error: err?.message || 'Error de conexión' }
+  }
+}
