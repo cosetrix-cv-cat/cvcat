@@ -260,12 +260,14 @@ export async function deleteCV(userId) {
 // RLS: auth.uid() = user_id (cada usuario ve solo lo suyo)
 // ============================================================
 
-const ESPECIES_VALIDAS = ['gato', 'perro', 'ave', 'otro']
+const ESPECIES_VALIDAS = ['gato', 'perro', 'ave', 'huron', 'lagarto', 'otro']
 
 // Normaliza la especie a los valores permitidos por el CHECK de la tabla
 export function normalizarEspecie(especie) {
   const valor = String(especie || '').toLowerCase().trim()
   if (ESPECIES_VALIDAS.includes(valor)) return valor
+  if (valor === 'hurón' || valor === 'huron' || valor === 'hurones') return 'huron'
+  if (valor === 'lagarto' || valor === 'reptil' || valor === 'reptiles' || valor === 'gecko' || valor === 'tortuga') return 'lagarto'
   if (valor === 'conejo' || valor === 'otra' || valor === 'otra mascota') return 'otro'
   return 'gato'
 }
@@ -492,27 +494,34 @@ export async function checkIsSuperAdmin(userId) {
 
 // Lectura agregada para el dashboard. Devuelve siempre la misma forma.
 export async function fetchAdminOverview() {
-  const vacio = { mascotas: [], solicitudes: [], beneficios: [], error: null }
+  const vacio = { mascotas: [], solicitudes: [], beneficios: [], cobros: [], error: null }
 
   if (!supabaseConfigurado) {
     return { ...vacio, error: 'Supabase no está configurado' }
   }
 
   try {
-    const [mascotas, solicitudes, beneficios] = await Promise.all([
+    const [mascotas, solicitudes, beneficios, cobros] = await Promise.all([
       supabase.from('mascotas').select('*').order('actualizado_en', { ascending: false }).limit(1000),
       supabase.from('solicitudes_aliado').select('*').order('creado_en', { ascending: false }).limit(200),
-      supabase.from('beneficios_aliado').select('*').order('nombre', { ascending: true }).limit(300)
+      supabase.from('beneficios_aliado').select('*').order('nombre', { ascending: true }).limit(300),
+      // Si la tabla no existe todavía o RLS la bloquea, no rompemos el panel
+      supabase.from('cobros_publicidad').select('*').order('creado_en', { ascending: false }).limit(500)
     ])
 
     const errores = [mascotas.error, solicitudes.error, beneficios.error]
       .filter(Boolean)
       .map((e) => e.message || String(e))
 
+    if (cobros.error) {
+      console.warn('Cobros de publicidad no disponibles:', cobros.error.message || cobros.error)
+    }
+
     return {
       mascotas: Array.isArray(mascotas.data) ? mascotas.data : [],
       solicitudes: Array.isArray(solicitudes.data) ? solicitudes.data : [],
       beneficios: Array.isArray(beneficios.data) ? beneficios.data : [],
+      cobros: Array.isArray(cobros.data) ? cobros.data : [],
       error: errores.length > 0 ? errores.join(' · ') : null
     }
   } catch (err) {
@@ -1284,5 +1293,136 @@ export function calculateCompatibility(cat1, cat2) {
     zodiac2: zodiac2.name,
     zodiac1emoji: zodiac1.emoji,
     zodiac2emoji: zodiac2.emoji
+  }
+}
+
+// ============================================================
+// COBROS / PAUTAS PUBLICITARIAS · public.cobros_publicidad
+// Esquema real: id, aliado_id, comercio_nombre, ciudad, plan_pauta,
+// monto, moneda, estado_pago, metodo_pago, periodo_label,
+// fecha_vencimiento, fecha_pago, referencia_pago, notas, creado_en
+// ============================================================
+export const PLANES_PAUTA = [
+  { id: 'vitrina_cupon', label: 'Vitrina Cupón' },
+  { id: 'destacado_ciudad', label: 'Destacado Ciudad' },
+  { id: 'pie_pdf_a4', label: 'Pie PDF A4' },
+  { id: 'sponsor_reto', label: 'Sponsor Reto' },
+  { id: 'pack_completo', label: 'Pack Completo' }
+]
+
+export const PLAN_PAUTA_IDS = PLANES_PAUTA.map((p) => p.id)
+
+// Etiqueta legible para la UI (acepta el id real o el label viejo)
+export const labelPlanPauta = (valor) => {
+  const v = String(valor || '').trim()
+  const porId = PLANES_PAUTA.find((p) => p.id === v)
+  if (porId) return porId.label
+  const porLabel = PLANES_PAUTA.find((p) => p.label.toLowerCase() === v.toLowerCase())
+  return porLabel ? porLabel.label : (v || '—')
+}
+
+// Normaliza al id válido del CHECK de la tabla
+export function normalizarPlanPauta(valor) {
+  const v = String(valor || '').trim()
+  if (PLAN_PAUTA_IDS.includes(v)) return v
+  const porLabel = PLANES_PAUTA.find((p) => p.label.toLowerCase() === v.toLowerCase())
+  return porLabel ? porLabel.id : 'vitrina_cupon'
+}
+
+const UUID_COBRO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export async function crearCobroPublicidad(data = {}) {
+  if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado', data: null }
+
+  const monto = Number(String(data.monto ?? '').toString().replace(',', '.'))
+  if (!Number.isFinite(monto) || monto < 0) {
+    return { ok: false, error: 'Monto inválido', data: null }
+  }
+
+  const comercio = String(data.comercio_nombre || data.aliado || '').trim()
+  if (!comercio) return { ok: false, error: 'Indicá el comercio o aliado', data: null }
+
+  const aliadoCrudo = typeof data.aliado_id === 'string' ? data.aliado_id.trim() : ''
+
+  const fila = {
+    aliado_id: UUID_COBRO.test(aliadoCrudo) ? aliadoCrudo : null,
+    comercio_nombre: comercio,
+    ciudad: String(data.ciudad || 'Alta Gracia').trim() || 'Alta Gracia',
+    plan_pauta: normalizarPlanPauta(data.plan_pauta),
+    monto,
+    moneda: String(data.moneda || 'ARS').toUpperCase() === 'USD' ? 'USD' : 'ARS',
+    estado_pago: 'pendiente',
+    metodo_pago: String(data.metodo_pago || '').trim() || null,
+    periodo_label: String(data.periodo_label || '').trim() || null,
+    fecha_vencimiento: data.fecha_vencimiento || data.vence_en || null,
+    referencia_pago: String(data.referencia_pago || data.referencia || '').trim() || null,
+    notas: String(data.notas || '').trim() || null
+  }
+
+  try {
+    // Sin `.select()`: el RETURNING depende de RLS y puede fallar aunque el alta entre
+    const { error } = await supabase.from('cobros_publicidad').insert([fila])
+    if (error) {
+      console.error('Error al crear el cobro:', error.message || error)
+      return { ok: false, error: error.message || 'No se pudo crear el cobro', data: null }
+    }
+    return {
+      ok: true,
+      error: null,
+      data: { ...fila, id: `local-${Date.now()}`, creado_en: new Date().toISOString() }
+    }
+  } catch (err) {
+    console.error('Error de red al crear el cobro:', err)
+    return { ok: false, error: err?.message || 'Error de conexión', data: null }
+  }
+}
+
+export async function marcarCobroPagado(id, metodoPago = '', referencia = '') {
+  if (!id) return { ok: false, error: 'ID inválido' }
+  if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado' }
+
+  try {
+    const { error } = await supabase
+      .from('cobros_publicidad')
+      .update({
+        estado_pago: 'pagado',
+        fecha_pago: new Date().toISOString(),
+        metodo_pago: String(metodoPago || '').trim() || null,
+        referencia_pago: String(referencia || '').trim() || null
+      })
+      .eq('id', id)
+
+    if (error) {
+      console.error('Error al marcar el cobro como pagado:', error.message || error)
+      return { ok: false, error: error.message || 'No se pudo actualizar el cobro' }
+    }
+    return { ok: true, error: null }
+  } catch (err) {
+    console.error('Error de red al marcar el cobro:', err)
+    return { ok: false, error: err?.message || 'Error de conexión' }
+  }
+}
+
+export async function actualizarEstadoCobro(id, estadoPago) {
+  if (!id) return { ok: false, error: 'ID inválido' }
+  if (!supabaseConfigurado) return { ok: false, error: 'Supabase no está configurado' }
+
+  const permitidos = ['pendiente', 'pagado', 'vencido', 'bonificado']
+  if (!permitidos.includes(estadoPago)) return { ok: false, error: 'Estado inválido' }
+
+  try {
+    const { error } = await supabase
+      .from('cobros_publicidad')
+      .update({ estado_pago: estadoPago })
+      .eq('id', id)
+
+    if (error) {
+      console.error('Error al cambiar el estado del cobro:', error.message || error)
+      return { ok: false, error: error.message || 'No se pudo actualizar el estado' }
+    }
+    return { ok: true, error: null }
+  } catch (err) {
+    console.error('Error de red al cambiar el estado del cobro:', err)
+    return { ok: false, error: err?.message || 'Error de conexión' }
   }
 }

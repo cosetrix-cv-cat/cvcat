@@ -876,6 +876,13 @@ function App() {
   const [showPartnerRegister, setShowPartnerRegister] = useState(false)
   // Panel Superadmin ("Modo Dios"): solo si public.app_admins lo confirma
   const [showAdminPanel, setShowAdminPanel] = useState(false)
+
+  // Ruta dedicada /superadmin: se sincroniza con history (pushState + popstate)
+  const RUTA_ADMIN = '/superadmin'
+  const [rutaAdmin, setRutaAdmin] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return window.location.pathname.replace(/\/+$/, '') === RUTA_ADMIN
+  })
   // `showAuth` (declarado arriba) alterna Landing ↔ pantalla de acceso
   const [esSuperAdmin, setEsSuperAdmin] = useState(false)
   const abrirRegistroAliado = () => setShowPartnerRegister(true)
@@ -914,6 +921,61 @@ function App() {
 
     return () => { cancelado = true }
   }, [user?.id, testUser, enVitrina])
+
+  // Mantiene la URL y la vista de admin en sintonía (entrar directo, atrás/adelante)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const leerRuta = () => window.location.pathname.replace(/\/+$/, '') === RUTA_ADMIN
+    const onPop = () => {
+      const enRuta = leerRuta()
+      setRutaAdmin(enRuta)
+      setShowAdminPanel(enRuta && esSuperAdmin)
+    }
+
+    setRutaAdmin(leerRuta())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [esSuperAdmin])
+
+  // Si se entra a /superadmin sin ser superadmin real (o en vitrina), se vuelve a "/"
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (!rutaAdmin) return
+    if (loading) return
+
+    const puedeVer = Boolean(esSuperAdmin) && Boolean(user?.id) && !enVitrina && !testUser
+    if (puedeVer) return
+
+    setRutaAdmin(false)
+    setShowAdminPanel(false)
+    if (window.location.pathname !== '/') {
+      window.history.replaceState({}, '', '/')
+    }
+  }, [rutaAdmin, esSuperAdmin, loading, user?.id, enVitrina, testUser])
+
+  // Abrir la consola como vista dedicada (/superadmin)
+  const abrirConsolaAdmin = () => {
+    if (!esSuperAdmin || !user?.id || enVitrina) {
+      notify('El panel interno requiere una cuenta real con permisos.', 'warning')
+      return
+    }
+    setShowAdminPanel(true)
+    setRutaAdmin(true)
+    if (typeof window !== 'undefined' && window.location.pathname !== RUTA_ADMIN) {
+      window.history.pushState({ panel: 'superadmin' }, '', RUTA_ADMIN)
+    }
+  }
+
+  // Volver a la app principal desde la consola
+  const cerrarConsolaAdmin = () => {
+    setShowAdminPanel(false)
+    setRutaAdmin(false)
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/')
+    }
+  }
+
   const [lockMotivo, setLockMotivo] = useState(null)
 
   const MOTIVOS_CANDADO = {
@@ -2316,7 +2378,7 @@ function App() {
                 {esSuperAdmin ? (
                   <button
                     type="button"
-                    onClick={() => setShowAdminPanel(true)}
+                    onClick={abrirConsolaAdmin}
                     className="btn btn-secondary admin-fab"
                     aria-haspopup="dialog"
                     title="Panel interno (solo superadmins)"
@@ -2424,8 +2486,8 @@ function App() {
 
         {/* Panel Superadmin · "Modo Dios" (portal + Escape) */}
         <SuperAdminPanel
-          open={showAdminPanel}
-          onClose={() => setShowAdminPanel(false)}
+          open={showAdminPanel && !rutaAdmin}
+          onClose={cerrarConsolaAdmin}
           onNotify={notify}
           user={user}
         />

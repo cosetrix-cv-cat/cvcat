@@ -1,97 +1,132 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   fetchAdminOverview,
   deleteMascotaAdmin,
   resolverSolicitudAliado,
   toggleBeneficioAliado,
-  crearBeneficioAliado
+  crearBeneficioAliado,
+  crearCobroPublicidad,
+  marcarCobroPagado,
+  actualizarEstadoCobro,
+  PLANES_PAUTA,
+  labelPlanPauta
 } from '../lib/supabaseClient.js'
 
 // ============================================================
-// PANEL SUPERADMIN · "Modo Dios"
-// Solo se monta desde App cuando public.app_admins confirma el
-// user_id (RLS). Nunca para anónimos ni para usuarios test-*.
-// Modales en portal + Escape, toasts vía onNotify, cero alert().
+// CONSOLA SUPERADMIN · estética ejecutiva (SaaS)
+// Independiente del Claymorphism de la web pública.
+// Solo se monta si public.app_admins confirma el user_id (RLS).
 // ============================================================
 
-const ESPECIES = ['gato', 'perro', 'ave', 'conejo', 'otro']
-const EMOJI_ESPECIE = { gato: '🐱', perro: '🐶', ave: '🦜', conejo: '🐰', otro: '🐾' }
-const POR_PAGINA = 8
+const PLANES = PLANES_PAUTA.map((p) => p.id)
+const ESTADOS = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'pendiente', label: 'Pendiente' },
+  { id: 'pagado', label: 'Pagado' },
+  { id: 'vencido', label: 'Vencido' },
+  { id: 'bonificado', label: 'Bonificado' }
+]
+const EMOJI_ESPECIE = { gato: '🐱', perro: '🐶', ave: '🦜', huron: '🦦', lagarto: '🦎', otro: '🐾' }
+const POR_PAGINA = 10
 
-const valor = (obj, ...claves) => {
-  for (const clave of claves) {
-    const v = obj?.[clave]
+const txt = (o, ...claves) => {
+  for (const k of claves) {
+    const v = o?.[k]
     if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim()
   }
   return ''
 }
-
-const ciudadDe = (m) => valor(m?.datos || {}, 'ubicacion', 'ciudad', 'city') || 'Sin ciudad'
-const esDniCompleto = (m) => {
-  const d = m?.datos || {}
-  const nace = valor(d, 'fechaNacimiento', 'fecha_nacimiento', 'nacimiento')
-  const reg = valor(d, 'registro', 'nroRegistro', 'numeroRegistro')
-  return Boolean(nace && reg)
-}
+const norm = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+const ciudadDe = (m) => txt(m?.datos || {}, 'ubicacion', 'ciudad') || 'Sin ciudad'
+const dniCompleto = (m) => Boolean(txt(m?.datos || {}, 'fechaNacimiento', 'fecha_nacimiento')) && Boolean(txt(m?.datos || {}, 'registro', 'nroRegistro'))
 const esGift = (m) => Boolean(m?.datos?.giftMode || m?.datos?.gift)
 const esFamilia = (m) => Boolean(m?.datos?.familyMode || m?.datos?.family)
 
-function Kpi({ icono, label, valor: numero, detalle }) {
-  return (
-    <article className="adm-kpi">
-      <span className="adm-kpi__icon" aria-hidden="true">{icono}</span>
-      <div>
-        <p className="adm-kpi__label">{label}</p>
-        <strong className="adm-kpi__value">{numero}</strong>
-        {detalle ? <p className="adm-kpi__hint">{detalle}</p> : null}
-      </div>
-    </article>
-  )
+const money = (n, moneda = 'ARS') => {
+  const valor = Number(n) || 0
+  const fmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(valor)
+  return `${moneda === 'ARS' ? '$' : moneda + ' '}${fmt}`
+}
+const fecha = (iso) => {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' })
+}
+const mismoMes = (iso) => {
+  if (!iso) return false
+  const d = new Date(iso)
+  const hoy = new Date()
+  return d.getFullYear() === hoy.getFullYear() && d.getMonth() === hoy.getMonth()
+}
+const vencido = (c) => {
+  if (!c?.fecha_vencimiento || c.estado_pago === 'pagado' || c.estado_pago === 'bonificado') return false
+  return new Date(c.fecha_vencimiento) < new Date()
 }
 
-function Barra({ label, cantidad, total, emoji }) {
-  const pct = total > 0 ? Math.round((cantidad / total) * 100) : 0
+// Exporta una matriz a CSV y dispara la descarga (sin librerías)
+function exportarCSV(nombre, filas) {
+  try {
+    const contenido = filas.map((f) => f.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n')
+    const blob = new Blob(['\uFEFF' + contenido], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = nombre
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 2000)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function Kpi({ label, valor, detalle, tono }) {
   return (
-    <li className="adm-barra">
-      <span className="adm-barra__label">{emoji ? `${emoji} ` : ''}{label}</span>
-      <span className="adm-barra__track" aria-hidden="true">
-        <span className="adm-barra__fill" style={{ width: `${pct}%` }} />
-      </span>
-      <span className="adm-barra__value">{cantidad} · {pct}%</span>
-    </li>
+    <div className={`adm-kpi${tono ? ` adm-kpi--${tono}` : ''}`}>
+      <p className="adm-kpi__label">{label}</p>
+      <strong className="adm-kpi__value">{valor}</strong>
+      {detalle ? <p className="adm-kpi__hint">{detalle}</p> : null}
+    </div>
   )
 }
 
 function SuperAdminPanel({ open, onClose, onNotify, user }) {
   const notifySafe = (msg, type = 'info') => {
     if (typeof onNotify === 'function') onNotify(msg, type)
-    else if (typeof console !== 'undefined') console.info(msg)
+    else console.info(msg)
   }
 
-  const [tab, setTab] = useState('metrics')
+  const [tab, setTab] = useState('resumen')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [mascotas, setMascotas] = useState([])
   const [solicitudes, setSolicitudes] = useState([])
   const [beneficios, setBeneficios] = useState([])
+  const [cobros, setCobros] = useState([])
 
-  // Perfiles y mascotas
+  // Cobros
+  const [filtroCobro, setFiltroCobro] = useState('todos')
+  const [procesando, setProcesando] = useState('')
+  const [nuevoCobro, setNuevoCobro] = useState({
+    comercio_nombre: '', ciudad: '', plan_pauta: PLANES_PAUTA[0].id, monto: '', moneda: 'ARS', fecha_vencimiento: '', metodo_pago: '', periodo_label: ''
+  })
+  const [creandoCobro, setCreandoCobro] = useState(false)
+
+  // Mascotas
   const [busqueda, setBusqueda] = useState('')
+  const [fEspecie, setFEspecie] = useState('todas')
+  const [fCiudad, setFCiudad] = useState('todas')
   const [pagina, setPagina] = useState(1)
-  const [confirmando, setConfirmando] = useState(null) // id de mascota a borrar
+  const [confirmando, setConfirmando] = useState(null)
   const [borrando, setBorrando] = useState('')
 
-  // Aliados
-  const [procesando, setProcesando] = useState('')
+  // Beneficios
   const [nuevoBeneficio, setNuevoBeneficio] = useState({
-    nombre: '',
-    rubro: 'veterinaria',
-    ciudad: '',
-    titulo_promo: '',
-    codigo_cupon: ''
+    nombre: '', rubro: 'veterinaria', ciudad: '', titulo_promo: '', codigo_cupon: ''
   })
-  const [creando, setCreando] = useState(false)
+  const [creandoBeneficio, setCreandoBeneficio] = useState(false)
 
   const cargar = async () => {
     setCargando(true)
@@ -100,169 +135,290 @@ function SuperAdminPanel({ open, onClose, onNotify, user }) {
     setMascotas(datos.mascotas || [])
     setSolicitudes(datos.solicitudes || [])
     setBeneficios(datos.beneficios || [])
+    setCobros(datos.cobros || [])
     if (datos.error) {
       setError(datos.error)
-      notifySafe('No se pudieron cargar todos los datos del panel: ' + datos.error, 'warning')
+      notifySafe('No se pudieron cargar todos los datos: ' + datos.error, 'warning')
     }
     setCargando(false)
   }
 
-  useEffect(() => {
-    if (!open) return
-    cargar()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  useEffect(() => { if (open) cargar() /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open])
 
-  // Escape cierra el panel (y la confirmación inline primero)
+  // Escape cierra (primero cancela confirmación inline) y bloquea scroll de fondo
   useEffect(() => {
     if (!open) return
-    const onKeyDown = (event) => {
-      if (event.key !== 'Escape' && event.key !== 'Esc') return
-      event.stopPropagation()
+    const onKey = (e) => {
+      if (e.key !== 'Escape' && e.key !== 'Esc') return
+      e.stopPropagation()
       if (confirmando) { setConfirmando(null); return }
       onClose()
     }
-    document.addEventListener('keydown', onKeyDown)
-    const scrollPrevio = document.body.style.overflow
+    document.addEventListener('keydown', onKey)
+    const previo = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = scrollPrevio
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previo
     }
   }, [open, confirmando, onClose])
 
-  // ── KPIs ────────────────────────────────────────────────────
+  // ── Métricas ───────────────────────────────────────────────
   const kpis = useMemo(() => {
     const total = mascotas.length
     const usuarios = new Set(mascotas.map((m) => m.user_id).filter(Boolean))
+    const ahora = Date.now()
+    const dia = 86400000
+    let dni = 0, gift = 0, familia = 0, ult24 = 0, ult7 = 0
     const porEspecie = {}
     const porCiudad = {}
-    let dni = 0
-    let gift = 0
-    let familia = 0
 
     mascotas.forEach((m) => {
-      const esp = valor(m, 'especie') || 'otro'
+      const esp = txt(m, 'especie') || 'otro'
       porEspecie[esp] = (porEspecie[esp] || 0) + 1
-      const ciudad = ciudadDe(m)
-      porCiudad[ciudad] = (porCiudad[ciudad] || 0) + 1
-      if (esDniCompleto(m)) dni += 1
+      const c = ciudadDe(m)
+      porCiudad[c] = (porCiudad[c] || 0) + 1
+      if (dniCompleto(m)) dni += 1
       if (esGift(m)) gift += 1
       if (esFamilia(m)) familia += 1
+      const ts = new Date(m.actualizado_en || m.creado_en || 0).getTime()
+      if (ts) {
+        if (ahora - ts < dia) ult24 += 1
+        if (ahora - ts < 7 * dia) ult7 += 1
+      }
     })
 
-    const ordenCiudad = Object.entries(porCiudad).sort((a, b) => b[1] - a[1]).slice(0, 6)
-    const activos = beneficios.filter((b) => b.activo).length
-    const pendientes = solicitudes.filter((s) => (s.estado || 'pendiente') === 'pendiente').length
+    // Caja
+    let cobradoMes = 0, pendiente = 0, vencidoTotal = 0, mrr = 0
+    const pagados = []
+    cobros.forEach((c) => {
+      const monto = Number(c.monto) || 0
+      const estado = c.estado_pago || 'pendiente'
+      if (estado === 'pagado') {
+        if (mismoMes(c.fecha_pago || c.fecha_vencimiento || c.creado_en)) { cobradoMes += monto; pagados.push(monto) }
+        mrr += monto
+      } else if (estado === 'pendiente') {
+        if (vencido(c)) vencidoTotal += monto
+        else pendiente += monto
+      } else if (estado === 'vencido') {
+        vencidoTotal += monto
+      }
+    })
+    const ticket = pagados.length ? pagados.reduce((a, b) => a + b, 0) / pagados.length : 0
 
     return {
-      total,
-      usuarios: usuarios.size,
-      promedio: usuarios.size > 0 ? (total / usuarios.size).toFixed(1) : '0',
+      total, usuarios: usuarios.size,
+      promedio: usuarios.size ? (total / usuarios.size).toFixed(1) : '0',
+      dni, dniPct: total ? Math.round((dni / total) * 100) : 0,
+      gift, familia, ult24, ult7,
       porEspecie: Object.entries(porEspecie).sort((a, b) => b[1] - a[1]),
-      porCiudad: ordenCiudad,
-      dni,
-      dniPct: total > 0 ? Math.round((dni / total) * 100) : 0,
-      gift,
-      familia,
-      activos,
-      pendientes
+      porCiudad: Object.entries(porCiudad).sort((a, b) => b[1] - a[1]).slice(0, 6),
+      cobradoMes, pendiente, vencidoTotal, ticket, mrr,
+      moneda: cobros[0]?.moneda || 'ARS',
+      activos: beneficios.filter((b) => b.activo).length,
+      pendientesSolicitud: solicitudes.filter((s) => (s.estado || 'pendiente') === 'pendiente').length
     }
-  }, [mascotas, beneficios, solicitudes])
+  }, [mascotas, beneficios, solicitudes, cobros])
 
-  // ── Tabla filtrada + paginada ───────────────────────────────
-  const filtradas = useMemo(() => {
-    const q = busqueda.trim().toLowerCase()
-    if (!q) return mascotas
-    return mascotas.filter((m) => {
-      const texto = [
-        m.nombre,
-        valor(m, 'especie'),
-        ciudadDe(m),
-        m.user_id,
-        valor(m?.datos || {}, 'alias', 'nombre')
-      ].filter(Boolean).join(' ').toLowerCase()
-      return texto.includes(q)
+  const cobrosFiltrados = useMemo(() => {
+    if (filtroCobro === 'todos') return cobros
+    return cobros.filter((c) => {
+      const estado = vencido(c) ? 'vencido' : (c.estado_pago || 'pendiente')
+      return estado === filtroCobro
     })
-  }, [mascotas, busqueda])
+  }, [cobros, filtroCobro])
+
+  const ciudades = useMemo(() => {
+    const set = new Map()
+    mascotas.forEach((m) => {
+      const c = ciudadDe(m)
+      if (c && c !== 'Sin ciudad') set.set(norm(c), c)
+    })
+    return Array.from(set.values()).sort((a, b) => a.localeCompare(b, 'es'))
+  }, [mascotas])
+
+  const filtradas = useMemo(() => {
+    const q = norm(busqueda)
+    return mascotas.filter((m) => {
+      if (fEspecie !== 'todas' && (txt(m, 'especie') || 'otro') !== fEspecie) return false
+      if (fCiudad !== 'todas' && norm(ciudadDe(m)) !== norm(fCiudad)) return false
+      if (!q) return true
+      const texto = [m.nombre, txt(m, 'especie'), ciudadDe(m), m.user_id].filter(Boolean).join(' ')
+      return norm(texto).includes(q)
+    })
+  }, [mascotas, busqueda, fEspecie, fCiudad])
 
   const totalPaginas = Math.max(1, Math.ceil(filtradas.length / POR_PAGINA))
   const paginaActual = Math.min(pagina, totalPaginas)
   const visibles = filtradas.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA)
 
-  // ── Acciones ────────────────────────────────────────────────
-  const eliminar = async (mascota) => {
+  // ── Acciones ───────────────────────────────────────────────
+  const exportarResumen = () => {
+    const filas = [
+      ['Métrica', 'Valor'],
+      ['Mascotas totales', kpis.total],
+      ['Dueños únicos', kpis.usuarios],
+      ['Promedio mascotas/usuario', kpis.promedio],
+      ['% DNI completo', `${kpis.dniPct}%`],
+      ['Modo Regalo', kpis.gift],
+      ['Modo Familia', kpis.familia],
+      ['Nuevas últimas 24h', kpis.ult24],
+      ['Nuevas últimos 7d', kpis.ult7],
+      ['Cobrado del mes', kpis.cobradoMes],
+      ['Pendiente', kpis.pendiente],
+      ['Vencido', kpis.vencidoTotal],
+      ['Ticket promedio', Math.round(kpis.ticket)],
+      ['MRR estimado', kpis.mrr],
+      [],
+      ['Especie', 'Mascotas'],
+      ...kpis.porEspecie,
+      [],
+      ['Ciudad', 'Mascotas'],
+      ...kpis.porCiudad
+    ]
+    const ok = exportarCSV(`patitascv_resumen_${new Date().toISOString().slice(0, 10)}.csv`, filas)
+    notifySafe(ok ? '📥 Resumen exportado.' : '⚠️ No se pudo exportar.', ok ? 'success' : 'warning')
+  }
+
+  const exportarCaja = () => {
+    const filas = [
+      ['Comercio', 'Ciudad', 'Plan', 'Monto', 'Moneda', 'Estado', 'Método', 'Período', 'Vence', 'Pagado en', 'Referencia'],
+      ...cobrosFiltrados.map((c) => [
+        c.comercio_nombre, c.ciudad || '', labelPlanPauta(c.plan_pauta), c.monto, c.moneda,
+        vencido(c) ? 'vencido' : (c.estado_pago || 'pendiente'),
+        c.metodo_pago || '', c.periodo_label || '', c.fecha_vencimiento || '', c.fecha_pago || '', c.referencia_pago || ''
+      ])
+    ]
+    const ok = exportarCSV(`patitascv_caja_${new Date().toISOString().slice(0, 10)}.csv`, filas)
+    notifySafe(ok ? '📥 Caja exportada.' : '⚠️ No se pudo exportar.', ok ? 'success' : 'warning')
+  }
+
+  const exportarMascotas = () => {
+    const filas = [
+      ['Nombre', 'Especie', 'Ciudad', 'Dueño (user_id)', 'DNI completo', 'Actualizado'],
+      ...filtradas.map((m) => [m.nombre, txt(m, 'especie') || 'otro', ciudadDe(m), m.user_id || '', dniCompleto(m) ? 'sí' : 'no', m.actualizado_en || ''])
+    ]
+    const ok = exportarCSV(`patitascv_mascotas_${new Date().toISOString().slice(0, 10)}.csv`, filas)
+    notifySafe(ok ? '📥 Mascotas exportadas.' : '⚠️ No se pudo exportar.', ok ? 'success' : 'warning')
+  }
+
+  const crearCobro = async (evento) => {
+    evento.preventDefault()
+    if (!nuevoCobro.comercio_nombre.trim()) {
+      notifySafe('Indicá el comercio o aliado del cobro.', 'warning')
+      return
+    }
+    setCreandoCobro(true)
+    const res = await crearCobroPublicidad(nuevoCobro)
+    setCreandoCobro(false)
+    if (!res.ok) {
+      notifySafe('No se pudo registrar el cobro: ' + (res.error || 'error'), 'error')
+      return
+    }
+    setCobros((prev) => [res.data, ...prev])
+    setNuevoCobro({ comercio_nombre: '', ciudad: '', plan_pauta: PLANES_PAUTA[0].id, monto: '', moneda: 'ARS', fecha_vencimiento: '', metodo_pago: '', periodo_label: '' })
+    notifySafe('💳 Pauta registrada como pendiente.', 'success')
+  }
+
+  const pagarCobro = async (cobro) => {
+    setProcesando(cobro.id)
+    const res = await marcarCobroPagado(cobro.id, cobro.metodo_pago || 'transferencia', '')
+    setProcesando('')
+    if (!res.ok) {
+      notifySafe('No se pudo marcar como pagado: ' + (res.error || 'error'), 'error')
+      return
+    }
+    const ahora = new Date().toISOString()
+    setCobros((prev) => prev.map((c) => (c.id === cobro.id ? { ...c, estado_pago: 'pagado', fecha_pago: ahora } : c)))
+    notifySafe('✅ Cobro marcado como pagado.', 'success')
+  }
+
+  const marcarVencido = async (cobro) => {
+    setProcesando(cobro.id)
+    const res = await actualizarEstadoCobro(cobro.id, 'vencido')
+    setProcesando('')
+    if (!res.ok) {
+      notifySafe('No se pudo marcar como vencido: ' + (res.error || 'error'), 'error')
+      return
+    }
+    setCobros((prev) => prev.map((c) => (c.id === cobro.id ? { ...c, estado_pago: 'vencido' } : c)))
+    notifySafe('⏰ Cobro marcado como vencido.', 'info')
+  }
+
+  const renovarMes = async (cobro) => {
+    const base = cobro.fecha_vencimiento ? new Date(cobro.fecha_vencimiento) : new Date()
+    base.setMonth(base.getMonth() + 1)
+    const periodo = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}`
+    const res = await crearCobroPublicidad({
+      aliado_id: cobro.aliado_id,
+      comercio_nombre: cobro.comercio_nombre,
+      ciudad: cobro.ciudad,
+      plan_pauta: cobro.plan_pauta,
+      monto: cobro.monto,
+      moneda: cobro.moneda,
+      metodo_pago: cobro.metodo_pago,
+      periodo_label: periodo,
+      fecha_vencimiento: base.toISOString().slice(0, 10)
+    })
+    if (!res.ok) {
+      notifySafe('No se pudo renovar: ' + (res.error || 'error'), 'error')
+      return
+    }
+    setCobros((prev) => [res.data, ...prev])
+    notifySafe('🔄 Mes renovado: nueva pauta pendiente creada.', 'success')
+  }
+
+  const eliminarMascota = async (mascota) => {
     setBorrando(mascota.id)
     const res = await deleteMascotaAdmin(mascota.id)
     setBorrando('')
     setConfirmando(null)
-
     if (!res.ok) {
-      notifySafe('No se pudo eliminar: ' + (res.error || 'error desconocido'), 'error')
+      notifySafe('No se pudo eliminar: ' + (res.error || 'error'), 'error')
       return
     }
-
     setMascotas((prev) => prev.filter((m) => m.id !== mascota.id))
-    notifySafe(`🗑️ Eliminamos la mascota “${mascota.nombre || 'sin nombre'}”.`, 'success')
+    notifySafe(`🗑️ Eliminamos “${mascota.nombre || 'sin nombre'}”.`, 'success')
   }
 
-  const resolver = async (solicitud, estado) => {
+  const resolverSolicitud = async (solicitud, estado) => {
     setProcesando(solicitud.id)
     const res = await resolverSolicitudAliado(solicitud, estado, { creado_por: user?.id })
     setProcesando('')
-
     if (!res.ok) {
       notifySafe('No se pudo resolver la solicitud: ' + (res.error || 'error'), 'error')
       return
     }
-
     setSolicitudes((prev) => prev.map((s) => (s.id === solicitud.id ? { ...s, estado } : s)))
-    if (estado === 'aprobado') {
-      notifySafe('✅ Aliado aprobado y cupón publicado.', 'success')
-      cargar()
-    } else {
-      notifySafe('🚫 Solicitud rechazada.', 'info')
-    }
+    notifySafe(estado === 'aprobado' ? '✅ Aliado aprobado y cupón publicado.' : '🚫 Solicitud rechazada.', estado === 'aprobado' ? 'success' : 'info')
+    if (estado === 'aprobado') cargar()
   }
 
   const alternarBeneficio = async (beneficio) => {
     setProcesando(beneficio.id)
     const res = await toggleBeneficioAliado(beneficio.id, !beneficio.activo)
     setProcesando('')
-
     if (!res.ok) {
-      notifySafe('No se pudo cambiar el estado del cupón: ' + (res.error || 'error'), 'error')
+      notifySafe('No se pudo cambiar el cupón: ' + (res.error || 'error'), 'error')
       return
     }
-
     setBeneficios((prev) => prev.map((b) => (b.id === beneficio.id ? { ...b, activo: !beneficio.activo } : b)))
     notifySafe(beneficio.activo ? '⏸️ Cupón pausado.' : '▶️ Cupón activo.', 'success')
   }
 
-  const crear = async (evento) => {
+  const crearBeneficio = async (evento) => {
     evento.preventDefault()
-    const data = {
-      nombre: nuevoBeneficio.nombre,
-      rubro: nuevoBeneficio.rubro,
-      ciudad: nuevoBeneficio.ciudad,
-      titulo_promo: nuevoBeneficio.titulo_promo,
-      codigo_cupon: nuevoBeneficio.codigo_cupon
-    }
-
-    if (!data.nombre.trim() || !data.codigo_cupon.trim()) {
-      notifySafe('Completá al menos el nombre del aliado y el código de cupón.', 'warning')
+    if (!nuevoBeneficio.nombre.trim() || !nuevoBeneficio.codigo_cupon.trim()) {
+      notifySafe('Completá el aliado y el código de cupón.', 'warning')
       return
     }
-
-    setCreando(true)
-    const res = await crearBeneficioAliado(data)
-    setCreando(false)
-
+    setCreandoBeneficio(true)
+    const res = await crearBeneficioAliado(nuevoBeneficio)
+    setCreandoBeneficio(false)
     if (!res.ok) {
       notifySafe('No se pudo crear el cupón: ' + (res.error || 'error'), 'error')
       return
     }
-
     setBeneficios((prev) => [res.data, ...prev])
     setNuevoBeneficio({ nombre: '', rubro: 'veterinaria', ciudad: '', titulo_promo: '', codigo_cupon: '' })
     notifySafe('🎟️ Cupón creado y publicado.', 'success')
@@ -275,98 +431,279 @@ function SuperAdminPanel({ open, onClose, onNotify, user }) {
       className="adm-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Panel superadmin Modo Dios"
+      aria-label="Consola superadmin"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
       <div className="adm-panel">
         <header className="adm-head">
           <div>
-            <p className="adm-kicker">Panel interno · acceso restringido</p>
-            <h2 className="adm-title">🛡️ Modo Dios</h2>
-            <p className="adm-sub">Sesión: {user?.email || user?.id || 'desconocida'}</p>
+            <p className="adm-kicker">Consola interna · acceso restringido</p>
+            <h2 className="adm-title">Superadmin</h2>
+            <p className="adm-sub">{user?.email || user?.id || 'sesión desconocida'}</p>
           </div>
           <div className="adm-head__actions">
-            <button type="button" className="btn btn-secondary adm-refresh" onClick={cargar} disabled={cargando}>
-              {cargando ? '⏳ Cargando…' : '🔄 Actualizar'}
+            <button type="button" className="adm-btn adm-btn--ghost" onClick={exportarResumen}>⬇ CSV resumen</button>
+            <button type="button" className="adm-btn adm-btn--ghost" onClick={cargar} disabled={cargando}>
+              {cargando ? 'Cargando…' : '↻ Actualizar'}
             </button>
-            <button
-              type="button"
-              className="adm-close"
-              onClick={onClose}
-              aria-label="Cerrar el panel Modo Dios"
-            >
-              ✕
-            </button>
+            <button type="button" className="adm-close" onClick={onClose} aria-label="Cerrar consola">✕</button>
           </div>
         </header>
 
-        <nav className="adm-tabs" aria-label="Secciones del panel">
-          <button type="button" className={tab === 'metrics' ? 'is-active' : ''} onClick={() => setTab('metrics')}>
-            📊 Métricas
-          </button>
-          <button type="button" className={tab === 'pets' ? 'is-active' : ''} onClick={() => setTab('pets')}>
-            🐾 Perfiles y mascotas
-          </button>
-          <button type="button" className={tab === 'aliados' ? 'is-active' : ''} onClick={() => setTab('aliados')}>
-            🤝 Aliados y cupones
-          </button>
+        <nav className="adm-tabs" aria-label="Secciones">
+          {[
+            ['resumen', 'Resumen ejecutivo'],
+            ['cobros', 'Cobros y publicidades'],
+            ['aliados', 'Aliados y cupones'],
+            ['mascotas', 'Perfiles y mascotas']
+          ].map(([id, label]) => (
+            <button key={id} type="button" className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
         </nav>
 
         <div className="adm-body">
           {error ? <p className="adm-alert">⚠️ {error}</p> : null}
 
-          {tab === 'metrics' && (
-            <section aria-label="Métricas ejecutivas">
+          {/* ══ RESUMEN ══ */}
+          {tab === 'resumen' && (
+            <section aria-label="Resumen ejecutivo">
+              <h3 className="adm-sect">Finanzas</h3>
               <div className="adm-kpis">
-                <Kpi icono="🐾" label="Mascotas registradas" valor={kpis.total} detalle={`${kpis.usuarios} dueños distintos`} />
-                <Kpi icono="📈" label="Promedio por usuario" valor={kpis.promedio} detalle="mascotas / usuario" />
-                <Kpi icono="🪪" label="DNI completo" valor={`${kpis.dniPct}%`} detalle={`${kpis.dni} de ${kpis.total}`} />
-                <Kpi icono="🤝" label="Cupones activos" valor={kpis.activos} detalle={`${kpis.pendientes} solicitudes pendientes`} />
-                <Kpi icono="🎁" label="Modo Regalo" valor={kpis.gift} detalle="credenciales regaladas" />
-                <Kpi icono="💞" label="Modo Familia" valor={kpis.familia} detalle="duplas publicadas" />
+                <Kpi label="Cobrado del mes" valor={money(kpis.cobradoMes, kpis.moneda)} tono="ok" detalle="pautas pagadas" />
+                <Kpi label="Pendiente por cobrar" valor={money(kpis.pendiente, kpis.moneda)} detalle="aún en plazo" />
+                <Kpi label="Vencido" valor={money(kpis.vencidoTotal, kpis.moneda)} tono="bad" detalle="requiere gestión" />
+                <Kpi label="Ticket promedio" valor={money(Math.round(kpis.ticket), kpis.moneda)} detalle="por pauta pagada" />
+                <Kpi label="MRR estimado" valor={money(kpis.mrr, kpis.moneda)} detalle="mensual recurrente" />
+              </div>
+
+              <h3 className="adm-sect">Producto</h3>
+              <div className="adm-kpis">
+                <Kpi label="Mascotas" valor={kpis.total} detalle={`${kpis.ult24} en 24 h · ${kpis.ult7} en 7 d`} />
+                <Kpi label="Dueños únicos" valor={kpis.usuarios} detalle={`${kpis.promedio} mascotas/usuario`} />
+                <Kpi label="DNI completo" valor={`${kpis.dniPct}%`} detalle={`${kpis.dni} credenciales`} />
+                <Kpi label="Modo Regalo" valor={kpis.gift} detalle="credenciales regaladas" />
+                <Kpi label="Modo Familia" valor={kpis.familia} detalle="duplas publicadas" />
+                <Kpi label="Cupones activos" valor={kpis.activos} detalle={`${kpis.pendientesSolicitud} solicitudes pendientes`} />
               </div>
 
               <div className="adm-cols">
-                <article className="adm-card">
-                  <h3 className="adm-card__title">Distribución por especie</h3>
-                  {kpis.porEspecie.length === 0 ? (
-                    <p className="adm-empty">Sin datos todavía.</p>
-                  ) : (
-                    <ul className="adm-barras">
+                <div className="adm-card">
+                  <h4 className="adm-card__title">Distribución por especie</h4>
+                  {kpis.porEspecie.length === 0 ? <p className="adm-empty">Sin datos.</p> : (
+                    <ul className="adm-bars">
                       {kpis.porEspecie.map(([esp, n]) => (
-                        <Barra key={esp} label={esp} emoji={EMOJI_ESPECIE[esp] || '🐾'} cantidad={n} total={kpis.total} />
+                        <li key={esp}>
+                          <span className="adm-bars__label">{EMOJI_ESPECIE[esp] || '🐾'} {esp}</span>
+                          <span className="adm-bars__track"><span className="adm-bars__fill" style={{ width: `${kpis.total ? Math.round((n / kpis.total) * 100) : 0}%` }} /></span>
+                          <span className="adm-bars__value">{n}</span>
+                        </li>
                       ))}
                     </ul>
                   )}
-                </article>
-
-                <article className="adm-card">
-                  <h3 className="adm-card__title">Top ciudades</h3>
-                  {kpis.porCiudad.length === 0 ? (
-                    <p className="adm-empty">Sin datos todavía.</p>
-                  ) : (
-                    <ul className="adm-barras">
-                      {kpis.porCiudad.map(([ciudad, n]) => (
-                        <Barra key={ciudad} label={ciudad} cantidad={n} total={kpis.total} />
+                </div>
+                <div className="adm-card">
+                  <h4 className="adm-card__title">Top ciudades</h4>
+                  {kpis.porCiudad.length === 0 ? <p className="adm-empty">Sin datos.</p> : (
+                    <ul className="adm-bars">
+                      {kpis.porCiudad.map(([c, n]) => (
+                        <li key={c}>
+                          <span className="adm-bars__label">{c}</span>
+                          <span className="adm-bars__track"><span className="adm-bars__fill" style={{ width: `${kpis.total ? Math.round((n / kpis.total) * 100) : 0}%` }} /></span>
+                          <span className="adm-bars__value">{n}</span>
+                        </li>
                       ))}
                     </ul>
                   )}
-                </article>
+                </div>
               </div>
             </section>
           )}
 
-          {tab === 'pets' && (
+          {/* ══ COBROS ══ */}
+          {tab === 'cobros' && (
+            <section aria-label="Cobros y publicidades">
+              <form className="adm-form" onSubmit={crearCobro}>
+                <input className="adm-input" placeholder="Comercio o aliado" value={nuevoCobro.comercio_nombre}
+                  list="adm-aliados" onChange={(e) => setNuevoCobro((p) => ({ ...p, comercio_nombre: e.target.value }))} aria-label="Comercio o aliado" />
+                <datalist id="adm-aliados">
+                  {beneficios.map((b) => <option key={b.id} value={b.nombre} />)}
+                </datalist>
+                <input className="adm-input" placeholder="Ciudad (Alta Gracia)" value={nuevoCobro.ciudad}
+                  onChange={(e) => setNuevoCobro((p) => ({ ...p, ciudad: e.target.value }))} aria-label="Ciudad" />
+                <select className="adm-input" value={nuevoCobro.plan_pauta} aria-label="Plan de pauta"
+                  onChange={(e) => setNuevoCobro((p) => ({ ...p, plan_pauta: e.target.value }))}>
+                  {PLANES_PAUTA.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select>
+                <input className="adm-input" placeholder="Monto" inputMode="decimal" value={nuevoCobro.monto}
+                  onChange={(e) => setNuevoCobro((p) => ({ ...p, monto: e.target.value }))} aria-label="Monto" />
+                <select className="adm-input" value={nuevoCobro.moneda} aria-label="Moneda"
+                  onChange={(e) => setNuevoCobro((p) => ({ ...p, moneda: e.target.value }))}>
+                  <option value="ARS">ARS</option>
+                  <option value="USD">USD</option>
+                </select>
+                <input className="adm-input" type="month" value={nuevoCobro.periodo_label} aria-label="Período facturado"
+                  onChange={(e) => setNuevoCobro((p) => ({ ...p, periodo_label: e.target.value }))} />
+                <input className="adm-input" type="date" value={nuevoCobro.fecha_vencimiento} aria-label="Fecha de vencimiento"
+                  onChange={(e) => setNuevoCobro((p) => ({ ...p, fecha_vencimiento: e.target.value }))} />
+                <input className="adm-input" placeholder="Método de pago" value={nuevoCobro.metodo_pago}
+                  onChange={(e) => setNuevoCobro((p) => ({ ...p, metodo_pago: e.target.value }))} aria-label="Método de pago" />
+                <button type="submit" className="adm-btn adm-btn--primary" disabled={creandoCobro}>
+                  {creandoCobro ? 'Guardando…' : 'Registrar pauta'}
+                </button>
+              </form>
+
+              <div className="adm-toolbar">
+                <div className="adm-filters" role="group" aria-label="Filtrar cobros por estado">
+                  {ESTADOS.map((e) => (
+                    <button key={e.id} type="button" className={`adm-chip${filtroCobro === e.id ? ' is-active' : ''}`}
+                      aria-pressed={filtroCobro === e.id} onClick={() => setFiltroCobro(e.id)}>
+                      {e.label}
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className="adm-btn adm-btn--ghost" onClick={exportarCaja}>⬇ CSV caja</button>
+              </div>
+
+              <div className="adm-tablewrap">
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th>Comercio</th><th>Ciudad</th><th>Plan</th><th className="adm-num">Monto</th><th>Estado</th>
+                      <th>Período</th><th>Vence</th><th>Pagado</th><th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cobrosFiltrados.length === 0 ? (
+                      <tr><td colSpan={9} className="adm-empty">Sin cobros para este filtro.</td></tr>
+                    ) : cobrosFiltrados.map((c) => {
+                      const estado = vencido(c) ? 'vencido' : (c.estado_pago || 'pendiente')
+                      return (
+                        <tr key={c.id}>
+                          <td><strong>{c.comercio_nombre}</strong></td>
+                          <td>{c.ciudad || '—'}</td>
+                          <td>{labelPlanPauta(c.plan_pauta)}</td>
+                          <td className="adm-num">{money(c.monto, c.moneda)}</td>
+                          <td><span className={`adm-badge adm-badge--${estado}`}>{estado}</span></td>
+                          <td>{c.periodo_label || '—'}</td>
+                          <td>{fecha(c.fecha_vencimiento)}</td>
+                          <td>{fecha(c.fecha_pago)}</td>
+                          <td>
+                            <span className="adm-actions">
+                              <button type="button" className="adm-btn adm-btn--mini" onClick={() => pagarCobro(c)} disabled={procesando === c.id || estado === 'pagado'}>
+                                Marcar pagado
+                              </button>
+                              <button type="button" className="adm-btn adm-btn--mini adm-btn--danger" onClick={() => marcarVencido(c)} disabled={procesando === c.id || estado === 'vencido'}>
+                                Marcar vencido
+                              </button>
+                              <button type="button" className="adm-btn adm-btn--mini" onClick={() => renovarMes(c)}>
+                                Renovar mes
+                              </button>
+                            </span>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {/* ══ ALIADOS ══ */}
+          {tab === 'aliados' && (
+            <section aria-label="Aliados y cupones">
+              <div className="adm-card">
+                <h4 className="adm-card__title">Solicitudes ({kpis.pendientesSolicitud} pendientes)</h4>
+                {solicitudes.length === 0 ? <p className="adm-empty">Sin solicitudes.</p> : (
+                  <ul className="adm-list">
+                    {solicitudes.map((s) => {
+                      const estado = s.estado || 'pendiente'
+                      return (
+                        <li key={s.id} className="adm-item">
+                          <div className="adm-item__main">
+                            <strong>{s.nombre}</strong>
+                            <span className="adm-muted">{s.rubro} · {s.ciudad} · {s.contacto}</span>
+                            {s.beneficio ? <span className="adm-muted">🎁 {s.beneficio}</span> : null}
+                          </div>
+                          <span className={`adm-badge adm-badge--${estado}`}>{estado}</span>
+                          {estado === 'pendiente' ? (
+                            <span className="adm-actions">
+                              <button type="button" className="adm-btn adm-btn--primary adm-btn--mini" onClick={() => resolverSolicitud(s, 'aprobado')} disabled={procesando === s.id}>
+                                Aprobar y publicar
+                              </button>
+                              <button type="button" className="adm-btn adm-btn--mini adm-btn--danger" onClick={() => resolverSolicitud(s, 'rechazado')} disabled={procesando === s.id}>
+                                Rechazar
+                              </button>
+                            </span>
+                          ) : null}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+
+              <div className="adm-card">
+                <h4 className="adm-card__title">Cupones ({beneficios.length})</h4>
+                {beneficios.length === 0 ? <p className="adm-empty">Sin cupones.</p> : (
+                  <ul className="adm-list">
+                    {beneficios.map((b) => (
+                      <li key={b.id} className="adm-item">
+                        <div className="adm-item__main">
+                          <strong>{b.nombre}</strong>
+                          <span className="adm-muted">{b.rubro}{b.ciudad ? ` · ${b.ciudad}` : ''}</span>
+                          <span className="adm-muted">{b.titulo_promo} · <code>{b.codigo_cupon}</code></span>
+                        </div>
+                        <span className={`adm-badge adm-badge--${b.activo ? 'pagado' : 'vencido'}`}>{b.activo ? 'activo' : 'pausado'}</span>
+                        <button type="button" className="adm-btn adm-btn--mini" onClick={() => alternarBeneficio(b)} disabled={procesando === b.id}>
+                          {b.activo ? 'Pausar' : 'Activar'}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <form className="adm-card adm-form" onSubmit={crearBeneficio}>
+                <h4 className="adm-card__title">Alta rápida de cupón</h4>
+                <input className="adm-input" placeholder="Aliado" value={nuevoBeneficio.nombre}
+                  onChange={(e) => setNuevoBeneficio((p) => ({ ...p, nombre: e.target.value }))} aria-label="Aliado del cupón" />
+                <select className="adm-input" value={nuevoBeneficio.rubro} aria-label="Rubro"
+                  onChange={(e) => setNuevoBeneficio((p) => ({ ...p, rubro: e.target.value }))}>
+                  {['veterinaria', 'peluqueria', 'paseador', 'pet shop', 'alimento', 'otro'].map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+                <input className="adm-input" placeholder="Ciudad" value={nuevoBeneficio.ciudad}
+                  onChange={(e) => setNuevoBeneficio((p) => ({ ...p, ciudad: e.target.value }))} aria-label="Ciudad" />
+                <input className="adm-input" placeholder="Promo" value={nuevoBeneficio.titulo_promo}
+                  onChange={(e) => setNuevoBeneficio((p) => ({ ...p, titulo_promo: e.target.value }))} aria-label="Promoción" />
+                <input className="adm-input" placeholder="Código" value={nuevoBeneficio.codigo_cupon}
+                  onChange={(e) => setNuevoBeneficio((p) => ({ ...p, codigo_cupon: e.target.value }))} aria-label="Código de cupón" />
+                <button type="submit" className="adm-btn adm-btn--primary" disabled={creandoBeneficio}>
+                  {creandoBeneficio ? 'Publicando…' : 'Crear cupón'}
+                </button>
+              </form>
+            </section>
+          )}
+
+          {/* ══ MASCOTAS ══ */}
+          {tab === 'mascotas' && (
             <section aria-label="Perfiles y mascotas">
               <div className="adm-toolbar">
-                <input
-                  type="search"
-                  className="input adm-search"
-                  placeholder="Buscar por nombre, especie, ciudad o dueño…"
-                  value={busqueda}
-                  onChange={(e) => { setBusqueda(e.target.value); setPagina(1) }}
-                  aria-label="Buscar mascotas"
-                />
+                <input className="adm-input adm-input--grow" type="search" placeholder="Buscar nombre, ciudad o dueño…"
+                  value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1) }} aria-label="Buscar mascotas" />
+                <select className="adm-input" value={fEspecie} aria-label="Filtrar por especie"
+                  onChange={(e) => { setFEspecie(e.target.value); setPagina(1) }}>
+                  <option value="todas">Todas las especies</option>
+                  {['gato', 'perro', 'ave', 'huron', 'lagarto', 'otro'].map((e) => <option key={e} value={e}>{EMOJI_ESPECIE[e]} {e}</option>)}
+                </select>
+                <select className="adm-input" value={fCiudad} aria-label="Filtrar por ciudad"
+                  onChange={(e) => { setFCiudad(e.target.value); setPagina(1) }}>
+                  <option value="todas">Todas las ciudades</option>
+                  {ciudades.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <button type="button" className="adm-btn adm-btn--ghost" onClick={exportarMascotas}>⬇ CSV</button>
                 <span className="adm-count">{filtradas.length} resultados</span>
               </div>
 
@@ -374,44 +711,32 @@ function SuperAdminPanel({ open, onClose, onNotify, user }) {
                 <table className="adm-table">
                   <thead>
                     <tr>
-                      <th scope="col">Mascota</th>
-                      <th scope="col">Especie</th>
-                      <th scope="col">Ciudad</th>
-                      <th scope="col">Dueño</th>
-                      <th scope="col">DNI</th>
-                      <th scope="col">Acciones</th>
+                      <th>Mascota</th><th>Especie</th><th>Ciudad</th><th>Dueño</th>
+                      <th>DNI</th><th>Extras</th><th>Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
                     {visibles.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="adm-empty">No hay mascotas que coincidan.</td>
-                      </tr>
+                      <tr><td colSpan={7} className="adm-empty">Sin mascotas que coincidan.</td></tr>
                     ) : visibles.map((m) => (
                       <tr key={m.id}>
-                        <td>
-                          <strong>{valor(m, 'nombre') || 'Sin nombre'}</strong>
-                          <span className="adm-muted">{valor(m?.datos || {}, 'alias')}</span>
-                        </td>
-                        <td>{EMOJI_ESPECIE[valor(m, 'especie')] || '🐾'} {valor(m, 'especie') || '—'}</td>
+                        <td><strong>{txt(m, 'nombre') || 'Sin nombre'}</strong><span className="adm-muted">{txt(m?.datos || {}, 'alias')}</span></td>
+                        <td>{EMOJI_ESPECIE[txt(m, 'especie')] || '🐾'} {txt(m, 'especie') || '—'}</td>
                         <td>{ciudadDe(m)}</td>
                         <td className="adm-mono">{String(m.user_id || '').slice(0, 8) || '—'}</td>
-                        <td>{esDniCompleto(m) ? '✅' : '—'}</td>
+                        <td>{dniCompleto(m) ? '✅' : '—'}</td>
+                        <td>{esGift(m) ? '🎁' : ''}{esFamilia(m) ? '💞' : ''}</td>
                         <td>
                           {confirmando === m.id ? (
                             <span className="adm-confirm">
                               <span>¿Eliminar?</span>
-                              <button type="button" className="btn btn-secondary adm-btn-danger" onClick={() => eliminar(m)} disabled={borrando === m.id}>
-                                {borrando === m.id ? '…' : 'Sí, borrar'}
+                              <button type="button" className="adm-btn adm-btn--mini adm-btn--danger" onClick={() => eliminarMascota(m)} disabled={borrando === m.id}>
+                                {borrando === m.id ? '…' : 'Sí'}
                               </button>
-                              <button type="button" className="btn btn-secondary" onClick={() => setConfirmando(null)}>
-                                No
-                              </button>
+                              <button type="button" className="adm-btn adm-btn--mini" onClick={() => setConfirmando(null)}>No</button>
                             </span>
                           ) : (
-                            <button type="button" className="btn btn-secondary adm-btn-danger" onClick={() => setConfirmando(m.id)}>
-                              🗑️ Eliminar
-                            </button>
+                            <button type="button" className="adm-btn adm-btn--mini adm-btn--danger" onClick={() => setConfirmando(m.id)}>Eliminar</button>
                           )}
                         </td>
                       </tr>
@@ -421,152 +746,14 @@ function SuperAdminPanel({ open, onClose, onNotify, user }) {
               </div>
 
               <div className="adm-pager">
-                <button type="button" className="btn btn-secondary" onClick={() => setPagina((p) => Math.max(1, p - 1))} disabled={paginaActual <= 1}>
-                  ← Anterior
-                </button>
-                <span>Página {paginaActual} de {totalPaginas}</span>
-                <button type="button" className="btn btn-secondary" onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))} disabled={paginaActual >= totalPaginas}>
-                  Siguiente →
-                </button>
+                <button type="button" className="adm-btn adm-btn--ghost" onClick={() => setPagina((p) => Math.max(1, p - 1))} disabled={paginaActual <= 1}>← Anterior</button>
+                <span>{paginaActual} / {totalPaginas}</span>
+                <button type="button" className="adm-btn adm-btn--ghost" onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))} disabled={paginaActual >= totalPaginas}>Siguiente →</button>
               </div>
             </section>
           )}
 
-          {tab === 'aliados' && (
-            <section aria-label="Aliados y cupones">
-              <article className="adm-card">
-                <h3 className="adm-card__title">Solicitudes ({kpis.pendientes} pendientes)</h3>
-                {solicitudes.length === 0 ? (
-                  <p className="adm-empty">No hay solicitudes todavía.</p>
-                ) : (
-                  <ul className="adm-list">
-                    {solicitudes.map((s) => {
-                      const estado = s.estado || 'pendiente'
-                      return (
-                        <li key={s.id} className={`adm-item adm-item--${estado}`}>
-                          <div className="adm-item__main">
-                            <strong>{s.nombre}</strong>
-                            <span className="adm-muted">{s.rubro} · {s.ciudad} · {s.contacto}</span>
-                            {s.beneficio ? <span className="adm-muted">🎁 {s.beneficio}</span> : null}
-                          </div>
-                          <span className={`adm-badge adm-badge--${estado}`}>{estado}</span>
-                          {estado === 'pendiente' ? (
-                            <div className="adm-item__actions">
-                              <button
-                                type="button"
-                                className="btn btn-primary"
-                                onClick={() => resolver(s, 'aprobado')}
-                                disabled={procesando === s.id}
-                              >
-                                {procesando === s.id ? '…' : '✅ Aprobar y publicar cupón'}
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-secondary adm-btn-danger"
-                                onClick={() => resolver(s, 'rechazado')}
-                                disabled={procesando === s.id}
-                              >
-                                🚫 Rechazar
-                              </button>
-                            </div>
-                          ) : null}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </article>
-
-              <article className="adm-card">
-                <h3 className="adm-card__title">Cupones publicados ({beneficios.length})</h3>
-                {beneficios.length === 0 ? (
-                  <p className="adm-empty">Todavía no hay cupones.</p>
-                ) : (
-                  <ul className="adm-list">
-                    {beneficios.map((b) => (
-                      <li key={b.id} className="adm-item">
-                        <div className="adm-item__main">
-                          <strong>{b.nombre}</strong>
-                          <span className="adm-muted">{b.rubro}{b.ciudad ? ` · ${b.ciudad}` : ''}</span>
-                          <span className="adm-muted">{b.titulo_promo} · <code>{b.codigo_cupon}</code></span>
-                        </div>
-                        <span className={`adm-badge ${b.activo ? 'adm-badge--aprobado' : 'adm-badge--rechazado'}`}>
-                          {b.activo ? 'activo' : 'pausado'}
-                        </span>
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          onClick={() => alternarBeneficio(b)}
-                          disabled={procesando === b.id}
-                        >
-                          {b.activo ? '⏸️ Pausar' : '▶️ Activar'}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </article>
-
-              <article className="adm-card">
-                <h3 className="adm-card__title">Crear cupón manualmente</h3>
-                <form className="adm-form" onSubmit={crear}>
-                  <label>
-                    <span>Aliado</span>
-                    <input
-                      className="input"
-                      value={nuevoBeneficio.nombre}
-                      onChange={(e) => setNuevoBeneficio((p) => ({ ...p, nombre: e.target.value }))}
-                      placeholder="Ej: Veterinaria Patitas Felices"
-                    />
-                  </label>
-                  <label>
-                    <span>Rubro</span>
-                    <select
-                      className="select"
-                      value={nuevoBeneficio.rubro}
-                      onChange={(e) => setNuevoBeneficio((p) => ({ ...p, rubro: e.target.value }))}
-                    >
-                      {['veterinaria', 'peluqueria', 'paseador', 'pet shop', 'alimento', 'otro'].map((r) => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    <span>Ciudad</span>
-                    <input
-                      className="input"
-                      value={nuevoBeneficio.ciudad}
-                      onChange={(e) => setNuevoBeneficio((p) => ({ ...p, ciudad: e.target.value }))}
-                      placeholder="Ej: Alta Gracia"
-                    />
-                  </label>
-                  <label>
-                    <span>Promo</span>
-                    <input
-                      className="input"
-                      value={nuevoBeneficio.titulo_promo}
-                      onChange={(e) => setNuevoBeneficio((p) => ({ ...p, titulo_promo: e.target.value }))}
-                      placeholder="Ej: 20% en el primer control"
-                    />
-                  </label>
-                  <label>
-                    <span>Código</span>
-                    <input
-                      className="input"
-                      value={nuevoBeneficio.codigo_cupon}
-                      onChange={(e) => setNuevoBeneficio((p) => ({ ...p, codigo_cupon: e.target.value }))}
-                      placeholder="Ej: PATITAS20"
-                    />
-                  </label>
-                  <button type="submit" className="btn btn-primary" disabled={creando}>
-                    {creando ? '⏳ Publicando…' : '🎟️ Crear y publicar'}
-                  </button>
-                </form>
-              </article>
-            </section>
-          )}
-
-          {cargando ? <p className="adm-loading" role="status">Cargando datos del panel…</p> : null}
+          {cargando ? <p className="adm-loading" role="status">Cargando datos…</p> : null}
         </div>
 
         <footer className="adm-foot">
