@@ -92,7 +92,8 @@ function Kpi({ label, valor, detalle, tono }) {
   )
 }
 
-function SuperAdminPanel({ open, onClose, onNotify, user }) {
+function SuperAdminPanel({ open, onClose, onNotify, user, modo = 'modal' }) {
+  const esPagina = modo === 'pagina'
   const notifySafe = (msg, type = 'info') => {
     if (typeof onNotify === 'function') onNotify(msg, type)
     else console.info(msg)
@@ -428,7 +429,7 @@ function SuperAdminPanel({ open, onClose, onNotify, user }) {
 
   return createPortal(
     <div
-      className="adm-overlay"
+      className={`adm-overlay${esPagina ? ' adm-overlay--pagina' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="Consola superadmin"
@@ -442,6 +443,9 @@ function SuperAdminPanel({ open, onClose, onNotify, user }) {
             <p className="adm-sub">{user?.email || user?.id || 'sesión desconocida'}</p>
           </div>
           <div className="adm-head__actions">
+            {esPagina ? (
+              <button type="button" className="adm-btn adm-btn--primary" onClick={onClose}>← Volver a la app</button>
+            ) : null}
             <button type="button" className="adm-btn adm-btn--ghost" onClick={exportarResumen}>⬇ CSV resumen</button>
             <button type="button" className="adm-btn adm-btn--ghost" onClick={cargar} disabled={cargando}>
               {cargando ? 'Cargando…' : '↻ Actualizar'}

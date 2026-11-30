@@ -2155,6 +2155,22 @@ function App() {
     )
   }
 
+  // Vista dedicada /superadmin (consola completa, solo superadmin real)
+  if (rutaAdmin && esSuperAdmin && !enVitrina && !testUser) {
+    return (
+      <>
+        <SuperAdminPanel
+          modo="pagina"
+          open
+          onClose={cerrarConsolaAdmin}
+          onNotify={notify}
+          user={user}
+        />
+        <ToastHost toasts={toasts} onDismiss={dismissToast} />
+      </>
+    )
+  }
+
   // Vista dedicada: Perfil Felino (tabla usuarios_gato)
   if (showCatProfile) {
     return (
