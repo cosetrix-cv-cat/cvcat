@@ -140,7 +140,15 @@ function Landing({ onEntrar, onVitrina, onAliados }) {
       <footer className="landing__foot">
         <p className="landing__foot-brand">🐾 PatitasCV — Credenciales para mascotas</p>
         <p className="landing__foot-sign">
-          creado por <strong>@Jacinto.Cards</strong>
+          creado por{' '}
+          <a
+            href="https://www.instagram.com/jacinto.cards"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="footer-ig-link"
+          >
+            <strong>@Jacinto.Cards</strong>
+          </a>
         </p>
       </footer>
     </main>

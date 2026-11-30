@@ -2115,7 +2115,17 @@ function App() {
             <p style={{ margin: '0.25rem 0', fontSize: '10px', opacity: 0.85 }}>
               con 🐱 Jacinto como gato fundador
             </p>
-            <p style={{ margin: 0, color: 'var(--accent)' }}>creado por <strong style={{ fontWeight: 600 }}>@Jacinto.Cards</strong></p>
+            <p style={{ margin: 0, color: 'var(--accent)' }}>
+            creado por{' '}
+            <a
+              href="https://www.instagram.com/jacinto.cards"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-ig-link"
+            >
+              <strong style={{ fontWeight: 600 }}>@Jacinto.Cards</strong>
+            </a>
+          </p>
           </div>
         </div>
       </div>
@@ -2539,9 +2549,9 @@ function App() {
             </div>
           </div>
         ) : activeTab === 'social' ? (
-          <SocialFeed user={user} CVData={formData} isDemo={isDemo} onNotify={notify} onOpenPartnerRegister={abrirRegistroAliado} />
+          <SocialFeed user={user} CVData={formData} isDemo={enVitrina} onNotify={notify} onOpenPartnerRegister={abrirRegistroAliado} />
         ) : (
-          <CatMatch user={user} CVData={formData} isDemo={isDemo} onNotify={notify} />
+          <CatMatch user={user} CVData={formData} isDemo={enVitrina} onNotify={notify} />
         )}
 
         {/* Panel Superadmin · "Modo Dios" (portal + Escape) */}

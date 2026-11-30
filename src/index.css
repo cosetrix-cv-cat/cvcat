@@ -10380,3 +10380,239 @@ form[aria-disabled="true"] input {
   letter-spacing: 0;
   font-weight: 600;
 }
+
+/* ============================================================
+   FOOTER · enlace a Instagram (sólo interfaz web, no piezas
+   capturadas por html2canvas)
+   ============================================================ */
+.footer-ig-link {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.footer-ig-link:hover,
+.footer-ig-link:focus-visible {
+  color: var(--accent);
+  border-bottom-color: currentColor;
+}
+
+.footer-ig-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ============================================================
+   SUPERADMIN · Modo Día (data-adm-theme="light")
+   Alto contraste sobre superficies neutras claras.
+   ============================================================ */
+[data-adm-theme="light"].adm-page,
+[data-adm-theme="light"].adm-overlay {
+  background: #eef1f6 !important;
+  color: #0f172a !important;
+  color-scheme: light;
+}
+
+[data-adm-theme="light"] .adm-panel {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+[data-adm-theme="light"] .adm-head {
+  background: #f8fafc !important;
+  border-bottom-color: #d5dce7 !important;
+}
+
+[data-adm-theme="light"] .adm-title { color: #0b1220 !important; }
+[data-adm-theme="light"] .adm-sub { color: #5b6779 !important; }
+[data-adm-theme="light"] .adm-kicker { color: #5b6779 !important; }
+
+[data-adm-theme="light"] .adm-tabs {
+  background: #f8fafc !important;
+  border-bottom-color: #d5dce7 !important;
+}
+
+[data-adm-theme="light"] .adm-tabs button { color: #55637a !important; }
+[data-adm-theme="light"] .adm-tabs button:hover { color: #0b1220 !important; }
+[data-adm-theme="light"] .adm-tabs button.is-active {
+  color: #0b1220 !important;
+  border-bottom-color: #2563eb !important;
+}
+
+[data-adm-theme="light"] .adm-btn {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #22304a !important;
+}
+
+[data-adm-theme="light"] .adm-btn:hover {
+  background: #eef2f8 !important;
+  color: #0b1220 !important;
+}
+
+[data-adm-theme="light"] .adm-btn--primary {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+[data-adm-theme="light"] .adm-btn--danger {
+  border-color: #dc2626 !important;
+  color: #b91c1c !important;
+  background: #fff5f5 !important;
+}
+
+[data-adm-theme="light"] .adm-close {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+
+[data-adm-theme="light"] .adm-kpi,
+[data-adm-theme="light"] .adm-card,
+[data-adm-theme="light"] .adm-item,
+[data-adm-theme="light"] .adm-prio__item {
+  background: #ffffff !important;
+  border-color: #d5dce7 !important;
+}
+
+[data-adm-theme="light"] .adm-kpi__value,
+[data-adm-theme="light"] .adm-prio__n { color: #0b1220 !important; }
+[data-adm-theme="light"] .adm-kpi__label,
+[data-adm-theme="light"] .adm-card__title,
+[data-adm-theme="light"] .adm-sect { color: #55637a !important; }
+[data-adm-theme="light"] .adm-kpi__hint,
+[data-adm-theme="light"] .adm-muted,
+[data-adm-theme="light"] .adm-prio__label,
+[data-adm-theme="light"] .adm-empty,
+[data-adm-theme="light"] .adm-loading,
+[data-adm-theme="light"] .adm-count { color: #64748b !important; }
+
+[data-adm-theme="light"] .adm-table {
+  color: #1e293b !important;
+  background: #ffffff !important;
+}
+
+[data-adm-theme="light"] .adm-table th,
+[data-adm-theme="light"] .adm-table td { border-bottom-color: #e2e8f0 !important; }
+[data-adm-theme="light"] .adm-table thead th {
+  background: #f1f5f9 !important;
+  color: #55637a !important;
+}
+[data-adm-theme="light"] .adm-table tbody tr:hover { background: #f8fafc !important; }
+[data-adm-theme="light"] .adm-table strong { color: #0b1220 !important; }
+[data-adm-theme="light"] .adm-tablewrap {
+  background: #ffffff !important;
+  border-color: #d5dce7 !important;
+}
+[data-adm-theme="light"] .adm-mono { color: #475569 !important; }
+
+[data-adm-theme="light"] .adm-input {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+[data-adm-theme="light"] .adm-input::placeholder { color: #94a3b8 !important; }
+
+[data-adm-theme="light"] .adm-chip {
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+  background: #ffffff !important;
+}
+[data-adm-theme="light"] .adm-chip.is-active {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+[data-adm-theme="light"] .adm-bars__track { background: #e2e8f0 !important; }
+[data-adm-theme="light"] .adm-bars { color: #1e293b !important; }
+[data-adm-theme="light"] .adm-bars__value { color: #64748b !important; }
+
+[data-adm-theme="light"] .adm-foot {
+  border-top-color: #d5dce7 !important;
+  color: #64748b !important;
+}
+[data-adm-theme="light"] .adm-foot strong { color: #0b1220 !important; }
+
+[data-adm-theme="light"] .adm-alert {
+  border-color: #fca5a5 !important;
+  background: #fef2f2 !important;
+  color: #991b1b !important;
+}
+
+[data-adm-theme="light"] .adm-confirm { color: #b91c1c !important; }
+
+[data-adm-theme="light"] .adm-badge {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+[data-adm-theme="light"] .adm-badge--pagado,
+[data-adm-theme="light"] .adm-badge--aprobado { color: #15803d !important; border-color: #86efac !important; background: #f0fdf4 !important; }
+[data-adm-theme="light"] .adm-badge--pendiente { color: #a16207 !important; border-color: #fde68a !important; background: #fffbeb !important; }
+[data-adm-theme="light"] .adm-badge--vencido,
+[data-adm-theme="light"] .adm-badge--rechazado { color: #b91c1c !important; border-color: #fca5a5 !important; background: #fef2f2 !important; }
+[data-adm-theme="light"] .adm-badge--bonificado,
+[data-adm-theme="light"] .adm-badge--audit { color: #1d4ed8 !important; border-color: #bfdbfe !important; background: #eff6ff !important; }
+
+[data-adm-theme="light"] .adm-boot {
+  background: #eef1f6 !important;
+  color: #0f172a !important;
+}
+[data-adm-theme="light"] .adm-boot__title { color: #0b1220 !important; }
+[data-adm-theme="light"] .adm-boot__sub { color: #55637a !important; }
+
+/* ============================================================
+   SUPERADMIN · salud técnica (pestaña Soporte)
+   ============================================================ */
+.adm-salud {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.adm-salud__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #232a36;
+  background: #151b25;
+  font-size: 12.5px;
+}
+
+.adm-salud__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #64748b;
+  flex: 0 0 auto;
+}
+
+.adm-salud__item.is-ok .adm-salud__dot { background: #22c55e; }
+.adm-salud__item.is-warn .adm-salud__dot { background: #f59e0b; }
+.adm-salud__item.is-bad .adm-salud__dot { background: #ef4444; }
+
+.adm-salud__label {
+  color: #8494ab;
+  font-weight: 600;
+}
+
+.adm-salud__value {
+  margin-left: auto;
+  color: #e6ebf2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-adm-theme="light"] .adm-salud__item {
+  background: #ffffff !important;
+  border-color: #d5dce7 !important;
+}
+[data-adm-theme="light"] .adm-salud__label { color: #55637a !important; }
+[data-adm-theme="light"] .adm-salud__value { color: #0b1220 !important; }

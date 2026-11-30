@@ -10,7 +10,10 @@ import {
   marcarCobroPagado,
   actualizarEstadoCobro,
   PLANES_PAUTA,
-  labelPlanPauta
+  labelPlanPauta,
+  registrarAuditAdmin,
+  supabase,
+  supabaseConfigurado
 } from '../lib/supabaseClient.js'
 
 // ============================================================
@@ -111,6 +114,22 @@ function SuperAdminPanel({ open, onClose, onNotify, user, modo = 'modal' }) {
   // Moderación con motivo inline: { tipo: 'mascota'|'solicitud', id, valor }
   const [motivoForm, setMotivoForm] = useState(null)
 
+  // Tema de la consola (persistido): 'dark' | 'light'
+  const [admTheme, setAdmTheme] = useState(() => {
+    try {
+      const guardado = typeof localStorage !== 'undefined' ? localStorage.getItem('patitascv_admin_theme') : null
+      return guardado === 'light' ? 'light' : 'dark'
+    } catch {
+      return 'dark'
+    }
+  })
+
+  // Soporte técnico
+  const [salud, setSalud] = useState(null)
+  const [verificandoSalud, setVerificandoSalud] = useState(false)
+  const [incidencia, setIncidencia] = useState({ detalle: '', motivo: '' })
+  const [grabandoIncidencia, setGrabandoIncidencia] = useState(false)
+
   // Cobros
   const [filtroCobro, setFiltroCobro] = useState('todos')
   const [procesando, setProcesando] = useState('')
@@ -150,6 +169,13 @@ function SuperAdminPanel({ open, onClose, onNotify, user, modo = 'modal' }) {
   }
 
   useEffect(() => { if (open) cargar() /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open])
+
+  // Persistimos el tema elegido para la consola
+  useEffect(() => {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem('patitascv_admin_theme', admTheme)
+    } catch { /* modo privado: seguimos igual */ }
+  }, [admTheme])
 
   // Escape cierra (primero cancela confirmación inline) y bloquea scroll de fondo
   useEffect(() => {
@@ -349,6 +375,130 @@ function SuperAdminPanel({ open, onClose, onNotify, user, modo = 'modal' }) {
     notifySafe(ok ? '📥 Caja exportada.' : '⚠️ No se pudo exportar.', ok ? 'success' : 'warning')
   }
 
+  // ── Soporte técnico ─────────────────────────────────────────────
+  const TABLAS_SALUD = ['app_admins', 'mascotas', 'cobros_publicidad', 'solicitudes_aliado', 'beneficios_aliado', 'admin_audit_log']
+
+  const verificarSalud = async () => {
+    setVerificandoSalud(true)
+    const inicio = Date.now()
+    const tablas = {}
+
+    for (const tabla of TABLAS_SALUD) {
+      try {
+        const { count, error } = await supabase.from(tabla).select('id', { count: 'exact', head: true })
+        tablas[tabla] = error
+          ? { ok: false, detalle: error.message || 'sin lectura' }
+          : { ok: true, detalle: `${count ?? 0} filas` }
+      } catch (err) {
+        tablas[tabla] = { ok: false, detalle: err?.message || 'error de red' }
+      }
+    }
+
+    let sw = { soportado: false, registrado: false, activo: false, alcance: '' }
+    try {
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        sw.soportado = true
+        const reg = await navigator.serviceWorker.getRegistration()
+        sw.registrado = Boolean(reg)
+        sw.activo = Boolean(reg?.active)
+        sw.alcance = reg?.scope || ''
+      }
+    } catch { /* sin SW: seguimos */ }
+
+    setSalud({
+      ts: new Date().toISOString(),
+      online: typeof navigator !== 'undefined' ? navigator.onLine : true,
+      supabase: Boolean(supabaseConfigurado),
+      latenciaMs: Date.now() - inicio,
+      tablas,
+      sw,
+      ua: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+      idioma: typeof navigator !== 'undefined' ? navigator.language : '',
+      pantalla: typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : '',
+      cacheNames: (typeof caches !== 'undefined' && caches.keys) ? await caches.keys().catch(() => []) : []
+    })
+    setVerificandoSalud(false)
+  }
+
+  useEffect(() => {
+    if (tab === 'soporte' && !salud && !verificandoSalud) verificarSalud()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab])
+
+  const limpiarCacheSW = async () => {
+    try {
+      if (typeof caches !== 'undefined' && caches.keys) {
+        const nombres = await caches.keys()
+        await Promise.all(nombres.map((n) => caches.delete(n)))
+      }
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration()
+        if (reg) await reg.update()
+      }
+      notifySafe('🧹 Caché limpiada y Service Worker actualizado.', 'success')
+      await verificarSalud()
+      await cargar()
+    } catch (err) {
+      notifySafe('No se pudo limpiar la caché: ' + (err?.message || 'error'), 'error')
+    }
+  }
+
+  const reporteTecnico = () => {
+    const lineas = [
+      'PatitasCV · reporte técnico de la consola admin',
+      `fecha: ${salud?.ts || new Date().toISOString()}`,
+      `conexión: ${salud?.online ? 'online' : 'offline'}`,
+      `supabase configurado: ${salud?.supabase ? 'sí' : 'no'}`,
+      `latencia de verificación: ${salud?.latenciaMs ?? '—'} ms`,
+      `service worker: ${salud?.sw?.soportado ? (salud.sw.registrado ? 'registrado' : 'soportado sin registro') : 'no soportado'}`,
+      `cachés: ${(salud?.cacheNames || []).join(', ') || 'ninguna'}`,
+      `pantalla: ${salud?.pantalla || '—'} · idioma: ${salud?.idioma || '—'}`,
+      `user-agent: ${salud?.ua || '—'}`,
+      '',
+      'Tablas:',
+      ...Object.entries(salud?.tablas || {}).map(([t, v]) => `- ${t}: ${v.ok ? 'OK' : 'ERROR'} (${v.detalle})`)
+    ]
+    return lineas.join('\n')
+  }
+
+  const copiarReporte = async () => {
+    const texto = reporteTecnico()
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(texto)
+        notifySafe('📋 Reporte técnico copiado (sin credenciales).', 'success')
+        return
+      }
+      throw new Error('sin portapapeles')
+    } catch {
+      notifySafe('No se pudo copiar el reporte. Probá desde un navegador con portapapeles.', 'warning')
+    }
+  }
+
+  const registrarIncidencia = async (evento) => {
+    evento.preventDefault()
+    if (!incidencia.detalle.trim()) {
+      notifySafe('Describí brevemente la incidencia.', 'warning')
+      return
+    }
+    setGrabandoIncidencia(true)
+    const res = await registrarAuditAdmin({
+      accion: 'soporte.incidencia',
+      entidad: 'sistema',
+      entidadId: null,
+      detalle: incidencia.detalle.trim(),
+      motivo: incidencia.motivo.trim()
+    })
+    setGrabandoIncidencia(false)
+    if (!res.ok) {
+      notifySafe('No se pudo registrar la incidencia: ' + (res.error || 'error'), 'error')
+      return
+    }
+    setIncidencia({ detalle: '', motivo: '' })
+    notifySafe('🛠️ Incidencia registrada en la auditoría.', 'success')
+    cargar()
+  }
+
   const exportarAuditoria = () => {
     const filas = [
       ['Fecha', 'Acción', 'Entidad', 'Entidad ID', 'Detalle', 'Motivo', 'Admin ID'],
@@ -499,6 +649,7 @@ function SuperAdminPanel({ open, onClose, onNotify, user, modo = 'modal' }) {
   return createPortal(
     <div
       className={esPagina ? 'adm-page' : 'adm-overlay'}
+      data-adm-theme={admTheme}
       role="dialog"
       aria-modal="true"
       aria-label="Consola superadmin"
@@ -515,6 +666,15 @@ function SuperAdminPanel({ open, onClose, onNotify, user, modo = 'modal' }) {
             {esPagina ? (
               <button type="button" className="adm-btn adm-btn--primary" onClick={onClose}>← Volver a la app</button>
             ) : null}
+            <button
+              type="button"
+              className="adm-btn adm-btn--ghost"
+              onClick={() => setAdmTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              aria-pressed={admTheme === 'light'}
+              title={admTheme === 'dark' ? 'Cambiar a modo día' : 'Cambiar a modo noche'}
+            >
+              {admTheme === 'dark' ? '☀️ Modo Día' : '🌙 Modo Noche'}
+            </button>
             <button type="button" className="adm-btn adm-btn--ghost" onClick={exportarResumen}>⬇ CSV resumen</button>
             <button type="button" className="adm-btn adm-btn--ghost" onClick={cargar} disabled={cargando}>
               {cargando ? 'Cargando…' : '↻ Actualizar'}
@@ -529,7 +689,8 @@ function SuperAdminPanel({ open, onClose, onNotify, user, modo = 'modal' }) {
             ['cobros', 'Cobros y publicidades'],
             ['aliados', 'Aliados y cupones'],
             ['mascotas', 'Perfiles y mascotas'],
-            ['auditoria', 'Auditoría']
+            ['auditoria', 'Auditoría'],
+            ['soporte', '🛠️ Soporte técnico']
           ].map(([id, label]) => (
             <button key={id} type="button" className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>
               {label}
@@ -984,6 +1145,106 @@ function SuperAdminPanel({ open, onClose, onNotify, user, modo = 'modal' }) {
                   </tbody>
                 </table>
               </div>
+            </section>
+          )}
+
+          {/* ══ SOPORTE TÉCNICO ══ */}
+          {tab === 'soporte' && (
+            <section aria-label="Soporte técnico">
+              <div className="adm-toolbar">
+                <button type="button" className="adm-btn adm-btn--primary" onClick={verificarSalud} disabled={verificandoSalud}>
+                  {verificandoSalud ? 'Verificando…' : '↻ Revisar salud técnica'}
+                </button>
+                <button type="button" className="adm-btn adm-btn--ghost" onClick={cargar} disabled={cargando}>
+                  ⟳ Recargar datos del panel
+                </button>
+                <button type="button" className="adm-btn adm-btn--ghost" onClick={limpiarCacheSW}>
+                  🧹 Limpiar caché y actualizar SW
+                </button>
+                <button type="button" className="adm-btn adm-btn--ghost" onClick={copiarReporte}>
+                  📋 Copiar reporte técnico
+                </button>
+                <span className="adm-count">
+                  {salud ? `última verificación ${new Date(salud.ts).toLocaleTimeString('es-AR')}` : 'sin verificar'}
+                </span>
+              </div>
+
+              {!salud ? (
+                <p className="adm-empty">Verificando el estado del sistema…</p>
+              ) : (
+                <>
+                  <div className="adm-salud">
+                    <div className={`adm-salud__item${salud.supabase ? ' is-ok' : ' is-bad'}`}>
+                      <span className="adm-salud__dot" aria-hidden="true" />
+                      <span className="adm-salud__label">Supabase</span>
+                      <span className="adm-salud__value">{salud.supabase ? 'configurado' : 'sin configurar'}</span>
+                    </div>
+                    <div className={`adm-salud__item${salud.online ? ' is-ok' : ' is-bad'}`}>
+                      <span className="adm-salud__dot" aria-hidden="true" />
+                      <span className="adm-salud__label">Conexión</span>
+                      <span className="adm-salud__value">{salud.online ? 'online' : 'offline'}</span>
+                    </div>
+                    <div className={`adm-salud__item${salud.sw.registrado ? ' is-ok' : ' is-warn'}`}>
+                      <span className="adm-salud__dot" aria-hidden="true" />
+                      <span className="adm-salud__label">Service Worker</span>
+                      <span className="adm-salud__value">
+                        {salud.sw.soportado ? (salud.sw.registrado ? (salud.sw.activo ? 'activo' : 'registrado') : 'sin registro') : 'no soportado'}
+                      </span>
+                    </div>
+                    <div className="adm-salud__item is-neutral">
+                      <span className="adm-salud__dot" aria-hidden="true" />
+                      <span className="adm-salud__label">Verificación</span>
+                      <span className="adm-salud__value">{salud.latenciaMs} ms</span>
+                    </div>
+                  </div>
+
+                  <div className="adm-tablewrap">
+                    <table className="adm-table">
+                      <thead>
+                        <tr><th>Tabla</th><th>Estado</th><th>Detalle</th></tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(salud.tablas).map(([tabla, info]) => (
+                          <tr key={tabla}>
+                            <td className="adm-mono">{tabla}</td>
+                            <td>
+                              <span className={`adm-badge adm-badge--${info.ok ? 'pagado' : 'vencido'}`}>
+                                {info.ok ? 'ok' : 'error'}
+                              </span>
+                            </td>
+                            <td className="adm-muted">{info.detalle}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <p className="adm-muted">
+                    Entorno: {salud.pantalla} · idioma {salud.idioma} · cachés: {(salud.cacheNames || []).length || 'ninguna'}
+                  </p>
+                </>
+              )}
+
+              <form className="adm-card adm-form" onSubmit={registrarIncidencia}>
+                <h4 className="adm-card__title">Registrar incidencia o nota de soporte</h4>
+                <input
+                  className="adm-input"
+                  placeholder="Detalle (qué pasó, dónde, cuándo)"
+                  value={incidencia.detalle}
+                  onChange={(e) => setIncidencia((p) => ({ ...p, detalle: e.target.value }))}
+                  aria-label="Detalle de la incidencia"
+                />
+                <input
+                  className="adm-input"
+                  placeholder="Motivo / hipótesis (opcional)"
+                  value={incidencia.motivo}
+                  onChange={(e) => setIncidencia((p) => ({ ...p, motivo: e.target.value }))}
+                  aria-label="Motivo de la incidencia"
+                />
+                <button type="submit" className="adm-btn adm-btn--primary" disabled={grabandoIncidencia}>
+                  {grabandoIncidencia ? 'Guardando…' : 'Registrar en auditoría'}
+                </button>
+              </form>
             </section>
           )}
 
